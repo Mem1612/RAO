@@ -43,6 +43,12 @@
   <button id="fallGo" class="primary">Soltar</button>
   <button id="fallReset">Reiniciar</button>
   <label class="mini">Ritmo <input id="rate" type="range" min="0.5" max="40" step="0.5" value="6"><span id="rateV"></span></label>
+  <button id="farToggle">Lo que ve alguien lejos</button>
+</div>
+<div id="farCard" hidden>
+  <div class="rayHead"><b>Lo que ve alguien lejos</b><button id="farClose" aria-label="Cerrar">×</button></div>
+  <canvas id="farC"></canvas>
+  <div id="farText"></div>
 </div>
 
 <div id="toast" hidden></div>
@@ -84,7 +90,12 @@
     <div class="ctl"><label>Exposición <span id="evV"></span></label><input id="ev" type="range" min="-5" max="4" step="0.1" value="-1"></div>
     <div class="ctl"><label>Brillo de estrellas <button class="q" data-q="estrellas">?</button><span id="starsV"></span></label><input id="stars" type="range" min="0" max="4" step="0.05" value="1"></div>
     <div class="ctl"><label>Vía Láctea <span id="milkyV"></span></label><input id="milky" type="range" min="0" max="3" step="0.05" value="1"></div>
-    <div class="ctl"><label>Campo de visión <span id="fovV"></span></label><input id="fov" type="range" min="20" max="120" step="1" value="60"></div>
+    <div class="ctl"><label>Campo de visión <span id="fovV"></span></label><input id="fov" type="range" min="5" max="120" step="1" value="60"></div>
+    <div class="ctl sw"><label><input id="eht" type="checkbox"> Vista tipo EHT (radio)</label><button class="q" data-q="eht">?</button></div>
+    <div id="ehtRow" hidden>
+      <div class="ctl"><label>Resolución del telescopio <button class="q" data-q="ehtBlur">?</button></label><select id="ehtRes"><option value="20" selected>Como el EHT (≈20 µas)</option><option value="10">El doble de nítido (≈10 µas)</option><option value="0">Perfecta</option></select></div>
+      <div class="chips"><button id="ehtM87">Mirar como a M87* (17°)</button></div>
+    </div>
     <div class="ctl"><label>Calidad en reposo</label>
       <select id="quality"><option value="baja">Baja (más rápida)</option><option value="media">Media</option><option value="alta">Alta</option></select></div>
     <p class="note">Mientras movés la cámara se calcula a baja resolución; al soltar, se recalcula nítida de abajo hacia arriba. Sin cambios no se recalcula nada, así no gasta batería.</p>

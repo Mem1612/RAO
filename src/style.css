@@ -164,3 +164,10 @@ select { width: 100%; padding: 8px; background: #11131a; color: var(--txt); bord
   #orbBar { bottom: calc(48vh + 8px); }
   #orb:has(#orbPanel.closed) #orbBar { bottom: calc(30px + env(safe-area-inset-bottom)); }
 }
+
+#farCard { position: fixed; z-index: 5; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 104px); width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 180px); overflow-y: auto; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+#farCard[hidden] { display: none; }
+#farC { width: 100%; height: 120px; display: block; background: rgba(0,0,0,.35); border-radius: 10px; }
+#farText p { font-size: 13px; margin: 8px 0; }
+@media (min-width: 860px) { #farCard { right: auto; left: 12px; } }
+@media (max-width: 859px) { #farCard { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); max-height: 46vh; } #fallUI { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px); } }

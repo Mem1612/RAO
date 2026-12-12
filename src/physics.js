@@ -421,7 +421,44 @@
       path0, path1: f1.pts, fate1: f1.fate, path2: f2.pts, fate2: f2.fate, eps };
   }
 
-  const api = { pericenter, initialCoM, vCirc, launch, orbitStep, zoomWhirlK, penrose, embedding, properDist, geom, deriv, hamiltonian, rk4, stepSize, lowerVec, raise, dot4, horizons, zamo, tetrad,
+  // ---------------- Lo que ve alguien lejos (etapa 4) ----------------
+  // h(r) = ∫ 2r/Δ dr  (t_KS = t_BL + h),  r* = r + h  (coordenada tortuga). Para a=0: h = 2 ln(r/2 - 1).
+  function hKS(r, a) {
+    const { rp, rm } = horizons(a), d = rp - rm;
+    if (d < 1e-9) return 0;
+    return (2 * rp / d) * Math.log(Math.abs(r / rp - 1)) - (rm > 1e-9 ? (2 * rm / d) * Math.log(Math.abs(r / rm - 1)) : 0);
+  }
+  // Historia de la sonda: [[tau, tKS, r], ...]. Observador lejano quieto en rObs, sobre la línea radial.
+  // Devuelve, para cada instante del observador (tiempo propio desde que la suelta), qué tau de la sonda ve y con qué g.
+  // Exacto sin giro (rayos radiales); con giro usa los rayos radiales principales (aproximado).
+  function farView(hist, a, rObs, alpha0) {
+    const hO = hKS(rObs, a), aObs = Math.sqrt(Math.max(1 - 2 / rObs, 1e-9)), rpH = horizons(a).rp;
+    // solo la luz emitida fuera del horizonte puede llegar al observador
+    const cut = hist.findIndex(h => h[2] <= rpH * 1.0000001);
+    hist = cut > 1 ? hist.slice(0, cut) : hist;
+    const X = hist.map(([tau, t, r]) => t - r - 2 * hKS(r, a));       // "fase de llegada" de cada emisión
+    const Xnow = (tNow) => tNow - rObs - 2 * hO;
+    const seen = (tNow) => {                                          // tau visto cuando la sonda está en tNow
+      const x = Xnow(tNow);
+      if (x <= X[0]) return { tau: hist[0][0] + alpha0 * (x - X[0]), g: alpha0 / aObs, before: true };
+      let lo = 0, hi = X.length - 1;
+      if (x >= X[hi]) {   // cola cerca del horizonte: se apaga como e^(-κ t), κ = gravedad superficial
+        const kap = (rpH - horizons(a).rm) / (4 * rpH), L = hist[hi], Lp = hist[Math.max(hi - 1, 0)];
+        const v = (Lp[2] - L[2]) / Math.max(L[0] - Lp[0], 1e-12);
+        const tc = L[0] + Math.max(L[2] - rpH, 0) / Math.max(v, 1e-9);
+        const tau = tc - (tc - L[0]) * Math.exp(-kap * (x - X[hi]));
+        return { tau, g: kap * (tc - tau) / aObs, tail: true };
+      }
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (X[m] <= x) lo = m; else hi = m; }
+      const f = (x - X[lo]) / (X[hi] - X[lo]);
+      const tau = hist[lo][0] + f * (hist[hi][0] - hist[lo][0]);
+      const g = (hist[hi][0] - hist[lo][0]) / (X[hi] - X[lo]) / aObs;   // dτ_emisión / dτ_observador
+      return { tau, g };
+    };
+    return { seen, X, aObs };
+  }
+
+  const api = { hKS, farView, pericenter, initialCoM, vCirc, launch, orbitStep, zoomWhirlK, penrose, embedding, properDist, geom, deriv, hamiltonian, rk4, stepSize, lowerVec, raise, dot4, horizons, zamo, tetrad,
     initRay, traceRay, plunges, diskRedshift, iscoR, photonR, criticalB, circE, circL, circOm, diskProfile, CGS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KerrPhys = api;
 })(this);

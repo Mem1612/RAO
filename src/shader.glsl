@@ -14,6 +14,8 @@ uniform vec4 uUl, uERl, uEUl, uEFl;   // tétrada bajada (t,x,y,z)
 uniform float uTanHalf;
 uniform float uDiskOn, uDiskIn, uDiskOut, uDoppler, uTurb;
 uniform float uTime;   // tiempo (M) para el disco que gira
+uniform int uEHT;      // vista tipo EHT: gas caliente y transparente que emite en radio
+uniform float uEHTgain;
 uniform float uDiskT[64];
 uniform float uTemit;      // temperatura de emisión que escala la tabla (K)
 uniform float uTref;       // temperatura de referencia para normalizar brillo
@@ -158,6 +160,7 @@ void main() {
   vec3 dl = normalize(vec3(sc * uTanHalf, 1.0));
   vec4 p4 = -uUl + dl.x * uERl + dl.y * uEUl + dl.z * uEFl;
   gPt = p4.x;
+  float Iradio = 0.0;
   vec3 X = uPos, P = p4.yzw;
   float camR = rOf(uPos);
   float rEsc = max(500.0, camR * 1.5);
@@ -179,7 +182,7 @@ void main() {
     if (uInside == 1 && r < uRm + 0.002) break;
     if (r > rEsc || (r > rOut && r > rPrev)) {
       float g = uDoppler > 0.5 ? 1.0 / gPt : 1.0;
-      col = sky(P, g);
+      if (uEHT == 0) col = sky(P, g);
       break;
     }
     rPrev = r;
@@ -195,6 +198,27 @@ void main() {
     deriv(X + h * k3x, P + h * k3p, k4x, k4p);
     vec3 NX = X + h / 6.0 * (k1x + 2.0 * k2x + 2.0 * k3x + k4x);
     vec3 NP = P + h / 6.0 * (k1p + 2.0 * k2p + 2.0 * k3p + k4p);
+    if (uEHT == 1) {
+      // gas grueso y transparente alrededor del ecuador, girando (Kepler); emisión con g³
+      vec3 Mm = 0.5 * (X + NX);
+      float rm = rOf(Mm);
+      if (rm > uRp * 1.02 && rm < 30.0) {
+        float ct = Mm.z / rm;
+        float j = pow(rm, -3.0) * exp(-rm / 6.0) * exp(-ct * ct / (2.0 * 0.25 * 0.25)) * smoothstep(uRp, uRp * 1.4, rm);
+        float fm; vec3 lm; float rr2;
+        geomL(Mm, fm, lm, rr2);
+        float Om = 1.0 / (pow(max(rm, uDiskIn), 1.5) + uA);
+        float lphi = -Mm.y * lm.x + Mm.x * lm.y;
+        float gtt = -1.0 + fm, gtp = fm * lphi, gpp = dot(Mm.xy, Mm.xy) + fm * lphi * lphi;
+        float nn = -(gtt + 2.0 * Om * gtp + Om * Om * gpp);
+        if (nn > 1e-6) {
+          vec3 Pm = 0.5 * (P + NP);
+          float g = 1.0 / ((gPt + Om * (-Mm.y * Pm.x + Mm.x * Pm.y)) / sqrt(nn));
+          if (uDoppler < 0.5) g = 1.0;
+          if (g > 0.0) Iradio += j * g * g * g * length(NX - X);
+        }
+      }
+    }
     if (uDiskOn > 0.5 && X.z * NX.z < 0.0) {
       float t = X.z / (X.z - NX.z);
       vec3 C = mix(X, NX, t);
@@ -224,6 +248,7 @@ void main() {
     }
     X = NX; P = NP;
   }
+  if (uEHT == 1) { outColor = vec4(vec3(pow(clamp(Iradio * uEHTgain, 0.0, 1.0), 1.0 / 2.2)), 1.0); return; }
   col *= uExposure;
   col = aces(col);
   col = pow(col, vec3(1.0 / 2.2));

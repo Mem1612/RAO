@@ -8,7 +8,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches;
 const S = {
   mass: 10, a: 0.6,
   diskOn: true, mdot: 0.1, diskOut: 20, doppler: true, visualT: false, Tvis: 6500, turb: true,
-  spinDisk: false, spinRate: 30, diskTime: 0,
+  spinDisk: false, spinRate: 30, diskTime: 0, eht: false, ehtRes: 20, ehtGain: 0.5,
   ev: -1, stars: 1, milky: 1, fov: 60, quality: isTouch ? 'media' : 'alta',
   mode: 'orbit',
   orbit: { az: Math.PI * 1.0, el: 0.15, R: 32 },
@@ -63,7 +63,24 @@ function sizeTarget(t, w, h) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
 }
-const low = makeTarget(), high = makeTarget();
+const low = makeTarget(), high = makeTarget(), ehtA = makeTarget(), ehtB = makeTarget(), ehtC = makeTarget();
+const BLUR = `#version 300 es
+precision highp float; uniform sampler2D uT; uniform vec2 uR, uDir; uniform float uSig, uScale, uLog; uniform int uMap; out vec4 o;
+vec3 afmhot(float x) { return clamp(vec3(2.0 * x, 2.0 * x - 0.5, 2.0 * x - 1.0), 0.0, 1.0); }
+void main() {
+  vec2 uv = gl_FragCoord.xy / uR;
+  float acc = 0.0, wsum = 0.0;
+  if (uSig < 0.3) { acc = pow(texture(uT, uv).r, 2.2); wsum = 1.0; }
+  else for (int k = -40; k <= 40; k++) {
+    float fk = float(k); if (abs(fk) > 3.0 * uSig) continue;
+    float w = exp(-0.5 * fk * fk / (uSig * uSig));
+    acc += w * pow(texture(uT, uv + uDir * fk / uR).r, 2.2); wsum += w;
+  }
+  float v = acc / wsum;
+  float x = min(v * uScale, 1.0); if (uLog > 0.5) x = log(1.0 + 40.0 * x) / log(41.0);
+  o = uMap == 1 ? vec4(afmhot(pow(x, 0.8)), 1.0) : vec4(vec3(pow(v, 1.0 / 2.2)), 1.0);
+}`;
+const blurP = program(VS, BLUR);
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -131,7 +148,7 @@ function setUniforms(cam, w, h, quality, maxSteps) {
   const th = Math.tan(S.fov * Math.PI / 360);
   gl.uniform1f(U.uTanHalf, th);
   gl.uniform1f(U.uPixAng, 2 * th / Math.min(w, h));
-  gl.uniform1f(U.uDiskOn, S.diskOn ? 1 : 0); gl.uniform1f(U.uDiskIn, disk.rIn); gl.uniform1f(U.uDiskOut, disk.rOut);
+  gl.uniform1f(U.uDiskOn, S.diskOn && !S.eht ? 1 : 0); gl.uniform1i(U.uEHT, S.eht ? 1 : 0); gl.uniform1f(U.uEHTgain, S.ehtGain); gl.uniform1f(U.uDiskIn, disk.rIn); gl.uniform1f(U.uDiskOut, disk.rOut);
   gl.uniform1f(U.uDoppler, S.doppler ? 1 : 0); gl.uniform1f(U.uTurb, S.turb ? 1 : 0); gl.uniform1f(U.uTime, S.diskTime % 1e5);
   gl.uniform1fv(U.uDiskT, disk.table);
   const Te = S.visualT ? S.Tvis : disk.Tmax;
@@ -172,6 +189,31 @@ function present(rowsDone) {
   }
 }
 
+// Vista tipo EHT: emisión en radio a baja resolución, desenfoque gaussiano del tamaño del haz del EHT y mapa de color.
+function renderEHT(cam) {
+  const W = canvas.width, H = canvas.height, k = (S.ehtRes ? 300 : 520) / Math.max(W, H);
+  const w = Math.max(32, Math.round(W * k)), h = Math.max(32, Math.round(H * k));
+  sizeTarget(ehtA, w, h); sizeTarget(ehtB, w, h); sizeTarget(ehtC, w, h);
+  drawRT(ehtA, cam, 1.2, 600);
+  const maxLin = (t) => { const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let mx = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > mx) mx = px[i]; return { mx, lin: Math.pow(mx / 255, 2.2) }; };
+  const A = maxLin(ehtA); // que la imagen cruda no se sature ni quede sin rango
+  if (A.mx >= 254 || (A.mx > 0 && A.lin < 0.3)) { S.ehtGain *= A.mx >= 254 ? 0.5 : Math.min(4, 0.7 / Math.max(A.lin, 1e-3)); setTimeout(markDirty, 0); }
+  const th = Math.tan(S.fov * Math.PI / 360), pixAng = 2 * th / Math.min(w, h);
+  const D = Math.max(rOf(cam.pos), 3), sig = S.ehtRes ? (S.ehtRes / 42 * 2 * Math.sqrt(27) / 2.355) / D / pixAng : 0; // haz en µas relativo a un anillo de 42 µas
+  const pass = (src, dst, dir, map, scale) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
+    const ww = dst ? dst.w : canvas.width, hh = dst ? dst.h : canvas.height;
+    gl.viewport(0, 0, ww, hh); gl.useProgram(blurP.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform1i(blurP.U.uT, 0);
+    gl.uniform2f(blurP.U.uR, ww, hh); gl.uniform2f(blurP.U.uDir, dir[0] * ww / src.w, dir[1] * hh / src.h);
+    gl.uniform1f(blurP.U.uSig, map ? 0 : Math.min(sig, 13)); gl.uniform1i(blurP.U.uMap, map); gl.uniform1f(blurP.U.uScale, scale || 1); gl.uniform1f(blurP.U.uLog, S.ehtRes === 20 ? 0 : 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  pass(ehtA, ehtB, [1, 0], 0);
+  pass(ehtB, ehtC, [0, 1], 0);
+  const C = maxLin(ehtC);                       // normalizar después del desenfoque
+  pass(ehtC, null, [0, 0], 1, C.lin > 0 ? 0.95 / C.lin : 1);
+}
 function markDirty() { dirty = true; lastInteract = performance.now(); refineRow = -1; }
 
 let lastT = performance.now(), frameAvg = 30, curCam = null;
@@ -188,6 +230,8 @@ function frameInner(now) {
   let moved = stepInput(dt) | stepFall(dt);
   if (S.spinDisk && S.diskOn && S.turb) { S.diskTime += dt * S.spinRate; moved = true; }
   if (moved) markDirty();
+  if (dirty && S.eht) { curCam = camera(); if (curCam) { renderEHT(curCam); updateData(curCam); } dirty = false; refineRow = 9e9; return; }
+  if (S.eht) return;
   if (dirty) {
     curCam = camera();
     if (curCam) {
@@ -301,6 +345,7 @@ function releaseFall() {
   const F = S.fall, pos = F.st.slice(0, 3), z = P.zamo(pos, S.a);
   const p = P.lowerVec(z.u, pos, S.a);
   F.st = [...pos, p[1], p[2], p[3]]; F.pt = p[0]; F.released = true; F.running = true; F.tau = 0; F.ended = false;
+  const r0 = rOf(pos); F.tKS = 0; F.tNow = 0; F.hist = [[0, 0, r0]]; F.alpha0 = z.alpha; F.rObs = Math.max(60, 4 * r0);
   updateFallUI(); markDirty();
 }
 function resetFall() {
@@ -309,6 +354,7 @@ function resetFall() {
 }
 function stepFall(dt) {
   const F = S.fall;
+  if (S.mode === 'fall' && F && F.released && F.ended && F.running === false && F.farClock) { F.tNow += dt * F.rate; farUpdate(); return false; }
   if (S.mode !== 'fall' || !F || !F.released || !F.running || F.ended) return false;
   let rem = dt * F.rate;
   const { rm } = hz(), rStop = S.a > 0.02 ? rm + 0.01 : 0.03;
@@ -316,15 +362,74 @@ function stepFall(dt) {
   while (rem > 1e-9 && guard++ < 4000) {
     const r = rOf(F.st);
     if (r < rStop) {
-      F.ended = true; F.running = false;
+      F.ended = true; F.running = false; F.farClock = true;
       toast(S.a > 0.02 ? 'La cámara llegó al horizonte interior. Más allá, la solución de Kerr deja de ser confiable físicamente: la simulación se detiene acá.' : 'La cámara llegó a la singularidad, donde la relatividad general deja de valer.', 7000);
       updateFallUI(); break;
     }
     const h = Math.min(rem, 0.01 * Math.max(r, 0.05) + 0.001, 0.5);
-    F.st = P.rk4(F.st, F.pt, S.a, h).st; F.tau += h; rem -= h;
+    const RK = P.rk4(F.st, F.pt, S.a, h); F.st = RK.st; F.tau += h; F.tKS += RK.dt; F.tNow = F.tKS; rem -= h;
+    if (F.hist.length < 60000) F.hist.push([F.tau, F.tKS, rOf(F.st)]);
   }
+  farUpdate();
   return true;
 }
+
+// ---------------- Lo que ve alguien lejos ----------------
+let farT = 0;
+function farUpdate(force) {
+  const F = S.fall, card = $('#farCard');
+  if (!F || !F.released || card.hidden) return;
+  const now = performance.now(); if (!force && now - farT < 120) return; farT = now;
+  const V = P.farView(F.hist, S.a, F.rObs, F.alpha0), sv = V.seen(F.tNow), M = S.mass, sec = M * MSUN_S;
+  const { rp } = hz(), crossed = F.hist.some(h => h[2] <= rp);
+  const tauCross = crossed ? F.hist.find(h => h[2] <= rp)[0] : null;
+  const delay = (F.rObs - rOf(F.hist[0].length ? [F.rObs, 0, 0] : [0, 0, 0])); // no usado
+  let h = '';
+  h += row('farClock', 'Reloj de la sonda (el suyo)', `${fmt(F.tau, 2)} M · ${timeStr(F.tau * sec)}`);
+  if (sv.before) h += row('farClock', 'Lo que ve el lejano en ese reloj', 'todavía la ve quieta: la luz de la caída no le llegó');
+  else h += row('farClock', 'Lo que ve el lejano en ese reloj', `${fmt(sv.tau, 3)} M · ${timeStr(sv.tau * sec)}`);
+  if (!sv.before) {
+    const g = sv.g;
+    h += row('farRate', 'Cada segundo del lejano, ve pasar', g > 1e-4 ? `${fmt(g, g < 0.01 ? 4 : 3)} s de la sonda` : 'casi nada: está congelada');
+    h += row('farZ', 'Corrimiento al rojo', g > 1e-6 ? `ondas ${fmt(1 / g, 1)} veces más largas` : 'enorme');
+    h += row('farB', 'Brillo que le llega', g > 0 ? (g ** 4 > 1e-3 ? fmt(g ** 4 * 100, 2) + ' %' : '10' + sup(Math.round(Math.log10(g ** 4))) + ' del original') : '0');
+  }
+  if (crossed) h += `<p class="note">La sonda ya cruzó el horizonte (a los ${fmt(tauCross, 2)} M de su reloj). El lejano nunca lo ve: la imagen se congela justo antes y se apaga; su luz cae a la mitad cada ${fmt(Math.LN2 * 4 * rp / (rp - hz().rm), 2)} M = ${timeStr(Math.LN2 * 4 * rp / (rp - hz().rm) * sec)}.</p>`;
+  if (S.a > 0.02) h += `<p class="note">Con giro el cálculo es aproximado (supone luz que sale en dirección radial); sin giro es exacto.</p>`;
+  $('#farText').innerHTML = h;
+  farDraw(F, V, sv, tauCross);
+}
+function farDraw(F, V, sv, tauCross) {
+  const cv = $('#farC'), dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  // izquierda: la vista del lejano (esquema): sombra y la sonda delante
+  const cx = H / 2, cy = H / 2, R = H * 0.32;
+  c.fillStyle = '#000'; c.beginPath(); c.arc(cx, cy, R, 0, 2 * Math.PI); c.fill(); c.strokeStyle = 'rgba(255,200,150,.25)'; c.stroke();
+  const g = sv.before ? 1 : sv.g, T = 6000 * g;
+  if (g > 1e-3) {
+    const col = bbJS(T), b = Math.max(0, Math.min(1, 1 + Math.log10(Math.max(g ** 4, 1e-9)) / 4));
+    c.fillStyle = `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${b})`; c.beginPath(); c.arc(cx, cy, 3 + 5 * b, 0, 2 * Math.PI); c.fill();
+  }
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '10px system-ui'; c.fillText('lo que ve', 4, 12); c.fillText('el lejano', 4, 24);
+  // derecha: reloj visto vs tiempo del lejano
+  const x0 = H + 10, x1 = W - 6, y0 = H - 14, y1 = 8;
+  const tEnd = Math.max(F.tNow, 1), tauMax = Math.max(F.tau, tauCross || 0, 1);
+  c.strokeStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(x0, y1); c.lineTo(x0, y0); c.lineTo(x1, y0); c.stroke();
+  const px = (t) => x0 + (t / tEnd) * (x1 - x0), py = (tau) => y0 - Math.max(0, tau) / tauMax * (y0 - y1);
+  if (tauCross) { c.setLineDash([3, 3]); c.strokeStyle = 'rgba(255,122,89,.8)'; c.beginPath(); c.moveTo(x0, py(tauCross)); c.lineTo(x1, py(tauCross)); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(255,122,89,.9)'; c.fillText('cruce', x1 - 30, py(tauCross) - 3); }
+  c.strokeStyle = '#6fb7ff'; c.lineWidth = 1.5; c.beginPath();
+  for (let k = 0; k <= 80; k++) { const t = tEnd * k / 80, s2 = V.seen(t); const X = px(t), Y = py(s2.tau); if (k) c.lineTo(X, Y); else c.moveTo(X, Y); } c.stroke();
+  c.strokeStyle = '#f2b35b'; c.beginPath(); c.moveTo(px(0), py(0)); c.lineTo(px(F.tKS), py(F.tau)); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillText('reloj de la sonda: real (naranja) y visto de lejos (azul)', x0 + 4, y1 + 8);
+}
+function bbJS(T) {
+  const lam = [0.611, 0.549, 0.464], ref = [0.3229, 0.3628, 0.3987];
+  const v = lam.map((l, i) => { const x = 14388 / (l * Math.max(T, 1)); const e = x < 0.01 ? x + x * x / 2 : Math.exp(Math.min(x, 80)) - 1; return 1 / (Math.pow(l, 5) * e) / ref[i]; });
+  const m = Math.max(...v) || 1; return v.map(q => 255 * q / m);
+}
+$('#farToggle').addEventListener('click', () => { const c = $('#farCard'); c.hidden = !c.hidden; $('#farToggle').classList.toggle('on', !c.hidden); farUpdate(true); });
+$('#farClose').addEventListener('click', () => { $('#farCard').hidden = true; $('#farToggle').classList.remove('on'); });
 
 // ---------------- Panel de datos ----------------
 const fmt = (x, d = 2) => {
@@ -407,6 +512,10 @@ const EXPL = {
   distancia: ['Distancia (r)', 'Coordenada radial de Boyer-Lindquist: el radio de la esfera que pasa por tu posición, definido de modo que su área es (casi) 4πr². Cerca del agujero, la distancia que medirías con una regla hasta el horizonte es mayor que la diferencia de r: el espacio está estirado.'],
   reloj: ['Dilatación gravitacional del tiempo', 'Cuánto tiempo pasa en tu reloj por cada segundo de un observador muy lejano. Cerca del horizonte tu reloj va cada vez más lento respecto del lejano, y tiende a cero justo en el horizonte. La cámara está «flotando» sin momento angular (observador ZAMO), sostenida por cohetes imaginarios.'],
   arrastre: ['Arrastre del espacio', 'El giro del agujero arrastra el espacio a su alrededor (efecto Lense-Thirring). Para flotar sin momento angular, la cámara tiene que girar con ese arrastre: acá se muestra cuánto tarda en dar una vuelta completa, medido por un reloj lejano. Lejos del agujero el arrastre es despreciable; cerca del horizonte, enorme.'],
+  farClock: ['El reloj visto desde lejos', 'Un observador quieto y lejos ve el reloj de la sonda por la luz que le llega. Cada señal tarda más que la anterior en salir del pozo, así que ve el reloj ir cada vez más lento y congelarse en un valor apenas anterior al cruce del horizonte. No es una ilusión de la vista: para él, la sonda nunca cruza en ningún momento de su tiempo. Para la sonda, en cambio, el cruce ocurre en un tiempo finito y sin nada especial.'],
+  farRate: ['Ritmo visto', 'Cuántos segundos del reloj de la sonda ve pasar el lejano por cada segundo propio. Combina la dilatación gravitacional del tiempo y el efecto Doppler de alejarse cayendo.'],
+  farZ: ['Corrimiento al rojo', 'La luz llega con longitudes de onda estiradas por el mismo factor que el reloj se ve frenado: lo verde se vuelve rojo, luego infrarrojo, luego ondas de radio, y después no se detecta.'],
+  farB: ['Brillo', 'Llega menos energía por fotón, y los fotones llegan cada vez más espaciados, así que el brillo total cae muy rápido (con la cuarta potencia del factor de corrimiento). Cerca del horizonte se apaga exponencialmente, a un ritmo fijado por la «gravedad superficial» del horizonte.'],
   tpropio: ['Tiempo en tu reloj', 'El tiempo propio: el que marca el reloj de quien cae. Para un observador lejano, la caída parece congelarse en el horizonte, pero para vos no hay nada especial ahí: lo cruzás en un tiempo finito.'],
   estado: ['Dentro o fuera', 'Dentro del horizonte, avanzar hacia el centro es tan inevitable como avanzar hacia el futuro. Mirá hacia atrás: el universo exterior se sigue viendo, porque la luz de afuera sigue entrando.'],
   vlocal: ['Velocidad local', 'Tu velocidad medida por un observador que flota en ese mismo punto. Se acerca a la de la luz a medida que te acercás al horizonte, donde ya ningún observador puede flotar.'],
@@ -414,6 +523,8 @@ const EXPL = {
   marea: ['Estirón de marea', 'Diferencia de aceleración entre la cabeza y los pies de un cuerpo de 2 m que apunta hacia el agujero (aproximación newtoniana, 2GML/r³). Es lo que estira los cuerpos (espaguetificación). Con 10 M☉ es letal mucho antes del horizonte; con millones de masas solares cruzás el horizonte sin notar nada.'],
   doppler: ['Efectos relativistas en la luz', 'El gas del disco gira cerca de la velocidad de la luz: el lado que viene hacia vos se ve más brillante y azulado, y el que se aleja, más tenue y rojizo (efecto Doppler relativista). Además, la luz pierde energía al salir del pozo gravitacional (corrimiento al rojo gravitacional), y tu propio movimiento también cambia los colores del cielo. Si los apagás ves una versión que no es real, útil para comparar.'],
   visualT: ['Temperatura visual', 'El disco real de un agujero estelar está a millones de grados: casi toda su luz son rayos X, y la poca luz visible se ve blanco-azulada. Esta opción le asigna una temperatura que el ojo distingue como color, para ver mejor cómo cambia con el Doppler y el corrimiento al rojo. No es real.'],
+  eht: ['Vista tipo EHT', 'El Event Horizon Telescope observa en ondas de radio de 1,3 mm. A esa longitud de onda lo que brilla no es un disco delgado y opaco (como el de la vista normal) sino gas muy caliente, ralo y transparente que rodea al agujero y gira con él. Esta vista suma la emisión de ese gas a lo largo de cada rayo (con el refuerzo g³ del Doppler y el corrimiento al rojo: el lado que se acerca brilla más), y después la desenfoca con el tamaño del haz del EHT, que es más o menos la mitad del diámetro del anillo para M87* y Sgr A*. El resultado se parece a las fotos reales: un anillo borroso, más brillante de un lado, con la sombra en el medio. El modelo del gas es simple (una nube gruesa con brillo que cae con la distancia), no una simulación magnetohidrodinámica como las del EHT.'],
+  ehtBlur: ['Resolución del telescopio', 'Un telescopio del tamaño de la Tierra, observando a 1,3 mm, resuelve unos 20 microsegundos de arco, y el anillo de M87* mide unos 42: por eso la imagen real es un anillo grueso y borroso. Las fotos publicadas se ven algo más nítidas porque son reconstrucciones hechas con algoritmos a partir de los datos. Con resolución perfecta ves lo que no se puede fotografiar todavía: el anillo de fotones, fino y nítido.'],
   spinDisk: ['Disco que gira', 'Anima la textura del disco: cada anillo gira con su propia velocidad de órbita (Kepler en Kerr), así que el interior da vueltas mucho más rápido que el borde y las manchas se estiran en espirales. La velocidad está acelerada: abajo ves a cuánto tiempo real equivale cada segundo. Mientras gira, la imagen se recalcula todo el tiempo a menor resolución, así que gasta más batería. La forma y los colores del disco (Doppler, corrimiento) no cambian con el giro: ya estaban calculados para un disco que gira.'],
   turb: ['Turbulencia', 'Los discos reales son turbulentos por sus campos magnéticos. La textura de esta opción es ilustrativa: no sale de una simulación de esa turbulencia, pero ayuda a seguir con la vista cómo la lente deforma el disco.'],
   estrellas: ['Brillo de las estrellas', 'En una foto real con la exposición ajustada al disco, las estrellas de fondo no se verían. Esta perilla las hace visibles para poder ver la lente gravitacional. Las estrellas son generadas, no un mapa del cielo real.'],
@@ -459,6 +570,9 @@ bind('ev', (v) => { S.ev = v; markDirty(); }, (v) => (v > 0 ? '+' : '') + v.toFi
 bind('stars', (v) => { S.stars = v; markDirty(); }, (v) => v.toFixed(2).replace('.', ','));
 bind('milky', (v) => { S.milky = v; markDirty(); }, (v) => v.toFixed(2).replace('.', ','));
 bind('fov', (v) => { S.fov = v; markDirty(); }, (v) => v + '°');
+bind('eht', (v) => { S.eht = v; $('#ehtRow').hidden = !v; S.ehtGain = 0.5; markDirty(); });
+$('#ehtRes').addEventListener('change', (e) => { S.ehtRes = +e.target.value; markDirty(); });
+$('#ehtM87').addEventListener('click', () => { if (S.mode !== 'orbit') setMode('orbit'); S.orbit.el = 73 * Math.PI / 180; S.orbit.R = 80; S.orbit.az = Math.PI * 1.5; syncDist(); const f = $('#fov'); f.value = 16; f.dispatchEvent(new Event('input')); const e = $('#eht'); if (!e.checked) { e.checked = true; e.dispatchEvent(new Event('input')); } markDirty(); });
 bind('dist', (v) => { S.orbit.R = Math.pow(10, v); zoom(1); }, (v) => fmt(Math.pow(10, v), Math.pow(10, v) < 10 ? 1 : 0) + ' M');
 $('#quality').value = S.quality;
 $('#quality').addEventListener('change', (e) => { S.quality = e.target.value; markDirty(); });
