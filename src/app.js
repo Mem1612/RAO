@@ -1,0 +1,518 @@
+'use strict';
+const P = window.KerrPhys;
+const $ = (s) => document.querySelector(s);
+const MSUN_KM = 1.4766, MSUN_S = 4.9255e-6, GM_SUN = 1.32712e20;
+
+// ---------------- Estado ----------------
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const S = {
+  mass: 10, a: 0.6,
+  diskOn: true, mdot: 0.1, diskOut: 20, doppler: true, visualT: false, Tvis: 6500, turb: true,
+  spinDisk: false, spinRate: 30, diskTime: 0,
+  ev: -1, stars: 1, milky: 1, fov: 60, quality: isTouch ? 'media' : 'alta',
+  mode: 'orbit',
+  orbit: { az: Math.PI * 1.0, el: 0.15, R: 32 },
+  fly: { pos: [0, 0, 0], yaw: 0, pitch: 0 },
+  fall: null,
+};
+let disk = null, dirty = true, lastInteract = 0, refineRow = -1, refineBand = 24;
+let interScale = isTouch ? 0.4 : 0.6;
+
+// ---------------- WebGL ----------------
+const canvas = $('#c');
+const gl = canvas.getContext('webgl2', { antialias: false, depth: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+if (!gl) { $('#nogl').hidden = false; throw new Error('WebGL2 no disponible'); }
+
+function compile(type, src) {
+  const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const U = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace('[0]', ''); U[nm] = gl.getUniformLocation(p, info.name); }
+  return { p, U };
+}
+const VS = `#version 300 es
+void main(){ vec2 v = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(v*2.0-1.0,0.0,1.0); }`;
+const BLIT = `#version 300 es
+precision mediump float; uniform sampler2D uT; uniform vec2 uR; out vec4 o;
+void main(){ o = texture(uT, gl_FragCoord.xy / uR); }`;
+const rt = program(VS, document.getElementById('kerr-shader').textContent.trim());
+const blit = program(VS, BLIT);
+gl.bindVertexArray(gl.createVertexArray());
+
+function makeTarget() {
+  const tex = gl.createTexture(), fb = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return { tex, fb, w: 0, h: 0 };
+}
+function sizeTarget(t, w, h) {
+  if (t.w === w && t.h === h) return;
+  t.w = w; t.h = h;
+  gl.bindTexture(gl.TEXTURE_2D, t.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+}
+const low = makeTarget(), high = makeTarget();
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(canvas.clientWidth * dpr);
+  canvas.height = Math.round(canvas.clientHeight * dpr);
+  markDirty();
+}
+window.addEventListener('resize', resize);
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('La placa de video se reinició (el sistema cortó el dibujo por tardar demasiado). Recargá la página; si se repite, bajá la Calidad en la pestaña Vista y contámelo.', 60000); });
+
+function highSize() {
+  const cap = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6 }[S.quality];
+  const W = canvas.width, H = canvas.height, s = Math.min(1, Math.sqrt(cap / (W * H)));
+  return [Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s))];
+}
+
+// ---------------- Física derivada ----------------
+function recomputeDisk() { disk = P.diskProfile(S.a, S.mdot, S.mass, Math.max(S.diskOut, P.iscoR(S.a, true) + 1)); }
+const hz = () => P.horizons(S.a);
+
+function lookVecs(fwd) {
+  const n = Math.hypot(...fwd); fwd = fwd.map(v => v / n);
+  let upW = [0, 0, 1];
+  if (Math.abs(fwd[2]) > 0.999) upW = [1, 0, 0];
+  let right = [fwd[1] * upW[2] - fwd[2] * upW[1], fwd[2] * upW[0] - fwd[0] * upW[2], fwd[0] * upW[1] - fwd[1] * upW[0]];
+  const rn = Math.hypot(...right); right = right.map(v => v / rn);
+  const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
+  return { fwd, right, up };
+}
+const yawPitchVec = (y, p) => [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), Math.sin(p)];
+function followCenter() { return null; }
+function orbitR() { return S.orbit.R; }
+function orbitPos() { const o = S.orbit, R = orbitR(); return [R * Math.cos(o.el) * Math.cos(o.az), R * Math.cos(o.el) * Math.sin(o.az), R * Math.sin(o.el)]; }
+const rOf = (pos) => P.geom(pos[0], pos[1], pos[2], S.a).r;
+const hoverMin = () => hz().rp * 1.06 + 0.05;
+
+function camera() {
+  let pos, fwd, u, kind;
+  if (S.mode === 'orbit') { pos = orbitPos(); fwd = pos.map(v => -v); const c = followCenter(); if (c) { pos = pos.map((v, i) => v + c[i]); } }
+  else if (S.mode === 'fly') { pos = S.fly.pos; fwd = yawPitchVec(S.fly.yaw, S.fly.pitch); }
+  else { const F = S.fall; pos = F.st.slice(0, 3); fwd = yawPitchVec(F.yaw, F.pitch); }
+  if (S.mode === 'fall' && F_released()) { u = P.raise([S.fall.pt, ...S.fall.st.slice(3)], pos, S.a); kind = 'fall'; }
+  else { const z = P.zamo(pos, S.a); u = z ? z.u : null; kind = 'zamo'; }
+  if (!u) return null;
+  const L = lookVecs(fwd);
+  const T = P.tetrad(u, pos, S.a, L.fwd, L.right, L.up);
+  return { pos, T, kind, u };
+}
+const F_released = () => S.fall && S.fall.released;
+
+// ---------------- Render ----------------
+function setUniforms(cam, w, h, quality, maxSteps) {
+  const U = rt.U, { rp, rm } = hz();
+  gl.useProgram(rt.p);
+  gl.uniform2f(U.uRes, w, h);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  gl.uniform2f(U.uCenter, isNarrow() ? 0 : -372 / cw, isNarrow() ? 64 / ch : 0);
+  gl.uniform1f(U.uA, S.a); gl.uniform1f(U.uRp, rp); gl.uniform1f(U.uRm, rm); gl.uniform1f(U.uRph, P.photonR(S.a, true));
+  gl.uniform1i(U.uInside, rOf(cam.pos) < rp ? 1 : 0);
+  gl.uniform1f(U.uQuality, quality); gl.uniform1i(U.uMaxSteps, maxSteps);
+  gl.uniform3fv(U.uPos, cam.pos);
+  const lw = (v) => P.lowerVec(v, cam.pos, S.a);
+  gl.uniform4fv(U.uUl, lw(cam.T.u)); gl.uniform4fv(U.uERl, lw(cam.T.eR));
+  gl.uniform4fv(U.uEUl, lw(cam.T.eU)); gl.uniform4fv(U.uEFl, lw(cam.T.eF));
+  const th = Math.tan(S.fov * Math.PI / 360);
+  gl.uniform1f(U.uTanHalf, th);
+  gl.uniform1f(U.uPixAng, 2 * th / Math.min(w, h));
+  gl.uniform1f(U.uDiskOn, S.diskOn ? 1 : 0); gl.uniform1f(U.uDiskIn, disk.rIn); gl.uniform1f(U.uDiskOut, disk.rOut);
+  gl.uniform1f(U.uDoppler, S.doppler ? 1 : 0); gl.uniform1f(U.uTurb, S.turb ? 1 : 0); gl.uniform1f(U.uTime, S.diskTime % 1e5);
+  gl.uniform1fv(U.uDiskT, disk.table);
+  const Te = S.visualT ? S.Tvis : disk.Tmax;
+  gl.uniform1f(U.uTemit, Te); gl.uniform1f(U.uTref, Te);
+  gl.uniform1f(U.uDiskBright, 1.0);
+  gl.uniform1f(U.uExposure, Math.pow(2, S.ev));
+  gl.uniform1f(U.uStarBright, S.stars); gl.uniform1f(U.uMilky, S.milky);
+  gl.uniformMatrix3fv(U.uSkyRot, false, SKYROT);
+}
+const SKYROT = (() => { // banda galáctica inclinada 62° respecto del ecuador del agujero
+  const t = 62 * Math.PI / 180, y = 0.7;
+  const Rx = [[1, 0, 0], [0, Math.cos(t), -Math.sin(t)], [0, Math.sin(t), Math.cos(t)]];
+  const Rz = [[Math.cos(y), -Math.sin(y), 0], [Math.sin(y), Math.cos(y), 0], [0, 0, 1]];
+  const M = Rx.map((row, i) => [0, 1, 2].map(j => row[0] * Rz[0][j] + row[1] * Rz[1][j] + row[2] * Rz[2][j]));
+  return new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]); // column-major
+})();
+
+function drawRT(target, cam, quality, maxSteps, y0, y1) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
+  gl.viewport(0, 0, target.w, target.h);
+  setUniforms(cam, target.w, target.h, quality, maxSteps);
+  if (y0 !== undefined) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, target.w, y1 - y0); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.SCISSOR_TEST);
+}
+function present(rowsDone) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(blit.p);
+  gl.uniform2f(blit.U.uR, canvas.width, canvas.height);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, low.tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (rowsDone > 0) {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, canvas.width, Math.floor(rowsDone / high.h * canvas.height));
+    gl.bindTexture(gl.TEXTURE_2D, high.tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+}
+
+function markDirty() { dirty = true; lastInteract = performance.now(); refineRow = -1; }
+
+let lastT = performance.now(), frameAvg = 30, curCam = null;
+function frame(now) {
+  try { frameInner(now); } catch (err) { console.error(err); showErr('Error al dibujar: ' + (err && err.message || err)); }
+  requestAnimationFrame(frame);
+}
+let lastErr = '';
+function showErr(m) { if (m === lastErr) return; lastErr = m; toast(m + ' — si lo ves, contámelo tal cual.', 15000); }
+function frameInner(now) {
+  const dt = Math.min((now - lastT) / 1000, 0.1); lastT = now;
+  frameAvg = frameAvg * 0.8 + (dt * 1000) * 0.2;
+  if (window.LAB_OPEN || window.FUNNEL_OPEN || window.ORB_OPEN) return;
+  let moved = stepInput(dt) | stepFall(dt);
+  if (S.spinDisk && S.diskOn && S.turb) { S.diskTime += dt * S.spinRate; moved = true; }
+  if (moved) markDirty();
+  if (dirty) {
+    curCam = camera();
+    if (curCam) {
+      if (frameAvg > 50) interScale = Math.max(0.2, interScale * 0.9);
+      else if (frameAvg < 24) interScale = Math.min(0.8, interScale * 1.05);
+      const [hw, hh] = highSize();
+      sizeTarget(low, Math.max(1, Math.round(hw * interScale)), Math.max(1, Math.round(hh * interScale)));
+      drawRT(low, curCam, 0.75, 260);
+      present(0);
+      updateData(curCam);
+    }
+    dirty = false;
+  } else if (curCam && refineRow < 0 && now - lastInteract > 180) {
+    const [hw, hh] = highSize(); sizeTarget(high, hw, hh); refineRow = 0;
+  }
+  if (curCam && refineRow >= 0 && refineRow < high.h) {
+    const y1 = Math.min(high.h, refineRow + refineBand);
+    drawRT(high, curCam, 1.6, 700, refineRow, y1);
+    refineRow = y1;
+    if (frameAvg > 45) refineBand = Math.max(4, Math.round(refineBand * 0.7));
+    else if (frameAvg < 25) refineBand = Math.min(400, Math.round(refineBand * 1.3));
+    present(refineRow);
+  }
+  const ge = gl.getError(); if (ge && !gl.isContextLost()) showErr('WebGL ' + ge);
+}
+
+// ---------------- Entrada ----------------
+const keys = new Set();
+window.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; keys.add(e.key.toLowerCase()); });
+window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur', () => keys.clear());
+const joy = { x: 0, y: 0, active: false }, vert = { v: 0 };
+
+function stepInput(dt) {
+  if (S.mode !== 'fly') return false;
+  let f = joy.y, s = joy.x, v = vert.v;
+  if (keys.has('w') || keys.has('arrowup')) f += 1;
+  if (keys.has('s') || keys.has('arrowdown')) f -= 1;
+  if (keys.has('d') || keys.has('arrowright')) s += 1;
+  if (keys.has('a') || keys.has('arrowleft')) s -= 1;
+  if (keys.has('e') || keys.has(' ')) v += 1;
+  if (keys.has('q') || keys.has('c')) v -= 1;
+  if (!f && !s && !v) return false;
+  const F = S.fly, r = rOf(F.pos), L = lookVecs(yawPitchVec(F.yaw, F.pitch));
+  const speed = 0.7 * Math.max(r - hz().rp, 0.4) * (keys.has('shift') ? 3 : 1);
+  const d = [0, 1, 2].map(i => (L.fwd[i] * f + L.right[i] * s) * speed * dt + [0, 0, 1][i] * v * speed * dt);
+  const np = F.pos.map((c, i) => c + d[i]);
+  const nr = rOf(np);
+  if (nr < hoverMin() && nr < r) { toast('No se puede flotar más cerca. Usá «Caer» para cruzar el horizonte.'); return false; }
+  if (Math.hypot(...np) > 450) return false;
+  F.pos = np; return true;
+}
+
+// Punteros: arrastre, pellizco, rueda
+const ptrs = new Map();
+let pinch0 = 0;
+canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2) pinch0 = pinchDist(); });
+canvas.addEventListener('pointerup', (e) => { ptrs.delete(e.pointerId); pinch0 = 0; });
+canvas.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); pinch0 = 0; });
+function pinchDist() { const v = [...ptrs.values()]; return Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); }
+canvas.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId), dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) {
+    const d = pinchDist(); if (pinch0 > 0 && S.mode === 'orbit') zoom(pinch0 / d); pinch0 = d; return;
+  }
+  const k = 0.0045 * (S.fov / 60);
+  if (S.mode === 'orbit') { S.orbit.az -= dx * k; S.orbit.el = clamp(S.orbit.el + dy * k, -1.45, 1.45); }
+  else if (S.mode === 'fly') { S.fly.yaw -= dx * k; S.fly.pitch = clamp(S.fly.pitch - dy * k, -1.5, 1.5); }
+  else { S.fall.yaw -= dx * k; S.fall.pitch = clamp(S.fall.pitch - dy * k, -1.5, 1.5); }
+  markDirty();
+});
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (S.mode === 'orbit') zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+function camAbsPos() { const p = orbitPos(), c = followCenter(); return c ? p.map((v, i) => v + c[i]) : p; }
+function zoom(f) {
+  const o = S.orbit, old = o.R;
+  o.R = clamp(o.R * f, 1, 1e6);
+  if (rOf(orbitPos()) < hoverMin()) { o.R = old; if (f < 1) toast('No se puede flotar más cerca. Usá «Caer» para cruzar el horizonte.'); }
+  syncDist(); markDirty();
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Joystick táctil
+(function () {
+  const base = $('#joy'), knob = $('#knob');
+  let id = null, cx = 0, cy = 0;
+  base.addEventListener('pointerdown', (e) => { id = e.pointerId; base.setPointerCapture(id); const r = base.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); });
+  base.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  const end = () => { id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
+  function move(e) {
+    let x = (e.clientX - cx) / 50, y = (e.clientY - cy) / 50; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+    joy.x = x; joy.y = -y; knob.style.transform = `translate(${x * 34}px,${y * 34}px)`;
+  }
+  for (const [sel, v] of [['#up', 1], ['#down', -1]]) {
+    const b = $(sel);
+    b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); vert.v = v; });
+    const st = () => { vert.v = 0; }; b.addEventListener('pointerup', st); b.addEventListener('pointercancel', st);
+  }
+})();
+
+// ---------------- Caída libre ----------------
+function startFallSetup() {
+  const pos = S.mode === 'orbit' ? camAbsPos() : S.fly.pos.slice();
+  const fwd = S.mode === 'orbit' ? orbitPos().map(v => -v) : yawPitchVec(S.fly.yaw, S.fly.pitch);
+  const yaw = Math.atan2(fwd[1], fwd[0]), pitch = Math.asin(fwd[2] / Math.hypot(...fwd));
+  S.fall = { start: pos.slice(), st: [...pos, 0, 0, 0], pt: 0, tau: 0, released: false, ended: false, yaw, pitch, y0: yaw, p0: pitch, running: false, rate: S.fall ? S.fall.rate : 6 };
+}
+function releaseFall() {
+  const F = S.fall, pos = F.st.slice(0, 3), z = P.zamo(pos, S.a);
+  const p = P.lowerVec(z.u, pos, S.a);
+  F.st = [...pos, p[1], p[2], p[3]]; F.pt = p[0]; F.released = true; F.running = true; F.tau = 0; F.ended = false;
+  updateFallUI(); markDirty();
+}
+function resetFall() {
+  const F = S.fall; F.st = [...F.start, 0, 0, 0]; F.released = false; F.running = false; F.ended = false; F.tau = 0; F.yaw = F.y0; F.pitch = F.p0;
+  updateFallUI(); markDirty();
+}
+function stepFall(dt) {
+  const F = S.fall;
+  if (S.mode !== 'fall' || !F || !F.released || !F.running || F.ended) return false;
+  let rem = dt * F.rate;
+  const { rm } = hz(), rStop = S.a > 0.02 ? rm + 0.01 : 0.03;
+  let guard = 0;
+  while (rem > 1e-9 && guard++ < 4000) {
+    const r = rOf(F.st);
+    if (r < rStop) {
+      F.ended = true; F.running = false;
+      toast(S.a > 0.02 ? 'La cámara llegó al horizonte interior. Más allá, la solución de Kerr deja de ser confiable físicamente: la simulación se detiene acá.' : 'La cámara llegó a la singularidad, donde la relatividad general deja de valer.', 7000);
+      updateFallUI(); break;
+    }
+    const h = Math.min(rem, 0.01 * Math.max(r, 0.05) + 0.001, 0.5);
+    F.st = P.rk4(F.st, F.pt, S.a, h).st; F.tau += h; rem -= h;
+  }
+  return true;
+}
+
+// ---------------- Panel de datos ----------------
+const fmt = (x, d = 2) => {
+  if (!isFinite(x)) return '—';
+  const ax = Math.abs(x);
+  if (ax !== 0 && (ax >= 1e6 || ax < 1e-3)) { const e = Math.floor(Math.log10(ax)); return (x / 10 ** e).toFixed(2).replace('.', ',') + '×10' + sup(e); }
+  return x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+};
+const sup = (n) => String(n).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)] || (c === '-' ? '⁻' : c)).join('');
+function kmStr(rM) { const km = rM * S.mass * MSUN_KM; return km >= 1e9 ? fmt(km / 1.496e8, 2) + ' UA' : fmt(km, km < 100 ? 2 : 0) + ' km'; }
+function timeStr(sec) {
+  if (!isFinite(sec)) return '—';
+  if (sec < 1e-3) return fmt(sec * 1e6, 1) + ' µs'; if (sec < 1) return fmt(sec * 1e3, 1) + ' ms';
+  if (sec < 120) return fmt(sec, 1) + ' s'; if (sec < 7200) return fmt(sec / 60, 1) + ' min';
+  if (sec < 2 * 86400) return fmt(sec / 3600, 1) + ' h'; if (sec < 3.15e7 * 2) return fmt(sec / 86400, 1) + ' días';
+  return fmt(sec / 3.156e7, 1) + ' años';
+}
+function row(key, label, val) { return `<div class="row"><span>${label}</span><b>${val}</b><button class="q" data-q="${key}" aria-label="Qué es">?</button></div>`; }
+
+function updateData(cam) {
+  const a = S.a, { rp, rm } = hz(), M = S.mass;
+  const both = (r) => `${fmt(r, 3)} M · ${kmStr(r)}`;
+  let h = `<h4>El agujero negro</h4>`;
+  h += row('unidad', 'Escala: 1 M =', `${kmStr(1)} · ${timeStr(M * MSUN_S)}`);
+  h += row('horizonte', 'Horizonte de eventos', both(rp));
+  if (a > 0.001) h += row('interior', 'Horizonte interior', both(rm));
+  h += row('ergo', 'Ergosfera (ecuador)', both(2));
+  h += row('fotones', 'Órbita de la luz', a > 0.001 ? `${fmt(P.photonR(a, true), 2)} M a favor · ${fmt(P.photonR(a, false), 2)} M en contra` : both(3));
+  h += row('isco', 'Última órbita estable', a > 0.001 ? `${fmt(P.iscoR(a, true), 2)} M a favor · ${fmt(P.iscoR(a, false), 2)} M en contra` : both(6));
+  h += row('sombra', 'Ancho de la sombra (de lejos)', a > 0.001 ? `≈ ${fmt(P.criticalB(a, true) + P.criticalB(a, false), 2)} M en el ecuador` : `${fmt(2 * Math.sqrt(27), 2)} M`);
+  h += row('eficiencia', 'Masa convertida en luz', fmt(disk.eta * 100, 1) + ' %');
+  h += row('tdisco', 'Temperatura máx. del disco', fmt(disk.Tmax, 0) + ' K' + (S.visualT ? ' (mostrando ' + fmt(S.Tvis, 0) + ' K)' : ''));
+  const holeH = h; h = `<h4>Tu cámara</h4>`;
+  const r = rOf(cam.pos);
+  h += row('distancia', 'Distancia (r)', both(r));
+  if (cam.kind === 'zamo') {
+    const z = P.zamo(cam.pos, a);
+    h += row('reloj', 'Tu reloj vs. uno lejano', `1 s lejos = ${fmt(z.alpha, 4)} s tuyos`);
+    const om = frameDrag(cam.pos);
+    if (a > 0.001) h += row('arrastre', 'Arrastre del espacio', om > 0 ? `1 vuelta cada ${timeStr(2 * Math.PI / om * M * MSUN_S)}` : '—');
+    if (a > 0.001 && inErgo(cam.pos)) h += `<p class="warn">Estás dentro de la ergosfera: acá es imposible quedarse quieto respecto de las estrellas; la cámara gira con el espacio.</p>`;
+  } else {
+    const F = S.fall;
+    h += row('tpropio', 'Tiempo en tu reloj', `${fmt(F.tau, 2)} M · ${timeStr(F.tau * M * MSUN_S)}`);
+    const inside = r < rp;
+    h += row('estado', 'Estado', inside ? '<span class="hot">dentro del horizonte</span>' : 'fuera del horizonte');
+    if (!inside) {
+      const z = P.zamo(cam.pos, a);
+      if (z) { const g = -P.dot4(cam.u, z.u, cam.pos, a); h += row('vlocal', 'Velocidad local', fmt(Math.sqrt(Math.max(1 - 1 / (g * g), 0)) * 100, 2) + ' % de c'); }
+    } else if (a < 0.02) {
+      const x = Math.min(r / 2, 1), tmax = 2 * (Math.asin(Math.sqrt(x)) - Math.sqrt(x * (1 - x)));
+      h += row('tmax', 'Tiempo máximo que te queda', `${fmt(tmax, 3)} M · ${timeStr(tmax * M * MSUN_S)}`);
+    }
+  }
+  const Rm = r * M * MSUN_KM * 1000, tid = 2 * GM_SUN * M * 2 / (Rm * Rm * Rm) / 9.81;
+  h += row('marea', 'Estirón de marea (cuerpo de 2 m)', `≈ ${fmt(tid, tid < 10 ? 3 : 0)} g`);
+  $('#data').innerHTML = h + holeH;
+}
+function inErgo(pos) { // g_tt > 0  ⇔  f > 1
+  return P.geom(pos[0], pos[1], pos[2], S.a).f > 1;
+}
+function frameDrag(pos) { // ω = -g_tφ/g_φφ (Killing ∂φ = -y∂x + x∂y)
+  const G = P.geom(pos[0], pos[1], pos[2], S.a);
+  const lphi = -pos[1] * G.lx + pos[0] * G.ly;
+  const gtp = G.f * lphi, gpp = pos[0] ** 2 + pos[1] ** 2 + G.f * lphi * lphi;
+  return gpp > 1e-9 ? -gtp / gpp : NaN;
+}
+
+// ---------------- Explicaciones ----------------
+const EXPL = {
+  unidad: ['La unidad M', 'Todo se mide en M = GM/c², la mitad del radio del horizonte de un agujero sin giro. Para 1 masa solar, M ≈ 1,48 km o 4,9 microsegundos. Por eso la imagen es idéntica para cualquier masa si medís las distancias en M: la masa solo cambia la escala (kilómetros, segundos, fuerza de marea y temperatura del disco), no la forma.'],
+  horizonte: ['Horizonte de eventos', 'La superficie de no retorno: lo que la cruza hacia adentro no puede volver a salir, ni siquiera la luz. Su radio es r₊ = M + √(M² − a²). Sin giro mide 2M (el radio de Schwarzschild); con giro máximo se acerca a 1M.'],
+  interior: ['Horizonte interior', 'Solo existe si el agujero gira. Entre los dos horizontes todo está obligado a avanzar hacia adentro, como el tiempo obliga a avanzar hacia el futuro. Más allá del horizonte interior, la solución de Kerr es inestable y no se la considera una descripción confiable de un agujero real; por eso la caída se detiene ahí.'],
+  ergo: ['Ergosfera', 'Zona fuera del horizonte donde el giro arrastra el espacio con tanta fuerza que nada puede quedarse quieto respecto de las estrellas lejanas: todo está obligado a girar con el agujero. En el ecuador su borde está siempre en 2M y en los polos toca el horizonte. A diferencia del horizonte, de la ergosfera sí se puede salir.'],
+  fotones: ['Órbita de la luz', 'Radio donde la luz puede dar vueltas en círculo. Esas órbitas son inestables: un rayo que pasa cerca da algunas vueltas y después cae o escapa. Esa luz forma el anillo fino y brillante que bordea la sombra. A favor del giro la órbita queda más cerca del agujero; en contra, más lejos. Por eso con giro la sombra se aplana de un lado.'],
+  isco: ['Última órbita estable (ISCO)', 'La órbita circular estable más cercana. Más adentro el gas ya no puede orbitar y cae en espiral, así que ahí empieza el borde interior del disco. Sin giro está en 6M; con giro máximo y a favor del giro baja casi hasta 1M, y en contra sube a 9M.'],
+  sombra: ['La sombra', 'La zona oscura que se ve de lejos es más grande que el horizonte: la gravedad curva los rayos que pasan cerca, y todos los que pasan a menos de cierta distancia terminan cayendo. Sin giro, el radio aparente es √27·M ≈ 5,2M, unas 2,6 veces el radio del horizonte. Es lo que fotografió el Event Horizon Telescope en M87* y Sgr A*.'],
+  eficiencia: ['Masa convertida en luz', 'Fracción de la masa del gas que se convierte en radiación mientras baja en espiral hasta la última órbita estable. Es la energía de enlace de esa órbita: 5,7 % sin giro y hasta ~32 % con giro máximo. Como comparación, la fusión nuclear en el Sol convierte el 0,7 %.'],
+  tdisco: ['Temperatura del disco', 'Temperatura máxima de la superficie del disco según el modelo de disco delgado de Novikov-Thorne (perfil de Page-Thorne), con la tasa de alimentación elegida. Un agujero de 10 M☉ tiene el disco a millones de grados y emite sobre todo rayos X. Los agujeros más masivos tienen discos más fríos: la misma tasa relativa de alimentación se reparte sobre un área mucho mayor.'],
+  distancia: ['Distancia (r)', 'Coordenada radial de Boyer-Lindquist: el radio de la esfera que pasa por tu posición, definido de modo que su área es (casi) 4πr². Cerca del agujero, la distancia que medirías con una regla hasta el horizonte es mayor que la diferencia de r: el espacio está estirado.'],
+  reloj: ['Dilatación gravitacional del tiempo', 'Cuánto tiempo pasa en tu reloj por cada segundo de un observador muy lejano. Cerca del horizonte tu reloj va cada vez más lento respecto del lejano, y tiende a cero justo en el horizonte. La cámara está «flotando» sin momento angular (observador ZAMO), sostenida por cohetes imaginarios.'],
+  arrastre: ['Arrastre del espacio', 'El giro del agujero arrastra el espacio a su alrededor (efecto Lense-Thirring). Para flotar sin momento angular, la cámara tiene que girar con ese arrastre: acá se muestra cuánto tarda en dar una vuelta completa, medido por un reloj lejano. Lejos del agujero el arrastre es despreciable; cerca del horizonte, enorme.'],
+  tpropio: ['Tiempo en tu reloj', 'El tiempo propio: el que marca el reloj de quien cae. Para un observador lejano, la caída parece congelarse en el horizonte, pero para vos no hay nada especial ahí: lo cruzás en un tiempo finito.'],
+  estado: ['Dentro o fuera', 'Dentro del horizonte, avanzar hacia el centro es tan inevitable como avanzar hacia el futuro. Mirá hacia atrás: el universo exterior se sigue viendo, porque la luz de afuera sigue entrando.'],
+  vlocal: ['Velocidad local', 'Tu velocidad medida por un observador que flota en ese mismo punto. Se acerca a la de la luz a medida que te acercás al horizonte, donde ya ningún observador puede flotar.'],
+  tmax: ['Tiempo máximo restante', 'Sin giro, una vez dentro del horizonte llegar a la singularidad es inevitable. El tiempo propio máximo que te queda (si apagaras los motores en el momento justo) es como mucho πM desde el horizonte. Encender cohetes para «resistir» solo lo acorta.'],
+  marea: ['Estirón de marea', 'Diferencia de aceleración entre la cabeza y los pies de un cuerpo de 2 m que apunta hacia el agujero (aproximación newtoniana, 2GML/r³). Es lo que estira los cuerpos (espaguetificación). Con 10 M☉ es letal mucho antes del horizonte; con millones de masas solares cruzás el horizonte sin notar nada.'],
+  doppler: ['Efectos relativistas en la luz', 'El gas del disco gira cerca de la velocidad de la luz: el lado que viene hacia vos se ve más brillante y azulado, y el que se aleja, más tenue y rojizo (efecto Doppler relativista). Además, la luz pierde energía al salir del pozo gravitacional (corrimiento al rojo gravitacional), y tu propio movimiento también cambia los colores del cielo. Si los apagás ves una versión que no es real, útil para comparar.'],
+  visualT: ['Temperatura visual', 'El disco real de un agujero estelar está a millones de grados: casi toda su luz son rayos X, y la poca luz visible se ve blanco-azulada. Esta opción le asigna una temperatura que el ojo distingue como color, para ver mejor cómo cambia con el Doppler y el corrimiento al rojo. No es real.'],
+  spinDisk: ['Disco que gira', 'Anima la textura del disco: cada anillo gira con su propia velocidad de órbita (Kepler en Kerr), así que el interior da vueltas mucho más rápido que el borde y las manchas se estiran en espirales. La velocidad está acelerada: abajo ves a cuánto tiempo real equivale cada segundo. Mientras gira, la imagen se recalcula todo el tiempo a menor resolución, así que gasta más batería. La forma y los colores del disco (Doppler, corrimiento) no cambian con el giro: ya estaban calculados para un disco que gira.'],
+  turb: ['Turbulencia', 'Los discos reales son turbulentos por sus campos magnéticos. La textura de esta opción es ilustrativa: no sale de una simulación de esa turbulencia, pero ayuda a seguir con la vista cómo la lente deforma el disco.'],
+  estrellas: ['Brillo de las estrellas', 'En una foto real con la exposición ajustada al disco, las estrellas de fondo no se verían. Esta perilla las hace visibles para poder ver la lente gravitacional. Las estrellas son generadas, no un mapa del cielo real.'],
+  mdot: ['Tasa de alimentación', 'Cuánto gas cae, como fracción del límite de Eddington (el ritmo al que la presión de la luz emitida frena la caída del gas). El modelo de disco delgado vale bien por debajo de ~0,3.'],
+  giro: ['Giro (a/M)', 'Momento angular del agujero en unidades de su masa. 0 = sin giro (Schwarzschild). El máximo teórico es 1. En la práctica, el gas que cae y emite luz lo frena cerca de 0,998 (límite de Thorne), por eso el control llega hasta ahí.'],
+  gargantua: ['Gargantúa (Interstellar)', 'El agujero negro de la película Interstellar, con los valores que usa Kip Thorne en The Science of Interstellar: 100 millones de masas solares y un giro muy rápido, cerca del máximo. Este simulador llega hasta 0,998 de giro, así que el preset usa ese tope. Es un agujero de ficción con parámetros pensados para ser físicamente posibles.'],
+  masa: ['Masa', 'Masa del agujero en masas solares. Cambia la escala física (kilómetros, tiempos, fuerza de marea y temperatura del disco), pero no la forma de la imagen si medís las distancias en M.'],
+  modos: ['Modos de cámara', 'Orbitar y Volar: la cámara «flota» sin momento angular (como sostenida por cohetes) y por eso no puede acercarse más que un poco por encima del horizonte. Caer: la soltás desde donde está y cae libremente siguiendo las ecuaciones de la relatividad general; puede cruzar el horizonte. En todos los modos podés mirar alrededor arrastrando.'],
+};
+function showExpl(k) { const e = EXPL[k]; if (!e) return; $('#exT').textContent = e[0]; $('#exB').textContent = e[1]; $('#ex').hidden = false; }
+document.addEventListener('click', (e) => { const q = e.target.closest('[data-q]'); if (q) showExpl(q.dataset.q); });
+$('#exClose').addEventListener('click', () => { $('#ex').hidden = true; });
+
+// ---------------- Controles ----------------
+let toastTimer = 0;
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms); }
+
+function massFromSlider(v) { return Math.pow(10, v); }
+function bind(id, fn, fmtFn) {
+  const el = $('#' + id), out = $('#' + id + 'V');
+  const upd = () => { fn(el.type === 'checkbox' ? el.checked : parseFloat(el.value)); if (out && fmtFn) out.textContent = fmtFn(parseFloat(el.value)); };
+  el.addEventListener('input', upd); upd();
+}
+function physChanged() {
+  if (S.mode === 'fall' && F_released()) resetFall();
+  // mantener la cámara fuera del mínimo al cambiar el giro
+  if (S.mode === 'orbit') { let g = 0; while (rOf(camAbsPos()) < hoverMin() && g++ < 200) S.orbit.R *= 1.05; }
+  if (S.mode === 'fly') while (rOf(S.fly.pos) < hoverMin()) S.fly.pos = S.fly.pos.map(v => v * 1.05);
+  recomputeDisk(); syncDist(); markDirty();
+}
+bind('mass', (v) => { S.mass = massFromSlider(v); physChanged(); }, (v) => fmt(massFromSlider(v), 0) + ' M☉');
+bind('spin', (v) => { S.a = v; physChanged(); }, (v) => v.toFixed(3).replace('.', ','));
+bind('diskOn', (v) => { S.diskOn = v; markDirty(); });
+bind('mdot', (v) => { S.mdot = Math.pow(10, v); recomputeDisk(); markDirty(); }, (v) => fmt(Math.pow(10, v), 3).replace(/^/, '') + ' × Eddington');
+bind('diskOut', (v) => { S.diskOut = v; recomputeDisk(); markDirty(); }, (v) => v + ' M');
+bind('doppler', (v) => { S.doppler = v; markDirty(); });
+bind('visualT', (v) => { S.visualT = v; $('#TvisRow').hidden = !v; markDirty(); updateDataSoon(); });
+bind('Tvis', (v) => { S.Tvis = v; markDirty(); }, (v) => fmt(v, 0) + ' K');
+bind('turb', (v) => { S.turb = v; markDirty(); });
+bind('spinDisk', (v) => { S.spinDisk = v; $('#spinRow').hidden = !v; if (v && !S.turb) { const t = $('#turb'); t.checked = true; t.dispatchEvent(new Event('input')); } markDirty(); });
+bind('spinRate', (v) => { S.spinRate = Math.pow(10, v); }, (v) => { const r = Math.pow(10, v); return fmt(r, 0) + ' M/s · 1 s = ' + timeStr(r * S.mass * MSUN_S); });
+bind('ev', (v) => { S.ev = v; markDirty(); }, (v) => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ','));
+bind('stars', (v) => { S.stars = v; markDirty(); }, (v) => v.toFixed(2).replace('.', ','));
+bind('milky', (v) => { S.milky = v; markDirty(); }, (v) => v.toFixed(2).replace('.', ','));
+bind('fov', (v) => { S.fov = v; markDirty(); }, (v) => v + '°');
+bind('dist', (v) => { S.orbit.R = Math.pow(10, v); zoom(1); }, (v) => fmt(Math.pow(10, v), Math.pow(10, v) < 10 ? 1 : 0) + ' M');
+$('#quality').value = S.quality;
+$('#quality').addEventListener('change', (e) => { S.quality = e.target.value; markDirty(); });
+function updateDataSoon() { if (curCam) updateData(curCam); }
+function syncDist() { const d = $('#dist'); d.value = Math.log10(S.orbit.R); $('#distV').textContent = fmt(S.orbit.R, S.orbit.R < 10 ? 1 : 0) + ' M'; }
+function applyPreset(b) {
+  const m = $('#mass'); m.value = Math.log10(+b.dataset.mass); m.dispatchEvent(new Event('input'));
+  if (b.dataset.spin) { const sp = $('#spin'); sp.value = b.dataset.spin; sp.dispatchEvent(new Event('input')); }
+  if (b.dataset.toast) toast(b.dataset.toast, 9000);
+}
+document.querySelectorAll('#pHole [data-mass]').forEach(b => b.addEventListener('click', () => applyPreset(b)));
+
+// Pestañas del panel
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  const open = b.classList.contains('on') && !$('#panel').classList.contains('closed');
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== b.dataset.pane);
+  $('#panel').classList.toggle('closed', open && isNarrow());
+}));
+const isNarrow = () => innerWidth < 860;
+$('#grip').addEventListener('click', () => $('#panel').classList.toggle('closed'));
+
+// Modos
+function setMode(m) {
+  if (m === S.mode) return;
+  if (m === 'fly') {
+    const pos = S.mode === 'orbit' ? camAbsPos() : (S.fall && !F_released() ? S.fall.start.slice() : S.fly.pos);
+    const src = S.mode === 'orbit' ? orbitPos().map(v => -v) : (S.fall ? yawPitchVec(S.fall.yaw, S.fall.pitch) : [1, 0, 0]);
+    S.fly.pos = pos.slice(); S.fly.yaw = Math.atan2(src[1], src[0]); S.fly.pitch = Math.asin(src[2] / Math.hypot(...src));
+  }
+  if (m === 'fall') startFallSetup();
+  if (m === 'orbit' && S.mode === 'fall') { /* volver a la órbita guardada */ }
+  S.mode = m;
+  document.querySelectorAll('#modes button[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#flyUI').hidden = !(m === 'fly' && isTouch);
+  $('#fallUI').hidden = m !== 'fall';
+  $('#distRow').hidden = m !== 'orbit';
+  if (m === 'fly' && !isTouch) toast('WASD para moverte, Q/E para bajar/subir, Shift para ir más rápido. Arrastrá para mirar.', 5000);
+  updateFallUI(); markDirty();
+}
+document.querySelectorAll('#modes button[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+function updateFallUI() {
+  const F = S.fall; if (!F) return;
+  $('#fallGo').textContent = !F.released ? 'Soltar' : F.ended ? 'Terminó' : F.running ? 'Pausa' : 'Seguir';
+  $('#fallGo').disabled = F.ended;
+}
+$('#fallGo').addEventListener('click', () => { const F = S.fall; if (!F.released) releaseFall(); else if (!F.ended) { F.running = !F.running; updateFallUI(); markDirty(); } });
+$('#fallReset').addEventListener('click', resetFall);
+bind('rate', (v) => { if (S.fall) S.fall.rate = v; else S.fallRate = v; }, (v) => v + ' M/s');
+
+
+// ---------------- Inicio ----------------
+recomputeDisk();
+resize(); syncDist();
+$('#panel').classList.toggle('closed', isNarrow());
+requestAnimationFrame(frame);
+window.__sim = { rt, gl, S, markDirty, setMode, camera, releaseFall, stepFall, P, status: () => ({ row: refineRow, h: high.h, inter: interScale, frame: frameAvg }) };

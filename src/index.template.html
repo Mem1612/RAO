@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agujero negro de Kerr — simulador</title>
+<meta name="claude:search" content="Simulador interactivo de un agujero negro con giro (métrica de Kerr) que traza la luz en tiempo real con WebGL. Se ajustan masa, giro y disco de acreción, y se puede orbitar, volar o caer a través del horizonte viendo la lente gravitacional sobre las estrellas. Incluye un panel de datos con explicaciones de horizonte, ergosfera, órbitas de la luz y dilatación del tiempo.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="nogl" hidden>Tu navegador no tiene WebGL2, que este simulador necesita.</div>
+
+<div id="top">
+  <div id="modes" role="tablist">
+    <button data-mode="orbit" class="on">Orbitar</button>
+    <button data-mode="fly">Volar</button>
+    <button data-mode="fall">Caer</button>
+    <button class="q" data-q="modos" aria-label="Qué son los modos">?</button>
+  </div>
+
+</div>
+
+<div id="tools">
+  <button id="toolRay">De dónde viene la luz</button>
+  <button id="toolFunnel">Embudo</button>
+  <button id="toolOrb">Órbitas y Penrose</button>
+  <button id="labOpen">Laboratorio de marea</button>
+</div>
+<div id="rayMark" hidden></div>
+<div id="rayCard" hidden>
+  <div class="rayHead"><b>De dónde viene esta luz</b><button id="rayClose" aria-label="Cerrar">×</button></div>
+  <canvas id="rayC"></canvas>
+  <div id="rayText"></div>
+</div>
+
+<div id="flyUI" hidden>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="vbtns"><button id="up">▲</button><button id="down">▼</button></div>
+</div>
+
+<div id="fallUI" hidden>
+  <button id="fallGo" class="primary">Soltar</button>
+  <button id="fallReset">Reiniciar</button>
+  <label class="mini">Ritmo <input id="rate" type="range" min="0.5" max="40" step="0.5" value="6"><span id="rateV"></span></label>
+</div>
+
+<div id="toast" hidden></div>
+
+<aside id="panel">
+  <button id="grip" aria-label="Abrir o cerrar panel"></button>
+  <nav class="tabs">
+    <button data-pane="pData" class="on">Datos</button>
+    <button data-pane="pHole">Agujero</button>
+    <button data-pane="pDisk">Disco</button>
+    <button data-pane="pView">Vista</button>
+  </nav>
+  <section class="pane" id="pData"><div id="data"></div></section>
+  <section class="pane" id="pHole" hidden>
+    <div class="ctl"><label>Masa <button class="q" data-q="masa">?</button><span id="massV"></span></label>
+      <input id="mass" type="range" min="0.5" max="10" step="0.01" value="1">
+      <div class="chips"><button data-mass="10">Estelar 10 M☉</button><button data-mass="4300000">Sgr A* 4,3 M</button><button data-mass="6500000000">M87* 6.500 M</button><button data-mass="100000000" data-spin="0.998" data-toast="El agujero de Interstellar: 100 millones de masas solares y giro casi máximo (acá, el tope de 0,998).">Gargantúa</button><button class="q" data-q="gargantua" aria-label="Qué es Gargantúa">?</button></div>
+    </div>
+    <div class="ctl"><label>Giro a/M <button class="q" data-q="giro">?</button><span id="spinV"></span></label>
+      <input id="spin" type="range" min="0" max="0.998" step="0.001" value="0.6"></div>
+    <div class="ctl" id="distRow"><label>Distancia de la cámara <button class="q" data-q="distancia">?</button><span id="distV"></span></label>
+      <input id="dist" type="range" min="0.5" max="6" step="0.01" value="1.505"></div>
+  </section>
+  <section class="pane" id="pDisk" hidden>
+    <div class="ctl sw"><label><input id="diskOn" type="checkbox" checked> Disco de acreción</label></div>
+    <div class="ctl"><label>Alimentación <button class="q" data-q="mdot">?</button><span id="mdotV"></span></label>
+      <input id="mdot" type="range" min="-3" max="-0.3" step="0.01" value="-1"></div>
+    <div class="ctl"><label>Radio exterior <span id="diskOutV"></span></label>
+      <input id="diskOut" type="range" min="8" max="60" step="1" value="20"></div>
+    <div class="ctl sw"><label><input id="doppler" type="checkbox" checked> Doppler y corrimiento al rojo</label><button class="q" data-q="doppler">?</button></div>
+    <div class="ctl sw"><label><input id="visualT" type="checkbox"> Temperatura visual (no real)</label><button class="q" data-q="visualT">?</button></div>
+    <div class="ctl" id="TvisRow" hidden><label>Temperatura mostrada <span id="TvisV"></span></label>
+      <input id="Tvis" type="range" min="2500" max="30000" step="100" value="6500"></div>
+    <div class="ctl sw"><label><input id="turb" type="checkbox" checked> Turbulencia (ilustrativa)</label><button class="q" data-q="turb">?</button></div>
+    <div class="ctl sw"><label><input id="spinDisk" type="checkbox"> Disco que gira (gasta más batería)</label><button class="q" data-q="spinDisk">?</button></div>
+    <div class="ctl" id="spinRow" hidden><label>Velocidad del giro <span id="spinRateV"></span></label><input id="spinRate" type="range" min="0.7" max="2.5" step="0.01" value="1.5"></div>
+  </section>
+  <section class="pane" id="pView" hidden>
+    <div class="ctl"><label>Exposición <span id="evV"></span></label><input id="ev" type="range" min="-5" max="4" step="0.1" value="-1"></div>
+    <div class="ctl"><label>Brillo de estrellas <button class="q" data-q="estrellas">?</button><span id="starsV"></span></label><input id="stars" type="range" min="0" max="4" step="0.05" value="1"></div>
+    <div class="ctl"><label>Vía Láctea <span id="milkyV"></span></label><input id="milky" type="range" min="0" max="3" step="0.05" value="1"></div>
+    <div class="ctl"><label>Campo de visión <span id="fovV"></span></label><input id="fov" type="range" min="20" max="120" step="1" value="60"></div>
+    <div class="ctl"><label>Calidad en reposo</label>
+      <select id="quality"><option value="baja">Baja (más rápida)</option><option value="media">Media</option><option value="alta">Alta</option></select></div>
+    <p class="note">Mientras movés la cámara se calcula a baja resolución; al soltar, se recalcula nítida de abajo hacia arriba. Sin cambios no se recalcula nada, así no gasta batería.</p>
+  </section>
+</aside>
+
+<div id="lab" hidden>
+  <canvas id="labC"></canvas>
+  <div id="labTop">
+    <button id="labBack">← Agujero negro</button>
+    <div class="seg" id="labView"><button data-v="3d" class="on">3D</button><button data-v="top">Arriba</button></div>
+    <div class="seg" id="labCenter"><button data-c="bh" class="on">Todo</button><button data-c="disk">Disco</button><button data-c="body">Cuerpo</button></div>
+    <button id="labFit">Encuadrar</button>
+    <button class="q" data-q="labLab" aria-label="Qué es el laboratorio">?</button>
+  </div>
+  <div id="labBar">
+    <button id="labPlay" class="primary">▶</button>
+    <input id="labTime" type="range" min="0" max="0" step="1" value="0">
+    <select id="labSpeed" aria-label="Velocidad"><option value="0.25">×¼</option><option value="0.5">×½</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
+  </div>
+  <aside id="labPanel">
+    <button id="labGrip" class="grip" aria-label="Abrir o cerrar panel"></button>
+    <div class="pane">
+      <h4>Cuerpo</h4>
+      <div class="chips seg" id="labKinds"><button data-k="rock">Rocoso</button><button data-k="gas">Gaseoso</button><button data-k="star" class="on">Estrella</button></div>
+      <div class="ctl"><label>Masa <span id="labMassV"></span></label><input id="labMass" type="range" min="-1" max="1" step="0.01" value="0"></div>
+      <div class="ctl"><label>Densidad <span id="labRhoV"></span></label><input id="labRho" type="range" min="-1.5" max="1.5" step="0.01" value="0.149"></div>
+      <div class="ctl"><label>Penetración β <button class="q" data-q="beta">?</button><span id="labBetaV"></span></label><input id="labBeta" type="range" min="-0.5" max="1" step="0.01" value="0.301"></div>
+      <div class="ctl"><label>Inclinación de la órbita <span id="labInclV"></span></label><input id="labIncl" type="range" min="0" max="180" step="1" value="25"></div>
+      <div class="chips" id="labBH"><span class="note">Agujero:</span><button data-mass="10">10 M☉</button><button data-mass="4300000">Sgr A*</button><button data-mass="6500000000">M87*</button><button data-mass="100000000" data-spin="0.998" data-toast="El agujero de Interstellar: 100 millones de masas solares y giro casi máximo (acá, el tope de 0,998).">Gargantúa</button></div>
+      <div class="ctl"><label>Detalle</label><select id="labN"><option value="250">250 partículas (rápido)</option><option value="400">400 partículas</option><option value="700">700 partículas</option><option value="1100">1100 partículas (lento)</option></select></div>
+      <div class="ctl sw"><label><input id="labGas" type="checkbox" checked> Gas: choques, disco y destello</label><button class="q" data-q="gasModel" aria-label="Cómo se modela el gas">?</button></div>
+      <div class="ctl"><label>Color de las partículas <button class="q" data-q="estadosGas">?</button></label><select id="labColor"><option value="gas">Estado del gas (temperatura)</option><option value="fate">Destino (ligado, escapa, tragado)</option><option value="body">Color del cuerpo</option></select></div>
+      <div class="chips"><button id="labCalc" class="primary">Calcular</button></div>
+      <div id="labProg" hidden><div id="labProgBar"></div></div>
+      <div id="labInfo"></div>
+      <div id="labCurveBox" hidden><h4>Curva de luz <button class="q" data-q="curvaLuz">?</button></h4><canvas id="labCurve"></canvas></div>
+      <h4>Tamaños comparados</h4>
+      <div id="labSizes"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="funnel" hidden>
+  <canvas id="funC"></canvas>
+  <div id="funTop"><button id="funBack">← Agujero negro</button><b>Embudo del espacio</b><button class="q" data-q="embudo" aria-label="Qué es">?</button></div>
+  <div id="funInfo"></div>
+</div>
+
+<div id="orb" hidden>
+  <canvas id="orbC"></canvas>
+  <div id="orbTop">
+    <button id="orbBack">← Agujero negro</button>
+    <div class="seg" id="orbTabs"><button data-t="orb" class="on">Órbitas</button><button data-t="pen">Penrose</button></div>
+    <div class="seg" id="orbView"><button data-v="3d" class="on">3D</button><button data-v="top">Arriba</button></div>
+    <button id="orbFit">Encuadrar</button>
+  </div>
+  <div id="orbBar"><button id="orbPlay" class="primary">❚❚</button><select id="orbSpeed" aria-label="Velocidad"><option value="0.25">×¼</option><option value="0.5">×½</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select><button id="orbClear">Borrar</button></div>
+  <aside id="orbPanel">
+    <button id="orbGrip" class="grip" aria-label="Abrir o cerrar panel"></button>
+    <div class="pane">
+      <div id="orbPaneOrb">
+        <h4>Ejemplos <button class="q" data-q="orbPre">?</button></h4>
+        <div class="chips" id="orbPresets"><button data-p="circular">Circular</button><button data-p="precesion">Precesión</button><button data-p="whirl">Zoom-whirl</button><button data-p="cae">Cae</button><button data-p="escapa">Escapa</button><button data-p="inclinada">Inclinada</button><button data-p="contra">En contra</button></div>
+        <h4>Tu partícula <button class="q" data-q="orbLab">?</button></h4>
+        <div class="ctl"><label>Distancia inicial <span id="orbRV"></span></label><input id="orbR" type="range" min="0.3" max="2.2" step="0.01" value="1.08"></div>
+        <div class="ctl"><label>Velocidad <span id="orbKV"></span></label><input id="orbK" type="range" min="0" max="1.6" step="0.01" value="1"></div>
+        <div class="ctl"><label>Ángulo hacia afuera <span id="orbPsiV"></span></label><input id="orbPsi" type="range" min="-80" max="80" step="1" value="0"></div>
+        <div class="ctl"><label>Inclinación <span id="orbInclV"></span></label><input id="orbIncl" type="range" min="0" max="90" step="1" value="0"></div>
+        <div class="chips seg" id="orbDir"><button data-d="1" class="on">A favor del giro</button><button data-d="-1">En contra</button></div>
+        <div class="chips"><button id="orbLaunch" class="primary">Soltar partícula</button></div>
+        <div id="orbList"></div>
+      </div>
+      <div id="orbPanePen" hidden>
+        <h4>Sacar energía del giro <button class="q" data-q="penLab">?</button></h4>
+        <div id="penInfo"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="ex" hidden><div class="card"><h3 id="exT"></h3><p id="exB"></p><button id="exClose">Entendido</button></div></div>
+
+<script type="x-shader/x-fragment" id="kerr-shader">/*SHADER*/</script>
+<script id="phys-src">/*PHYSICS*/</script>
+<script type="text/js-worker" id="sim-src">/*SIM*/</script>
+<script>/*APP*/</script>
+<script>/*LAB*/</script>
+<script>/*EXTRAS*/</script>
+<script>/*ORBITS*/</script>
+</body>
+</html>

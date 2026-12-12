@@ -1,0 +1,9 @@
+import pathlib
+src = pathlib.Path(__file__).parent / 'src'
+html = (src / 'index.template.html').read_text()
+for key, fn in [('/*CSS*/', 'style.css'), ('/*SHADER*/', 'shader.glsl'), ('/*PHYSICS*/', 'physics.js'), ('/*SIM*/', 'sim.js'), ('/*APP*/', 'app.js'), ('/*LAB*/', 'lab.js'), ('/*EXTRAS*/', 'extras.js'), ('/*ORBITS*/', 'orbits.js')]:
+    html = html.replace(key, (src / fn).read_text())
+out = pathlib.Path(__file__).parent / 'dist' / 'index.html'
+out.parent.mkdir(exist_ok=True)
+out.write_text(html)
+print(out, len(html.encode()) // 1024, 'KB')
