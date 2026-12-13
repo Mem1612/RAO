@@ -13,6 +13,9 @@ const SECTIONS = [
   { id: 'sb', t: 'Sandbox de gravedad', d: 'Armá y rompé sistemas solares: soles, planetas, lunas y agujeros negros con física real. Órbitas, choques que fusionan o despedazan, astros expulsados y la malla del espacio hundiéndose bajo cada masa.',
     learn: ['Por qué las órbitas son estables o se rompen', 'Qué pasa en un choque según su energía', 'Zonas de influencia, mareas y relatividad', 'Incluye las órbitas exactas, Penrose y la forma exacta del espacio'],
     p: svg('<rect width="120" height="80" fill="#1b1f28"/><g fill="none" stroke="#6b7d96" stroke-width=".8"><path d="M0 30 Q60 70 120 30"/><path d="M0 42 Q60 76 120 42"/><path d="M0 54 Q60 80 120 54"/><path d="M20 20 Q60 78 100 20"/><path d="M40 18 Q60 78 80 18"/></g><circle cx="60" cy="52" r="7" fill="#ffd27a"/><circle cx="92" cy="34" r="3" fill="#6ea0f0"/><circle cx="28" cy="38" r="2.5" fill="#d0704a"/><path d="M92 34 L104 26" stroke="#f2b35b" stroke-width="1.5"/>') },
+  { id: 'solar', t: 'Sistema solar real', d: 'Los planetas y la Luna en sus posiciones reales para cualquier fecha entre 1800 y 2050, con sus órbitas. Tocá uno para saber dónde está, entrar a su interior o pasarlo al sandbox para alterarlo.',
+    learn: ['Dónde está cada planeta hoy', 'Qué es una oposición y por qué Marte se ve mejor algunos años', 'Cuánto tarda la luz de cada planeta'],
+    p: svg('<rect width="120" height="80" fill="#0c0e14"/><g fill="none" stroke="#5d6f8a" stroke-width=".8"><ellipse cx="60" cy="40" rx="14" ry="8"/><ellipse cx="60" cy="40" rx="26" ry="15"/><ellipse cx="60" cy="40" rx="42" ry="24"/><ellipse cx="60" cy="40" rx="56" ry="33"/></g><circle cx="60" cy="40" r="4" fill="#ffd27a"/><circle cx="73" cy="38" r="1.8" fill="#6ea0f0"/><circle cx="40" cy="51" r="1.6" fill="#d0704a"/><circle cx="99" cy="30" r="3" fill="#d9b98a"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -49,12 +52,12 @@ function closeAll() {
   if (window.ANA_OPEN) window.ANATOMY_UI.close();
   if (window.NS_OPEN) window.NS_UI.close();
   if (window.ABOUT_OPEN) window.ABOUT_UI.close();
-  if (window.SB_OPEN) window.SB_UI.close();
+  if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
   const s = SECTIONS.find((x) => x.id === id); if (!s || s.soon) return;
-  closeAll();
+  closeAll(); const ex = document.querySelector('#ex'); if (ex) ex.hidden = true; // la explicación abierta era de la sección anterior
   if (id === 'lab') $('#labOpen').click();
   else if (id === 'orb') $('#toolOrb').click();
   else if (id === 'fun') $('#toolFunnel').click();
@@ -62,6 +65,7 @@ function go(id, keepMenu) {
   else if (id === 'ns') window.NS_UI.open();
   else if (id === 'about') window.ABOUT_UI.open();
   else if (id === 'sb') window.SB_UI.open();
+  else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id;
   $('#secName').textContent = s.t;
@@ -86,6 +90,7 @@ function metrics() {
   if (R.cur === 'ns' && window.NS_UI) return window.NS_UI.metrics();
   if (R.cur === 'about' && window.ABOUT_UI) return window.ABOUT_UI.metrics();
   if (R.cur === 'sb' && window.SB_UI) return window.SB_UI.metrics();
+  if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');

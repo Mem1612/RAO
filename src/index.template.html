@@ -115,8 +115,10 @@
     <button id="sbGrid" class="on">Malla</button>
     <button id="sbZones" class="on">Zonas</button>
     <button id="sbTrails" class="on">Estelas</button>
+    <button id="ssScale" class="solo">Escala: comprimida</button>
+    <button id="ssOrb" class="solo on">Órbitas</button>
   </div>
-  <div id="sbBar"><button id="sbPlay">❚❚</button><select id="sbSpeed"><option value="0.1">×0,1</option><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="5">×5</option><option value="20">×20</option><option value="100">×100</option></select><span id="sbTimeL"></span><button id="sbReset">Reiniciar</button></div>
+  <div id="sbBar"><button id="sbPlay">❚❚</button><select id="sbSpeed"><option value="0.1">×0,1</option><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="5">×5</option><option value="20">×20</option><option value="100">×100</option></select><select id="ssSpeed" class="solo"><option value="0.0417">1 h/s</option><option value="1">1 día/s</option><option value="5" selected>5 días/s</option><option value="30">1 mes/s</option><option value="365">1 año/s</option></select><span id="sbTimeL"></span><button id="sbReset">Reiniciar</button><button id="ssToday" class="solo">Hoy</button></div>
   <aside id="sbPanel"><button id="sbGrip" aria-label="Abrir o cerrar panel"></button><div id="sbBody" class="pane"></div></aside>
   <div id="sbList" hidden><div class="sheet"><div class="rayHead"><b>Situaciones</b><button id="sbListClose" aria-label="Cerrar">×</button></div><div id="sbListIn"></div></div></div>
 </div>
@@ -259,6 +261,7 @@
 <script>/*ORBITS*/</script>
 <script>/*ANADATA*/</script>
 <script>/*ANATOMY*/</script>
+<script>/*EPHEM*/</script>
 <script>/*GRAVPHYS*/</script>
 <script>/*SANDBOX*/</script>
 <script>/*NSPHYS*/</script>

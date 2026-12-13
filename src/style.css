@@ -358,3 +358,7 @@ button { transition: background .15s, border-color .15s, color .15s; }
 }
 #sb:not([hidden]) { animation: secIn .28s ease-out; }
 #toolOrb, #toolFunnel { display: none !important; }
+#sb .solo { display: none; }
+#sb.solar .solo { display: inline-block; }
+#sb.solar #sbPick, #sb.solar #sbAdd, #sb.solar #sbZones, #sb.solar #sbTrails, #sb.solar #sbSpeed, #sb.solar #sbReset { display: none; }
+#sb.solar { background: #0c0e14; }

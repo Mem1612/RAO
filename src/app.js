@@ -611,10 +611,11 @@ function applyPreset(b) {
 document.querySelectorAll('#pHole [data-mass]').forEach(b => b.addEventListener('click', () => applyPreset(b)));
 
 // Pestañas del panel
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+// (solo las del panel principal: las otras secciones tienen sus propias pestañas y paneles)
+document.querySelectorAll('#panel .tabs button[data-pane]').forEach(b => b.addEventListener('click', () => {
   const open = b.classList.contains('on') && !$('#panel').classList.contains('closed');
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== b.dataset.pane);
+  document.querySelectorAll('#panel .tabs button[data-pane]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#panel .pane').forEach(p => p.hidden = p.id !== b.dataset.pane);
   $('#panel').classList.toggle('closed', open && isNarrow());
 }));
 const isNarrow = () => innerWidth < 860;

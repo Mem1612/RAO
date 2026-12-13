@@ -79,6 +79,7 @@ function toPlane(C, sx, sy) { const r = cv.getBoundingClientRect(), nx = (sx - r
   for (let k = 0; k < 30; k++) { const tm = (t0 + t1) / 2; if (f(tm) > 0) t0 = tm; else t1 = tm; }
   return [e[0] + t1 * dx, 0, e[2] + t1 * dz]; }
 function visR(b) { // radio que se dibuja: real, agrandado o con un mínimo en píxeles
+  if (SB.solar) { const km = b.r * P.AU / 1000; return SB.scale * (b.name === 'Sol' ? 0.022 : 0.005 + 0.0035 * Math.log10(Math.max(km, 1000) / 1000)); }
   const k = SB.boost === 'real' ? 1 : SB.boost === 'auto' ? 0 : +SB.boost;
   if (b.type === 'agujero') return Math.max(b.r * 2.6 * Math.max(k, 1), SB.scale * 0.012);
   if (k === 0) return Math.max(b.r, SB.scale * (P.TYPES[b.type] && P.TYPES[b.type].glow ? 0.02 : b.fragment ? 0.004 : 0.008) * Math.min(1, 0.6 + Math.log10(1 + b.m / 3e-6) * 0.15));
@@ -112,6 +113,8 @@ function draw() {
     if (seg.length) { gl.useProgram(pLine.p); gl.uniformMatrix4fv(pLine.U.uPV, false, C.PV); gl.uniform3f(pLine.U.uCol, .75, .82, .95);
       gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seg), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, seg.length / 4); }
   }
+  if (SB.solar && SS.orbits && SS.lines.length) { const seg = []; for (const L of SS.lines) for (let i = 1; i < L.length; i++) seg.push(L[i - 1][0], L[i - 1][1] + lift(L[i - 1][0], L[i - 1][2]), L[i - 1][2], .35, L[i][0], L[i][1] + lift(L[i][0], L[i][2]), L[i][2], .35);
+    gl.useProgram(pLine.p); gl.uniformMatrix4fv(pLine.U.uPV, false, C.PV); gl.uniform3f(pLine.U.uCol, .6, .7, .85); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seg), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, seg.length / 4); }
   // astros como esferas dibujadas en un punto (rápido para cientos)
   const arr = new Float32Array(B.length * 8);
   B.forEach((b, i) => { const st = P.TYPES[b.type] && P.TYPES[b.type].glow ? 1 : 0, c = b.color || [.7, .7, .7];
@@ -136,15 +139,55 @@ function overlay(C) {
     if (o) { const rt = 1.5 * b.r * Math.cbrt(o.P.m / b.m); if (b.type !== 'agujero' && rt > o.P.r) ring(o.P.x, o.P.y + lift(o.P.x, o.P.z), o.P.z, rt, 'rgba(255,140,90,.7)', [2, 3]); }
     const p = project(C, b.x, b.y + lift(b.x, b.z), b.z); if (p) { g.strokeStyle = '#f2b35b'; g.lineWidth = 1.5; g.beginPath(); g.arc(p[0], p[1], 10, 0, 7); g.stroke(); } }
   g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
-  const named = SB.w.B.filter((b) => b.name).sort((a, b) => b.m - a.m).slice(0, 14);
-  for (const b of named) { const p = project(C, b.x, b.y + lift(b.x, b.z), b.z); if (!p || p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h) continue; g.fillStyle = 'rgba(230,232,240,.85)'; g.fillText(b.name, p[0] + 9, p[1] - 9); }
+  const named = SB.w.B.filter((b) => b.name).sort((a, b) => (b === SB.sel) - (a === SB.sel) || b.m - a.m).slice(0, 14), placed = [];
+  for (const b of named) { const p = project(C, b.x, b.y + lift(b.x, b.z), b.z); if (!p || p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h) continue;
+    const x0 = p[0] + 9, y0 = p[1] - 9, bw = g.measureText(b.name).width; // sin encimar etiquetas: gana el elegido y después el de más masa
+    if (placed.some((r) => x0 < r[0] + r[2] + 4 && x0 + bw + 4 > r[0] && Math.abs(y0 - r[1]) < 14)) continue; placed.push([x0, y0, bw]);
+    g.fillStyle = 'rgba(230,232,240,.85)'; g.fillText(b.name, x0, y0); }
   if (SB.ghost) { const gh = SB.ghost, p = project(C, gh.x, lift(gh.x, gh.z), gh.z); if (p) { g.fillStyle = 'rgba(242,179,91,.9)'; g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.fill();
     if (gh.vx !== undefined) { const q = project(C, gh.x + gh.ax, lift(gh.x + gh.ax, gh.z + gh.az), gh.z + gh.az); if (q) { g.strokeStyle = gh.esc ? '#ff8a6a' : '#f2b35b'; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.fillStyle = g.strokeStyle; g.fillText(gh.label, q[0] + 8, q[1]); } } } }
-  // escala
+  // escala (no tiene sentido con las distancias comprimidas del sistema solar)
+  if (SB.solar && SS.comp) return;
   const s0 = project(C, SB.tx, 0, SB.tz), s1 = project(C, SB.tx + niceLen(), 0, SB.tz);
   if (s0 && s1) { const L = Math.abs(s1[0] - s0[0]); g.strokeStyle = 'rgba(230,232,240,.6)'; g.lineWidth = 2; const y = h - (innerWidth < 860 ? 196 : 76); g.beginPath(); g.moveTo(14, y); g.lineTo(14 + L, y); g.stroke(); g.fillStyle = 'rgba(230,232,240,.75)'; g.fillText(distfmt(niceLen()), 18 + L, y); }
 }
 function niceLen() { const t = SB.scale * 0.4, e = Math.pow(10, Math.floor(Math.log10(t))), m = t / e; return (m < 2 ? 1 : m < 5 ? 2 : 5) * e; }
+
+// ─── Modo "Sistema solar real": posiciones de JPL para cualquier fecha ─────────
+const EPH = window.Ephem, ANA = { Sol: 'sol', Mercurio: 'mercurio', Venus: 'venus', Tierra: 'tierra', Luna: 'luna', Marte: 'marte', 'Júpiter': 'jupiter', Saturno: 'saturno', Urano: 'urano', Neptuno: 'neptuno', 'Plutón': 'pluton' };
+const SS = { jd: 0, dps: 5, comp: true, orbits: true, lines: [] };
+const disp = (p) => { const X = p[0], Y = p[1], Z = p[2]; if (!SS.comp) return [X, Z, -Y]; const r = Math.hypot(X, Y, Z) || 1e-9, k = 4 * Math.sqrt(r) / r; return [X * k, Z * k, -Y * k]; };
+function solarWorld() {
+  const w = new P.World(); w.add({ type: 'estrella', m: 1, name: 'Sol' });
+  for (const pl of P.PLANETS) w.add({ name: pl[0], m: pl[1], type: pl[8], color: pl[9] });
+  w.add({ name: 'Luna', type: 'luna', m: 3.694e-8 }); w.add({ name: 'Plutón', type: 'luna', m: 6.55e-9, color: [.85, .72, .6] });
+  return w;
+}
+function solarPlace() {
+  const pos = EPH.all(SS.jd), E = pos.Tierra;
+  for (const b of SB.w.B) {
+    if (b.name === 'Sol') { b.x = b.y = b.z = 0; continue; }
+    let q = pos[b.name]; if (!q) continue;
+    if (b.name === 'Luna' && SS.comp) { const d = [q[0] - E[0], q[1] - E[1], q[2] - E[2]], L = Math.hypot(...d), de = disp(E), k = 0.06 * SB.scale / L; b.x = de[0] + d[0] * k; b.y = de[1] + d[2] * k; b.z = de[2] - d[1] * k; continue; }
+    const v = disp(q); b.x = v[0]; b.y = v[1]; b.z = v[2];
+  }
+}
+function solarOrbits() { SS.lines = [];
+  for (const n of Object.keys(EPH.EL)) { const el = EPH.EL[n][0], T = 365.25 * Math.pow(el[0], 1.5), pts = [];
+    for (let k = 0; k <= 160; k++) pts.push(disp(EPH.helio(n === 'Tierra' ? 'Tierra' : n, SS.jd + T * k / 160)));
+    SS.lines.push(pts); } }
+function solarTrue(name, jd) { if (name === 'Sol') return [0, 0, 0]; const a = EPH.all(jd)[name]; return a; }
+function toSandbox() { // las posiciones y velocidades reales de hoy pasan al sandbox para alterarlas
+  const w = new P.World(), j = SS.jd, sc = (p) => [p[0], p[2], -p[1]];
+  w.add({ type: 'estrella', m: 1, name: 'Sol' });
+  const list = P.PLANETS.map((p) => ({ name: p[0], m: p[1], type: p[8], color: p[9] })).concat([{ name: 'Luna', m: 3.694e-8, type: 'luna' }]);
+  for (const o of list) { const a = sc(solarTrue(o.name, j - 0.5)), b = sc(solarTrue(o.name, j + 0.5)), c = sc(solarTrue(o.name, j));
+    w.add(Object.assign(o, { x: c[0], y: c[1], z: c[2], vx: (b[0] - a[0]) * 365.25, vy: (b[1] - a[1]) * 365.25, vz: (b[2] - a[2]) * 365.25 })); }
+  w.recenter(); SB.pending = { w, name: 'Sistema solar del ' + dateStr(j) };
+  window.RAO.go('sb');
+}
+const dateStr = (j) => new Date((j - 2440587.5) * 86400000).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+const JUMPS = [['Hoy', null], ['Oposición de Marte (16/1/2025)', '2025-01-16'], ['Oposición de Júpiter (7/12/2024)', '2024-12-07'], ['Oposición de Saturno (8/9/2024)', '2024-09-08'], ['Conjunción inferior de Venus (23/3/2025)', '2025-03-23'], ['Perihelio de la Tierra (4/1/2025)', '2025-01-04']];
 
 // ─── Simulación y estelas ───────────────────────────────────────────────────
 function load(id) {
@@ -169,13 +212,13 @@ function step(dtReal) {
 function loop(now) {
   if (!SB.open) return;
   const dt = Math.min(0.05, (now - (SB.last || now)) / 1000); SB.last = now; if (dt > 0) { SB.fps = SB.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(SB.fps); }
-  if (SB.play) step(dt);
+  if (SB.solar) { if (SB.play) SS.jd += SS.dps * dt; solarPlace(); } else if (SB.play) step(dt);
   if (innerWidth < 860) { const pn = $('#sbPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, bar = $('#sbBar'); if (bar._b !== bb) { bar._b = bb; bar.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
   else if ($('#sbBar').style.bottom) $('#sbBar').style.bottom = '';
   const t = SB.follow && !SB.follow.dead ? SB.follow : SB.lockCom ? com() : null;
   if (t) { SB.tx += (t.x - SB.tx) * 0.2; SB.ty = 0; SB.tz += (t.z - SB.tz) * 0.2; }
   try { draw(); } catch (e) { console.error(e); }
-  if ((SB._pt = (SB._pt || 0) + dt) > 0.4) { SB._pt = 0; live(); }
+  if ((SB._pt = (SB._pt || 0) + dt) > 0.4) { SB._pt = 0; if (SB.solar) solarLive(); else live(); }
   requestAnimationFrame(loop);
 }
 
@@ -197,7 +240,31 @@ const actHTML = () => SB.sel && !SB.sel.dead ? `<div class="chips"><button data-
 function live() { const s = $('#sbSel'); if (s) { if (SB._selShown !== (SB.sel && !SB.sel.dead ? SB.sel.id : 0)) panel(); else s.innerHTML = selHTML(); } const t = $('#sbTimeL'); if (t) t.textContent = tfmt(SB.w.t) + (SB.lag ? ' · al límite' : '');
   const e = $('#sbEv'); if (e) e.innerHTML = evHTML(); }
 function evHTML() { const ev = SB.w.events.slice(-8).reverse(); return ev.length ? ev.map((e) => `<p class="note"><b>${tfmt(e.t)}</b> · ${e.text}</p>`).join('') : '<p class="note">Todavía no pasó nada notable.</p>'; }
+function solarSelHTML() {
+  const b = SB.sel; if (!b) return '<p class="note">Tocá un planeta para ver dónde está hoy y entrar a su interior.</p>';
+  const tp = solarTrue(b.name, SS.jd), E = solarTrue('Tierra', SS.jd), rS = Math.hypot(...tp), rE = Math.hypot(tp[0] - E[0], tp[1] - E[1], tp[2] - E[2]);
+  let h = `<h3 class="sbh">${b.name}</h3>` + (b.name !== 'Sol' ? row('', 'Distancia al Sol', distfmt(rS)) : '') + (b.name !== 'Tierra' ? row('', 'Distancia a la Tierra', distfmt(rE)) + row('sbLuz', 'La luz tarda', tfmt(rE * 499.005 / P.YR)) : '');
+  const el = EPH.EL[b.name]; if (el) h += row('sbA', 'Semieje mayor', distfmt(el[0][0])) + row('sbE', 'Excentricidad', fmt(el[0][1], 4)) + row('', 'Período', tfmt(Math.pow(el[0][0], 1.5)));
+  if (ANA[b.name]) h += `<div class="chips"><button data-a="ana">Ver por dentro</button></div>`;
+  return h;
+}
+function solarLive() { const s = $('#sbSel'); if (s) s.innerHTML = solarSelHTML(); const t = $('#sbTimeL'); if (t) t.textContent = dateStr(SS.jd); }
+function solarPanel() {
+  const tab = SB.tab === 'fecha' ? 'fecha' : 'astro';
+  let h = `<div class="tabs sbtabs">${[['astro', 'Planeta'], ['fecha', 'Fecha']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (tab === 'astro') h += `<div id="sbSel">${solarSelHTML()}</div>`;
+  else h += `<p>Posiciones calculadas con los elementos orbitales aproximados de JPL (válidos de 1800 a 2050, error de minutos de arco) y una teoría simple de la Luna.</p>
+    <div class="ctl"><label>Ir a una fecha</label><input id="ssDate" type="date" value="${new Date((SS.jd - 2440587.5) * 86400000).toISOString().slice(0, 10)}"></div>
+    <h4>Saltar a</h4><div class="chips" id="ssJumps">${JUMPS.map(([n, d], i) => `<button data-j="${i}">${n}</button>`).join('')}</div>
+    <p class="note">En una oposición, la Tierra pasa entre el Sol y el planeta: quedan alineados y el planeta se ve toda la noche.</p>`;
+  h += `<h4>Alterarlo</h4><p class="note">Pasá los planetas con sus posiciones y velocidades de esta fecha al sandbox y agregales lo que quieras.</p><div class="chips"><button data-a="tosb">Llevar al sandbox</button></div>
+    <h4>Escala</h4><p class="note">${SS.comp ? 'Distancias comprimidas (r → √r) para que entren todos; la distancia de la Luna está agrandada.' : 'Distancias reales: los planetas interiores quedan amontonados cerca del Sol.'} Los tamaños de los astros siempre están agrandados.</p>
+    <h4>Fuentes</h4><ul class="src"><li>JPL, "Approximate Positions of the Planets"</li></ul>`;
+  const el = $('#sbBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y;
+  $('#ssScale').textContent = SS.comp ? 'Escala: comprimida' : 'Escala: real'; $('#ssOrb').classList.toggle('on', SS.orbits); $('#sbGrid').classList.toggle('on', SB.grid);
+}
 function panel() {
+  if (SB.solar) return solarPanel();
   const pr = P.PRESETS.find((p) => p.id === SB.preset), tab = SB.tab || 'sit';
   let h = `<div class="tabs sbtabs">${[['sit', 'Situación'], ['astro', 'Astro'], ['add', 'Agregar'], ['fis', 'Física']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (tab === 'sit') h += `<h3 class="sbh">${pr.n}</h3><p>${pr.why}</p><h4>Lo que pasó</h4><div id="sbEv">${evHTML()}</div>`;
@@ -263,6 +330,10 @@ const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
 host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
 host.addEventListener('wheel', (e) => { if (e.target !== ov && e.target !== cv) return; e.preventDefault(); SB.scale = Math.min(5e4, Math.max(1e-5, SB.scale * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
 $('#sbPlay').addEventListener('click', () => { SB.play = !SB.play; syncPlay(); });
+$('#ssScale').addEventListener('click', () => { SS.comp = !SS.comp; SB.scale = SS.comp ? 32 : 40; solarOrbits(); panel(); });
+$('#ssOrb').addEventListener('click', () => { SS.orbits = !SS.orbits; panel(); });
+$('#ssSpeed').addEventListener('change', (e) => { SS.dps = +e.target.value; });
+$('#ssToday').addEventListener('click', () => { SS.jd = EPH.jd(new Date()); solarOrbits(); solarLive(); });
 $('#sbSpeed').addEventListener('change', (e) => { SB.speed = +e.target.value; });
 $('#sbReset').addEventListener('click', () => load(SB.preset));
 $('#sbPick').addEventListener('click', () => { presetList(); $('#sbList').hidden = false; });
@@ -281,22 +352,33 @@ $('#sbBody').addEventListener('click', (e) => {
   if (t.dataset.c) { SB.w.cstar = +t.dataset.c; panel(); return; }
   const b = SB.sel; const a = t.dataset.a;
   if (a === 'exorb') { window.RAO.go('orb'); return; } if (a === 'exfun') { window.RAO.go('fun'); return; }
+  if (a === 'tosb') { toSandbox(); return; }
+  if (t.dataset.j !== undefined) { const d = JUMPS[+t.dataset.j][1]; SS.jd = d ? EPH.jd(new Date(d + 'T00:00:00Z')) : EPH.jd(new Date()); SB.play = false; syncPlay(); solarOrbits(); panel(); solarLive(); return; }
+  if (a === 'ana' && SB.sel) { const id = ANA[SB.sel.name]; window.RAO.go('ana'); const U = window.ANATOMY_UI; U._setBody(U._bodies.findIndex((x) => x.id === id)); return; }
   if (!b) return;
   if (a === 'seguir') SB.follow = SB.follow === b ? null : b;
   if (a === 'borrar') { SB.w.remove(b); SB.w.log(`Borraste ${b.name || P.TYPES[b.type].n}`, 'info'); SB.sel = null; }
   if (a === 'empujar' || a === 'frenar') { const o = SB.w.orbit(b), k = a === 'empujar' ? 1.1 : 0.9, P0 = o ? o.P : { vx: 0, vy: 0, vz: 0 }; b.vx = P0.vx + (b.vx - P0.vx) * k; b.vy = P0.vy + (b.vy - P0.vy) * k; b.vz = P0.vz + (b.vz - P0.vz) * k; }
   panel();
 });
+$('#sbBody').addEventListener('change', (e) => { if (e.target.id === 'ssDate' && e.target.value) { SS.jd = EPH.jd(new Date(e.target.value + 'T12:00:00Z')); SB.play = false; syncPlay(); solarOrbits(); solarLive(); } });
 $('#sbBody').addEventListener('input', (e) => { if (e.target.id === 'sbMass') { SB.addMass = +e.target.value; $('#sbMv').textContent = massfmt(10 ** SB.addMass); } });
 $('#sbBody').addEventListener('change', (e) => { const id = e.target.id;
   if (id === 'sbGR') SB.w.gr = e.target.checked; if (id === 'sbCol') SB.w.collide = e.target.checked; if (id === 'sbBoost') SB.boost = e.target.value; if (id === 'sbLock') SB.lockCom = e.target.checked; });
 
-function open() { if (!gl && !initGL()) { $('#sbBody').innerHTML = '<p class="warn">Este navegador no tiene WebGL2.</p>'; return; }
-  SB.open = true; window.SB_OPEN = true; $('#sb').hidden = false; if (innerWidth < 860) $('#sbPanel').classList.add('closed');
-  if (!SB.w.B.length) load(SB.preset); else panel(); syncPlay(); SB.last = 0; requestAnimationFrame(loop); }
-function close() { SB.open = false; window.SB_OPEN = false; $('#sb').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+function open(solar) { if (!gl && !initGL()) { $('#sbBody').innerHTML = '<p class="warn">Este navegador no tiene WebGL2.</p>'; return; }
+  SB.open = true; $('#sb').hidden = false; if (innerWidth < 860) $('#sbPanel').classList.add('closed');
+  const was = SB.solar; SB.solar = !!solar; window.SB_OPEN = !solar; window.SOLAR_OPEN = !!solar; $('#sb').classList.toggle('solar', SB.solar);
+  if (SB.solar) { SB.saved = was ? SB.saved : { w: SB.w, preset: SB.preset, scale: SB.scale, grid: SB.grid, zones: SB.zones, trails: SB.trails, rate: SB.rate };
+    SB.w = solarWorld(); SS.jd = SS.jd || EPH.jd(new Date()); SB.scale = SS.comp ? 32 : 40; SB.tx = SB.tz = SB.ty = 0; SB.follow = null; SB.sel = null; SB.grid = false; SB.zones = false; SB.trails = false; SB.tab = 'astro'; SB.play = true; solarOrbits(); solarPlace(); panel(); }
+  else { if (was && SB.saved) { Object.assign(SB, SB.saved); SB.saved = null; SB.sel = null; SB.trailsMap.clear(); }
+    if (SB.pending) { const pd = SB.pending; SB.pending = null; SB.w = pd.w; SB.preset = 'vacio'; SB.rate = 0.5; SB.speed = 1; SB.scale = 6; SB.tx = SB.tz = 0; SB.sel = null; SB.follow = null; SB.trailsMap.clear(); SB.grid = true; SB.zones = true; SB.trails = true; SB.play = true; SB.w.log(pd.name + ': planetas con sus posiciones y velocidades reales. Agregá lo que quieras.', 'info'); SB.tab = 'sit'; }
+    if (!SB.w.B.length) load(SB.preset); else panel(); }
+  syncPlay(); SB.last = 0; requestAnimationFrame(loop); }
+function close() { SB.open = false; window.SB_OPEN = false; window.SOLAR_OPEN = false; $('#sb').hidden = true; if (window.__sim) window.__sim.markDirty(); }
 
 Object.assign(window.EXPL || {}, {
+  sbLuz: ['Tiempo de la luz', 'Lo que tarda la luz en llegar desde ese astro hasta la Tierra en esta fecha: lo vemos como era hace ese tiempo. Del Sol a la Tierra son unos 8 minutos y 20 segundos.'],
   sbGR: ['Corrección relativista', 'Cerca de un agujero negro o de una estrella muy compacta se suma el primer término de la relatividad (post-newtoniano): a = GM/(c²r³)·[(4GM/r − v²)·r + 4(r·v)·v]. Hace que las órbitas cercanas giren (como la de Mercurio o la de S2). Lejos casi no cambia nada. Para órbitas muy cerca del horizonte hace falta la relatividad completa: está en el modo exacto.'],
   sbCol: ['Choques', 'Si dos astros se tocan, se compara la energía del choque por kilo (Q) con la que hace falta para dispersar la mitad de la masa (Q*, Leinhardt y Stewart 2012). Si el choque es más lento que la velocidad de escape mutua, se fusionan; si no, queda un resto de masa 1 − Q/(2Q*) y el resto sale en fragmentos. Las estrellas siempre se fusionan.'],
   sbMat: ['Material', 'Q* depende de qué tan fácil se deforma el material: c* ≈ 1,9 para planetas que se comportan como fluidos y ≈ 5 para planetesimales sólidos (Leinhardt y Stewart 2012).'],
@@ -308,5 +390,5 @@ Object.assign(window.EXPL || {}, {
   sbHill: ['Zona de influencia (esfera de Hill)', 'r_H ≈ a(1 − e)·(m/3M)^(1/3): dentro de esa distancia domina la gravedad del astro sobre la de su centro. Una luna tiene que estar bastante adentro (menos de la mitad) para ser estable. Son los círculos punteados celestes.'],
   sbRt: ['Radio de marea', 'r_t ≈ R·(M/m)^(1/3) (con un factor de forma): más cerca que eso, la diferencia de atracción entre su lado cercano y el lejano lo despedaza. Es el círculo punteado naranja alrededor del centro.'],
 });
-window.SB_UI = { open, close, metrics: () => { const pr = P.PRESETS.find((p) => p.id === SB.preset); return [['Situación', pr ? pr.n : '—'], ['Tiempo', tfmt(SB.w.t)], ['Astros', SB.w.B.length], ['Paso de cálculo', tfmt(SB.w.lastDt)], ['Cuadros/s', Math.round(SB.fps)]]; }, _SB: SB, _load: load };
+window.SB_UI = { open: () => open(false), openSolar: () => open(true), close, solarMetrics: () => [['Fecha', dateStr(SS.jd)], ['Velocidad', fmt(SS.dps, 1) + ' días/s'], ['Seleccionado', SB.sel ? SB.sel.name : '—'], ['Cuadros/s', Math.round(SB.fps)]], _SS: SS, metrics: () => { const pr = P.PRESETS.find((p) => p.id === SB.preset); return [['Situación', pr ? pr.n : '—'], ['Tiempo', tfmt(SB.w.t)], ['Astros', SB.w.B.length], ['Paso de cálculo', tfmt(SB.w.lastDt)], ['Cuadros/s', Math.round(SB.fps)]]; }, _SB: SB, _load: load };
 })();

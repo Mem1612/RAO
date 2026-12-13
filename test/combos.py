@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -44,7 +44,10 @@ with sync_playwright() as p:
     def go(sec, via_menu=False):
         if sec in ('orb', 'fun') and via_menu:
             go('sb', True); openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=fis]').click()"); pg.wait_for_timeout(150)
-            pg.locator('#sbBody [data-a=%s]' % ('exorb' if sec == 'orb' else 'exfun')).first.click(timeout=6000); pg.wait_for_timeout(250); return
+            try: pg.locator('#sbBody [data-a=%s]' % ('exorb' if sec == 'orb' else 'exfun')).first.click(timeout=6000)
+            except Exception:
+                fails.append('no se pudo ir a %s por el sandbox: %s' % (sec, pg.evaluate("(()=>{const b=document.querySelector('#sbBody [data-a=exfun]'); const r=b&&b.getBoundingClientRect(); const P=document.querySelector('#sbPanel'); return {sec:document.body.dataset.sec, sbHidden:document.querySelector('#sb').hidden, cls:document.querySelector('#sb').className, panel:P.className, pr:[P.getBoundingClientRect().top,P.offsetHeight,P.scrollTop], r:r&&[r.x,r.y,r.width,r.height], disp:b&&getComputedStyle(b).display, menu:document.querySelector('#menu').hidden, solar:SB_UI._SB.solar, anc:(()=>{let e=b,o=[];while(e){const c=getComputedStyle(e);if(c.display==='none'||e.hidden)o.push(e.id||e.className||e.tagName);e=e.parentElement}return o})(), html:document.querySelector('#sbBody').innerHTML.slice(0,200)}})()")))
+            pg.wait_for_timeout(250); return
         if via_menu:
             pg.click('#menuBtn'); pg.wait_for_timeout(120); pg.click(f'#menuGrid [data-go={sec}]')
         else: pg.evaluate(f"RAO.go('{sec}')")
@@ -63,9 +66,9 @@ with sync_playwright() as p:
         pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(!e) return; e.value={v!r}; e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}}));}})()"); pg.wait_for_timeout(80)
 
     def openpanel(sel):
-        if W < 860: pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
+        pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
 
-    SECS = ['bh', 'ray', 'sb', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -264,6 +267,53 @@ with sync_playwright() as p:
             (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(60)
         check('sandbox toques al azar')
 
+    if part == 'paneles':  # tocar pestañas de una sección no tiene que vaciar los paneles de otra
+        for t in ['pView', 'pDisk', 'pHole', 'pData']: openpanel('#panel'); click(f'#panel [data-pane={t}]', 60)
+        for sec, sel in [('sb', '#sbBody'), ('solar', '#sbBody'), ('ana', '#anaBody'), ('ns', '#nsBody'), ('lab', '#labPanel .pane')]:
+            go(sec, True); openpanel('#sbPanel'); openpanel('#anaPanel'); openpanel('#nsPanel'); openpanel('#labPanel'); pg.wait_for_timeout(300)
+            hgt = pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}'); return e.hidden ? 0 : e.getBoundingClientRect().height}})()")
+            if hgt < 40: fails.append(f'panel vacío en {sec} después de usar las pestañas del agujero negro')
+            check(f'panel de {sec}')
+    if part == 'solar':
+        go('solar', True); check('sistema solar abierto', render=True)
+        names = pg.evaluate("SB_UI._SB.w.B.map(b => b.name)")
+        if len(names) != 11: fails.append(f'sistema solar: {len(names)} astros {names}')
+        for sp in ['0.0417', '1', '30', '365', '5']: setr('#ssSpeed', sp); pg.wait_for_timeout(150)
+        for b in ['#ssScale', '#ssOrb', '#ssScale', '#ssOrb', '#sbGrid', '#sbGrid']: click(b, 80)
+        check('controles del sistema solar', render=True)
+        openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=fecha]').click()"); pg.wait_for_timeout(100)
+        for j in range(6):
+            pg.evaluate(f"document.querySelector('#ssJumps [data-j=\"{j}\"]').click()"); pg.wait_for_timeout(150); check(f'salto {j}')
+        # en la oposición de Marte, Sol-Tierra-Marte alineados en la escena
+        pg.evaluate("document.querySelector('#ssJumps [data-j=\"1\"]').click()"); pg.wait_for_timeout(200)
+        ang = pg.evaluate("(()=>{const B=SB_UI._SB.w.B, e=B.find(b=>b.name==='Tierra'), m=B.find(b=>b.name==='Marte'); let d=Math.abs(Math.atan2(e.z,e.x)-Math.atan2(m.z,m.x))*180/Math.PI; if(d>180)d=360-d; return d;})()")
+        if ang > 1.5: fails.append(f'oposición de Marte desalineada en la escena: {ang:.2f}°')
+        pg.fill('#ssDate', '1969-07-20'); pg.dispatch_event('#ssDate', 'change'); pg.wait_for_timeout(150); check('fecha elegida a mano')
+        if '1969' not in pg.inner_text('#sbTimeL'): fails.append('la fecha no se aplicó: ' + pg.inner_text('#sbTimeL'))
+        click('#ssToday'); check('volver a hoy')
+        for name in ['Sol', 'Tierra', 'Luna', 'Saturno', 'Plutón']:
+            pg.evaluate(f"(()=>{{const S=SB_UI._SB; S.sel=S.w.B.find(b=>b.name==='{name}'); S.tab='astro';}})()"); openpanel('#sbPanel')
+            pg.evaluate("document.querySelector('#sbBody [data-tab=astro]').click()"); pg.wait_for_timeout(500)
+            txt = pg.inner_text('#sbBody')
+            if name not in txt or 'NaN' in txt or 'undefined' in txt: fails.append(f'ficha de {name} rara: {txt[:160]!r}')
+            check(f'ficha {name}')
+        click('#sbBody [data-a=ana]', 500); check('del sistema solar a la anatomía', render=True)
+        cur = pg.evaluate("ANATOMY_UI._bodies[ANATOMY_UI._A.idx].id")
+        if cur != 'pluton': fails.append(f'anatomía abrió {cur} en vez de pluton')
+        go('solar', True); openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=fecha]').click()"); pg.wait_for_timeout(80)
+        click('#sbBody [data-a=tosb]', 600); check('del sistema solar al sandbox', render=True)
+        n = pg.evaluate("SB_UI._SB.w.B.length")
+        if n != 10: fails.append(f'el sandbox recibió {n} astros')
+        pg.wait_for_timeout(3000)
+        o = pg.evaluate("(()=>{const S=SB_UI._SB, t=S.w.B.find(b=>b.name==='Tierra'); return t ? S.w.orbit(t) : null})()")
+        if not o or abs(o['a'] - 1) > 0.02 or o['e'] > 0.03: fails.append(f'órbita de la Tierra en el sandbox rara: {o}')
+        go('solar'); check('volver al sistema solar'); go('sb'); check('y al sandbox otra vez')
+        if pg.evaluate("SB_UI._SB.w.B.length") != 10: fails.append('el sandbox perdió el sistema al ir y volver')
+        for _ in range(10):
+            go('solar'); x, y = random.randint(int(W * .2), int(W * .8)), random.randint(int(H * .25), int(H * .65))
+            if mobile: pg.touchscreen.tap(x, y)
+            else: pg.mouse.click(x, y)
+            pg.wait_for_timeout(120); check('toque en el sistema solar')
     if part == 'acerca':
         go('about')
         for sid in pg.evaluate("[...document.querySelectorAll('#aboutToc [data-a]')].map(b => b.dataset.a)"):

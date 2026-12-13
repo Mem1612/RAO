@@ -194,6 +194,22 @@ ${E('\\vec a_{1PN}=\\frac{GM}{c^2r^3}\\Big[\\Big(\\frac{4GM}{r}-v^2\\Big)\\vec r
 ${box('Qué es exacto y qué no', '<p>Exacto dentro de Newton: las órbitas y la conservación de energía y momento. Aproximado: la relatividad (solo su primer término), los choques (ley de escala, sin ángulo de impacto ni giro de los cuerpos) y la marea (los trozos parten de la aproximación de "energía congelada").</p>')}
 <p>Las órbitas exactas alrededor de un agujero que gira, el proceso de Penrose y la forma exacta del espacio siguen disponibles en la pestaña Física del sandbox.</p>` });
 
+S.push({ id: 'solar', t: 'Sistema solar real', h: `
+<p><b>Qué ves:</b> el Sol, los ocho planetas, la Luna y Plutón donde realmente están en la fecha elegida (de 1800 a 2050), con sus órbitas. El tiempo corre a la velocidad que elijas.</p>
+<h3>Seis números por planeta</h3>
+<p>Una órbita queda fija con seis <b>elementos orbitales</b>: el tamaño (semieje mayor ${m('a', 'a')}), lo estirada que es (excentricidad ${m('e', 'e')}), su inclinación ${m('I', 'I')}, la orientación del plano (nodo ${m('\\Omega', 'Ω')}), dónde queda el punto más cercano al Sol (perihelio ${m('\\varpi', 'ϖ')}) y dónde está el planeta en una fecha (longitud media ${m('L', 'L')}). JPL publica estos seis valores para el año 2000 y cuánto cambian por siglo, ajustados para que el error sea de minutos de arco entre 1800 y 2050.</p>
+<h3>Dónde está el planeta en la órbita: la ecuación de Kepler</h3>
+<p>Con la anomalía media ${m('M=L-\\varpi', 'M = L − ϖ')} (un ángulo que avanza parejo en el tiempo) se busca la anomalía excéntrica ${m('E', 'E')} que cumple</p>
+${E('M=E-e\\sin E', 'M = E − e·sen E')}
+<p>No tiene solución con fórmulas; se resuelve probando y corrigiendo (método de Newton, ${m('E\\leftarrow E-\\frac{E-e\\sin E-M}{1-e\\cos E}', 'E ← E − (E − e·sen E − M)/(1 − e·cos E)')}). Después la posición en el plano de la órbita es ${m('x=a(\\cos E-e)', 'x = a(cos E − e)')}, ${m('y=a\\sqrt{1-e^2}\\sin E', 'y = a·√(1 − e²)·sen E')}, y tres giros (perihelio, inclinación, nodo) la llevan al plano de la órbita terrestre.</p>
+<h3>La Tierra y la Luna</h3>
+<p>Los elementos de JPL son del <b>baricentro Tierra-Luna</b>. La Luna se calcula con los términos más grandes de su movimiento (error de unos 0,3° y 3000 km), y la Tierra se corre del baricentro 1/82,3 de esa distancia, porque la Luna tiene 1/81,3 de su masa.</p>
+<h3>Por qué Marte se ve mejor algunos años</h3>
+<p>En una <b>oposición</b> la Tierra pasa entre el Sol y el planeta: los tres quedan en línea y el planeta está más cerca y se ve toda la noche. La órbita de Marte es bastante excéntrica (${m('e\\approx 0{,}093', 'e ≈ 0,093')}), así que una oposición cerca de su perihelio (como la de 2003) lo deja a 56 millones de km y una lejana a casi 100 millones.</p>
+<h3>La escala</h3>
+<p>Neptuno está 78 veces más lejos que Mercurio. Con la escala <b>comprimida</b> cada distancia al Sol se dibuja como ${m('4\\sqrt r', '4·√r')} para que todo entre, conservando las direcciones; la <b>real</b> respeta las proporciones. Los tamaños siempre están agrandados (a escala real, la Tierra sería un punto 23&nbsp;000 veces más chico que su distancia al Sol).</p>
+${box('Qué es exacto y qué no', '<p>Las posiciones de los planetas tienen errores de minutos de arco entre 1800 y 2050 (fuera de ese rango crecen). Plutón usa la versión anterior de la tabla de JPL y es menos preciso. "Llevar al sandbox" pasa las posiciones y velocidades de esa fecha al simulador de gravedad, que desde ahí las mueve con Newton y la corrección relativista.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -209,6 +225,11 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Sistema solar</h3>
+<ul class="src2">
+<li>${L('https://ssd.jpl.nasa.gov/planets/approx_pos.html', 'JPL, "Approximate Positions of the Planets"')} — los elementos orbitales y sus cambios por siglo que usa la sección.</li>
+<li>${L('https://astro.if.ufrgs.br/trigesf/position.html', 'Paul Schlyter, "How to compute planetary positions"')} — el cálculo paso a paso, incluida la Luna.</li>
 </ul>
 <h3>Agujero negro, órbitas y discos</h3>
 <ul class="src2">
