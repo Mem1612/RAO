@@ -315,3 +315,15 @@ table.kn { width: 100%; border-collapse: collapse; font-size: 12px; } table.kn t
 @media (max-width: 859px) { #aboutBody { padding-top: calc(max(10px, env(safe-area-inset-top)) + 100px); } #aboutTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); } #aboutToc { top: calc(max(10px, env(safe-area-inset-top)) + 90px); } }
 @media (min-width: 1180px) { body.cock #aboutToc { top: 200px; max-height: calc(100vh - 216px); } }
 #aboutBody .offnote { max-width: 760px; margin: 0 auto 12px; }
+.qsel { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+.qsel select { width: auto; padding: 6px 8px; }
+@media (max-width: 500px) { #menuIn header { flex-wrap: wrap; gap: 8px; } }
+/* transiciones al entrar a una sección */
+@keyframes secIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+#ana:not([hidden]), #ns:not([hidden]), #about:not([hidden]), #lab:not([hidden]), #orb:not([hidden]), #funnel:not([hidden]) { animation: secIn .28s ease-out; }
+#menu:not([hidden]) #menuIn { animation: secIn .25s ease-out; }
+#menuGrid .card { transition: transform .15s, border-color .15s, background .15s; }
+#menuGrid .card:hover { background: rgba(255,255,255,.07); transform: translateY(-1px); }
+button { transition: background .15s, border-color .15s, color .15s; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+#anaO { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }

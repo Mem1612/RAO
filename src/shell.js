@@ -30,6 +30,17 @@ const SECTIONS = [
     p: svg('<rect width="120" height="80" fill="#05060a"/><text x="60" y="36" text-anchor="middle" font-family="serif" font-size="17" fill="#f2b35b" font-style="italic">ds² = g dx dx</text><text x="60" y="58" text-anchor="middle" font-family="serif" font-size="12" fill="#9a978f">r± = M ± √(M² − a²)</text>') },
 ];
 const NAME = Object.fromEntries(SECTIONS.map((s) => [s.id, s.t]));
+// calidad global: auto ajusta la resolución según la fluidez medida; el resto la fija
+const Q = { level: (() => { try { return localStorage.getItem('raoQ') || 'auto'; } catch (e) { return 'auto'; } })(), dyn: 1 };
+window.RAOQ = {
+  get level() { return Q.level; },
+  scale() { return Q.level === 'auto' ? Q.dyn : { baja: 0.6, media: 0.85, alta: 1, ultra: 1.3 }[Q.level]; },
+  detail() { return Q.level === 'auto' ? (Q.dyn > 0.85 ? 4 : 3) : { baja: 2, media: 3, alta: 4, ultra: 5 }[Q.level]; },
+  report(fps) { if (Q.level !== 'auto') return; const now = performance.now(); if (now - (Q.t || 0) < 1000) return; Q.t = now;
+    if (fps < 42) Q.dyn = Math.max(0.5, Q.dyn * 0.88); else if (fps > 56) Q.dyn = Math.min(1, Q.dyn * 1.06); },
+};
+function setQ(v) { Q.level = v; Q.dyn = 1; try { localStorage.setItem('raoQ', v); } catch (e) { /* sin almacenamiento */ }
+  const qs = document.getElementById('quality'); if (qs) { const m = v === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'media' : 'alta') : v; if (qs.value !== m) { qs.value = m; qs.dispatchEvent(new Event('change')); } } }
 const R = { cur: null, fps: 60, last: 0, cockOpen: innerWidth >= 1180 };
 
 function closeAll() {
@@ -68,7 +79,7 @@ function buildMenu() {
 // métricas por sección; cada valor se lee del estado vivo de esa sección
 function rOfCam(a) { const sim = window.__sim; if (!sim) return null; const c = sim.camera(); if (!c) return null; const [x, y, z] = c.pos; const R2 = x * x + y * y + z * z, d = R2 - a * a; return Math.sqrt((d + Math.sqrt(d * d + 4 * a * a * z * z)) / 2); }
 function metrics() {
-  const fps = ['Cuadros/s', Math.round(R.fps)];
+  const fps = ['Cuadros/s', Math.round(R.fps)], ql = ['Calidad', Q.level === 'auto' ? 'automática (' + Math.round(Q.dyn * 100) + ' %)' : Q.level];
   const sim = window.__sim, S = sim && sim.S;
   if (R.cur === 'ana' && window.ANATOMY_UI) return window.ANATOMY_UI.metrics();
   if (R.cur === 'ns' && window.NS_UI) return window.NS_UI.metrics();
@@ -88,7 +99,7 @@ function cockpit() {
   const m = metrics(), chip = $('#cockChip');
   chip.innerHTML = `<span>${m[0][0]}</span><b>${m[0][1]}</b>`;
   $('#cockCard').hidden = !R.cockOpen;
-  if (R.cockOpen) $('#cockCard').innerHTML = `<h5>Cabina · ${NAME[R.cur] || ''}</h5>` + m.map(([k, v]) => `<div class="crow"><span>${k}</span><b>${v}</b></div>`).join('');
+  if (R.cockOpen) $('#cockCard').innerHTML = `<h5>Cabina · ${NAME[R.cur] || ''}</h5>` + m.concat([['Calidad', Q.level === 'auto' ? 'automática · ' + Math.round(Q.dyn * 100) + ' %' : Q.level]]).map(([k, v]) => `<div class="crow"><span>${k}</span><b>${v}</b></div>`).join('');
   chip.setAttribute('aria-expanded', R.cockOpen ? 'true' : 'false');
   document.body.classList.toggle('cock', R.cockOpen);
   const wide = innerWidth >= 860, edge = wide ? Math.ceil(chip.getBoundingClientRect().right) - 2 : 0;
@@ -99,6 +110,7 @@ requestAnimationFrame(tick);
 setInterval(() => { if (!document.hidden && R.cur) cockpit(); }, 400);
 
 buildMenu();
+$('#menuQ').value = Q.level; $('#menuQ').addEventListener('change', (e) => setQ(e.target.value)); if (Q.level !== 'auto') setQ(Q.level);
 $('#menuBtn').addEventListener('click', () => menu(true));
 $('#menuClose').addEventListener('click', () => menu(false));
 $('#menuAbout').addEventListener('click', () => go('about'));

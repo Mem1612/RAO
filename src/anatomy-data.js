@@ -14,7 +14,7 @@ const B = [];
 const add = (o) => B.push(o);
 
 // ─── Estrella ───────────────────────────────────────────────────────────────
-add({ id: 'sol', n: 'Sol', g: 'Estrella', R: 695700, M: '1,989 × 10³⁰ kg', rho: 1.41, moi: 0.07, surf: 'star', look: [1, .72, .3],
+add({ id: 'sol', atm: [1,.65,.25,.1], n: 'Sol', g: 'Estrella', R: 695700, M: '1,989 × 10³⁰ kg', rho: 1.41, moi: 0.07, surf: 'star', look: [1, .72, .3],
   how: 'Heliosismología: la superficie del Sol vibra con millones de modos de sonido, y las frecuencias dicen a qué velocidad viaja el sonido a cada profundidad (SOHO, SDO, red GONG). Los neutrinos que llegan directo desde el núcleo (Borexino detectó los del ciclo CNO) confirman la temperatura central.',
   key: 'El factor de momento de inercia 0,07 es bajísimo: la masa está muy concentrada en el centro. La mitad de la masa del Sol está dentro de una cuarta parte de su radio.',
   L: [
@@ -35,7 +35,7 @@ add({ id: 'mercurio', n: 'Mercurio', g: 'Planetas rocosos', R: 2440, M: '3,30 ×
     { r: 1, n: 'Corteza', st: 's', c: C.basalt, comp: 'Lavas antiguas', T: '100 a 700 K en la superficie', rho: '≈2,9 g/cm³', why: 'Unos 35 km de roca solidificada. Mercurio se encogió al enfriarse su núcleo, y la corteza quedó arrugada con escarpas de cientos de kilómetros.' },
   ], src: ['Hauck et al. 2013', 'Genova et al. 2019, GRL'] });
 
-add({ id: 'venus', n: 'Venus', g: 'Planetas rocosos', R: 6052, M: '4,87 × 10²⁴ kg', rho: 5.24, moi: 0.337, surf: 'cloud', look: [.9, .82, .6],
+add({ id: 'venus', atm: [1,.88,.55,.08], n: 'Venus', g: 'Planetas rocosos', R: 6052, M: '4,87 × 10²⁴ kg', rho: 5.24, moi: 0.337, surf: 'cloud', look: [.9, .82, .6],
   how: 'Venus casi no fue medida por dentro. En 2021, años de ecos de radar desde la Tierra permitieron medir la precesión de su eje y de ahí el momento de inercia (0,337 ± 0,024).',
   key: 'Es del tamaño de la Tierra pero no tiene campo magnético propio: su núcleo, si es líquido, no está convectando. Sin placas tectónicas, el calor sale más despacio.',
   L: [
@@ -44,7 +44,7 @@ add({ id: 'venus', n: 'Venus', g: 'Planetas rocosos', R: 6052, M: '4,87 × 10²�
     { r: 1, n: 'Corteza', st: 's', c: C.basalt, comp: 'Basalto', T: '≈735 K en la superficie', rho: '≈2,9 g/cm³', why: 'Unos 10 a 30 km. La superficie es joven (unos cientos de millones de años): la renovó un vulcanismo masivo.' },
   ], src: ['Margot et al. 2021, Nature Astronomy', 'Shah et al. 2022, ApJ'] });
 
-add({ id: 'tierra', n: 'Tierra', g: 'Planetas rocosos', R: 6371, M: '5,97 × 10²⁴ kg', rho: 5.51, moi: 0.3307, surf: 'earth', look: [.25, .45, .75],
+add({ id: 'tierra', atm: [.35,.6,1,.05], n: 'Tierra', g: 'Planetas rocosos', R: 6371, M: '5,97 × 10²⁴ kg', rho: 5.51, moi: 0.3307, surf: 'earth', look: [.25, .45, .75],
   how: 'Sismología: millones de terremotos registrados. Las ondas S no atraviesan líquidos, y su "sombra" reveló el núcleo líquido; Inge Lehmann descubrió en 1936 el núcleo interno sólido por ondas que rebotaban en él.',
   key: 'El núcleo interno crece unos milímetros por año a medida que el planeta se enfría. Ese cristalizar suelta calor y elementos livianos que agitan el núcleo externo y mantienen el campo magnético.',
   L: [
@@ -66,7 +66,7 @@ add({ id: 'luna', n: 'Luna', g: 'Planetas rocosos', R: 1737.4, M: '7,35 × 10²�
     { r: 1, n: 'Corteza', st: 's', c: '#8a8780', comp: 'Anortosita (roca clara)', T: '100 a 390 K en la superficie', rho: '≈2,6 g/cm³', why: 'Unos 34 a 43 km. Es el mineral liviano que flotó en aquel océano de magma, como espuma: por eso las tierras altas son claras.' },
   ], src: ['Weber et al. 2011, Science', 'Briaud et al. 2023, Nature'] });
 
-add({ id: 'marte', n: 'Marte', g: 'Planetas rocosos', R: 3389.5, M: '6,42 × 10²³ kg', rho: 3.93, moi: 0.3634, surf: 'mars', look: [.75, .38, .22],
+add({ id: 'marte', atm: [.95,.65,.45,.025], n: 'Marte', g: 'Planetas rocosos', R: 3389.5, M: '6,42 × 10²³ kg', rho: 3.93, moi: 0.3634, surf: 'mars', look: [.75, .38, .22],
   how: 'El sismómetro de InSight registró más de 1300 martemotos entre 2018 y 2022. Ondas que rebotan en el núcleo y otras que lo atraviesan dieron su tamaño; en 2025 aparecieron señales de un núcleo interno sólido.',
   key: 'El núcleo es grande y liviano para ser hierro: tiene mucho azufre, oxígeno, carbono e hidrógeno. Hoy no genera campo magnético; lo tuvo hace unos 4000 millones de años.',
   L: [
@@ -78,7 +78,7 @@ add({ id: 'marte', n: 'Marte', g: 'Planetas rocosos', R: 3389.5, M: '6,42 × 10�
   ], src: ['Stähler et al. 2021, Science', 'Khan et al. 2023 y Samuel et al. 2023, Nature', 'Bi et al. 2025, Nature'] });
 
 // ─── Gigantes ───────────────────────────────────────────────────────────────
-add({ id: 'jupiter', n: 'Júpiter', g: 'Gigantes', R: 69911, M: '1,90 × 10²⁷ kg', rho: 1.33, moi: 0.254, surf: 'bands', look: [.85, .7, .52], obl: 0.065,
+add({ id: 'jupiter', atm: [.95,.85,.65,.03], n: 'Júpiter', g: 'Gigantes', R: 69911, M: '1,90 × 10²⁷ kg', rho: 1.33, moi: 0.254, surf: 'bands', look: [.85, .7, .52], obl: 0.065,
   how: 'Juno mide su campo de gravedad con precisión inédita siguiendo pequeños cambios de velocidad de la sonda. Los coeficientes de gravedad (J2, J4, J6…) dicen cómo está repartida la masa con la profundidad.',
   key: 'Juno sorprendió: el núcleo no es una bola compacta de roca sino un núcleo "diluido" mezclado con hidrógeno, que se extiende hasta cerca de la mitad del radio.',
   L: [
@@ -88,7 +88,7 @@ add({ id: 'jupiter', n: 'Júpiter', g: 'Gigantes', R: 69911, M: '1,90 × 10²⁷
     { r: 1, n: 'Hidrógeno molecular', st: 'g', c: C.hMol, comp: 'Hidrógeno y helio, cada vez más denso', T: '≈165 K en la cima de las nubes', rho: '10⁻⁴ a 1 g/cm³', why: 'No hay superficie: el gas se vuelve fluido de a poco al bajar. Arriba están las bandas de nubes de amoníaco, movidas por vientos de cientos de km/h.' },
   ], src: ['Wahl et al. 2017, GRL', 'Militzer et al. 2022, PSJ'] });
 
-add({ id: 'saturno', n: 'Saturno', g: 'Gigantes', R: 58232, M: '5,68 × 10²⁶ kg', rho: 0.687, moi: 0.21, surf: 'bands', look: [.9, .8, .6], obl: 0.098,
+add({ id: 'saturno', ring: [1.24, 2.27, 0.9], atm: [.95,.88,.7,.03], n: 'Saturno', g: 'Gigantes', R: 58232, M: '5,68 × 10²⁶ kg', rho: 0.687, moi: 0.21, surf: 'bands', look: [.9, .8, .6], obl: 0.098,
   how: 'Los anillos funcionan como un sismógrafo gigante: oscilaciones dentro del planeta dejan ondas en el anillo C que Cassini midió. Con eso se "escuchó" el núcleo.',
   key: 'Es menos denso que el agua. El núcleo difuso abarca el 60 % del radio y está estratificado: capas estables que no se mezclan entre sí.',
   L: [
@@ -97,7 +97,7 @@ add({ id: 'saturno', n: 'Saturno', g: 'Gigantes', R: 58232, M: '5,68 × 10²⁶ 
     { r: 1, n: 'Hidrógeno molecular', st: 'g', c: C.hMolS, comp: 'Hidrógeno y helio', T: '≈134 K en la cima de las nubes', rho: '10⁻⁴ a 0,5 g/cm³', why: 'Muy liviano y girando rápido (10,7 h): es el planeta más achatado.' },
   ], src: ['Mankovich & Fuller 2021, Nature Astronomy', 'Iess et al. 2019, Science'] });
 
-add({ id: 'urano', n: 'Urano', g: 'Gigantes', R: 25362, M: '8,68 × 10²⁵ kg', rho: 1.27, moi: 0.22, surf: 'flat', look: [.62, .85, .88], obl: 0.023,
+add({ id: 'urano', ring: [1.64, 2.0, 0.12], atm: [.55,.85,.95,.04], n: 'Urano', g: 'Gigantes', R: 25362, M: '8,68 × 10²⁵ kg', rho: 1.27, moi: 0.22, surf: 'flat', look: [.62, .85, .88], obl: 0.023,
   how: 'Solo lo visitó Voyager 2 en 1986. Lo que se sabe sale de su gravedad, su forma y su campo magnético raro, así que los modelos permiten interiores muy distintos.',
   key: 'Se lo llama "gigante de hielo", pero modelos recientes admiten desde mucho agua hasta mucha roca: su composición real todavía está en discusión.',
   L: [
@@ -106,7 +106,7 @@ add({ id: 'urano', n: 'Urano', g: 'Gigantes', R: 25362, M: '8,68 × 10²⁵ kg',
     { r: 1, n: 'Envoltura de hidrógeno', st: 'g', c: C.iceGiantEnv, comp: 'Hidrógeno, helio y metano', T: '≈76 K en la cima', rho: '10⁻⁴ a 0,5 g/cm³', why: 'El metano absorbe el rojo: por eso se ve celeste.' },
   ], src: ['Helled et al. 2010; Nettelmann et al. 2013', 'Morf & Helled 2025, A&A'] });
 
-add({ id: 'neptuno', n: 'Neptuno', g: 'Gigantes', R: 24622, M: '1,02 × 10²⁶ kg', rho: 1.64, moi: 0.23, surf: 'flat', look: [.3, .45, .9], obl: 0.017,
+add({ id: 'neptuno', atm: [.4,.6,1,.04], n: 'Neptuno', g: 'Gigantes', R: 24622, M: '1,02 × 10²⁶ kg', rho: 1.64, moi: 0.23, surf: 'flat', look: [.3, .45, .9], obl: 0.017,
   how: 'Igual que Urano: solo datos de Voyager 2 (1989), gravedad y campo magnético.',
   key: 'Más denso que Urano y con mucho más calor interno: emite 2,6 veces la energía que recibe del Sol, Urano casi nada. Nadie sabe bien por qué difieren.',
   L: [
@@ -157,7 +157,7 @@ add({ id: 'calisto', n: 'Calisto', g: 'Lunas de Júpiter', R: 2410.3, M: '1,08 �
   ], src: ['Anderson et al. 2001, Icarus', 'Cochrane et al. 2025'] });
 
 // ─── Lunas de Saturno ───────────────────────────────────────────────────────
-add({ id: 'titan', n: 'Titán', g: 'Lunas de Saturno', R: 2574.7, M: '1,35 × 10²³ kg', rho: 1.88, moi: 0.3414, surf: 'haze', look: [.85, .6, .25],
+add({ id: 'titan', atm: [1,.62,.25,.14], n: 'Titán', g: 'Lunas de Saturno', R: 2574.7, M: '1,35 × 10²³ kg', rho: 1.88, moi: 0.3414, surf: 'haze', look: [.85, .6, .25],
   how: 'Cassini midió su gravedad y cuánto se deforma con las mareas de Saturno (número de Love). Durante años eso se leyó como un océano; un reanálisis de diciembre de 2025 dice que la energía que disipa es incompatible con un océano global.',
   key: 'Debate abierto: el modelo clásico tiene un océano a 50 a 100 km bajo el hielo; el nuevo propone una capa de hielo blando ("aguanieve") de cientos de km, con bolsones de agua.',
   L: [
@@ -233,7 +233,7 @@ uranMoon('umbriel', 'Umbriel', 584.7, 1.46, .46, .58, .62, 'Menos de 30 km si ex
 uranMoon('miranda', 'Miranda', 235.8, 1.2, .4, .55, 0, '', 'Demasiado pequeña: cualquier océano ya se congeló, aunque su superficie "remendada" muestra que alguna vez estuvo activa.');
 
 // ─── Neptuno ────────────────────────────────────────────────────────────────
-add({ id: 'triton', n: 'Tritón', g: 'Lunas de Neptuno', R: 1353.4, M: '2,14 × 10²² kg', rho: 2.06, surf: 'triton', look: [.85, .78, .75],
+add({ id: 'triton', atm: [.6,.7,1,.015], n: 'Tritón', g: 'Lunas de Neptuno', R: 1353.4, M: '2,14 × 10²² kg', rho: 2.06, surf: 'triton', look: [.85, .78, .75],
   how: 'Voyager 2 (1989): tamaño, densidad y géiseres de nitrógeno. El interior sale de modelos.',
   key: 'Gira al revés que Neptuno: es un objeto del cinturón de Kuiper capturado. Las mareas de la captura lo habrían fundido por dentro.',
   L: [
@@ -243,7 +243,7 @@ add({ id: 'triton', n: 'Tritón', g: 'Lunas de Neptuno', R: 1353.4, M: '2,14 × 
   ], src: ['McKinnon & Kirk 2014', 'Nimmo & Spencer 2015, Icarus'] });
 
 // ─── Enanos y asteroides ────────────────────────────────────────────────────
-add({ id: 'pluton', n: 'Plutón', g: 'Planetas enanos y asteroides', R: 1188.3, M: '1,30 × 10²² kg', rho: 1.85, surf: 'pluto', look: [.85, .72, .6],
+add({ id: 'pluton', atm: [.6,.7,1,.02], n: 'Plutón', g: 'Planetas enanos y asteroides', R: 1188.3, M: '1,30 × 10²² kg', rho: 1.85, surf: 'pluto', look: [.85, .72, .6],
   how: 'New Horizons (2015). La pista clave es Sputnik Planitia: la cuenca está justo enfrente de Caronte, alineada como lo estaría una zona más pesada, y la mejor explicación es un océano que subió bajo la corteza adelgazada.',
   key: 'Fallas de extensión en la superficie indican que Plutón se expandió: lo que pasa cuando un océano se congela despacio.',
   L: [
@@ -330,7 +330,7 @@ add({ id: 'lunitas', n: 'Lunas pequeñas e irregulares', g: 'Cuerpos pequeños',
   ], src: ['Pätzold et al. 2014, Icarus', 'Thomas et al. 2007, Nature (Hiperión)'] });
 
 // ─── Estrellas muertas y otras estrellas ────────────────────────────────────
-add({ id: 'enana_roja', n: 'Enana roja', g: 'Otras estrellas', R: 210000, rho: 15, surf: 'star', look: [1, .35, .15], typ: '0,3 masas solares',
+add({ id: 'enana_roja', atm: [1,.4,.15,.1], n: 'Enana roja', g: 'Otras estrellas', R: 210000, rho: 15, surf: 'star', look: [1, .35, .15], typ: '0,3 masas solares',
   how: 'Modelos de estructura estelar contrastados con estrellas en binarias (masa y radio medidos) y con su luz.',
   key: 'Por debajo de unas 0,35 masas solares la estrella es convectiva entera: mezcla todo su hidrógeno y puede vivir billones de años.',
   L: [
@@ -338,7 +338,7 @@ add({ id: 'enana_roja', n: 'Enana roja', g: 'Otras estrellas', R: 210000, rho: 1
     { r: 1, n: 'Envoltura convectiva', st: 'p', c: '#ff6a2a', comp: 'Plasma opaco', T: 'hasta ≈3300 K en la superficie', rho: 'decreciente', why: 'El plasma frío es tan opaco que la luz no puede llevar la energía: toda la estrella hierve. Por eso tiene manchas y fulguraciones violentas.' },
   ], src: ['Chabrier & Baraffe 1997, A&A'] });
 
-add({ id: 'gigante_roja', n: 'Gigante roja', g: 'Otras estrellas', R: 70e6, rho: 1e-6, surf: 'star', look: [1, .45, .2], typ: '1 masa solar, ≈100 radios solares', visible: true,
+add({ id: 'gigante_roja', atm: [1,.5,.2,.12], n: 'Gigante roja', g: 'Otras estrellas', R: 70e6, rho: 1e-6, surf: 'star', look: [1, .45, .2], typ: '1 masa solar, ≈100 radios solares', visible: true,
   how: 'Asterosismología (Kepler, TESS): las oscilaciones mixtas revelan el núcleo denso y si ya quema helio.',
   key: 'Lo que será el Sol: un núcleo de apenas unas veces el tamaño de la Tierra, con hasta medio Sol de masa,, dentro de una envoltura que llegaría a la órbita de la Tierra.',
   L: [
@@ -348,7 +348,7 @@ add({ id: 'gigante_roja', n: 'Gigante roja', g: 'Otras estrellas', R: 70e6, rho:
     { r: 1, n: 'Envoltura convectiva', st: 'p', c: '#ff7a3a', comp: 'Plasma tenue, casi vacío', T: '≈4000 K en la superficie', rho: '≈10⁻⁸ g/cm³', why: 'Ese exceso de energía infla la envoltura a cientos de veces el radio del Sol. Es tan tenue que es casi un vacío de laboratorio.' },
   ], src: ['Bedding et al. 2011, Nature (Kepler)'] });
 
-add({ id: 'supergigante', n: 'Supergigante antes de explotar', g: 'Otras estrellas', R: 560e6, rho: 1e-8, surf: 'star', look: [1, .5, .25], typ: '≈20 masas solares, ≈800 radios solares', visible: true,
+add({ id: 'supergigante', atm: [1,.55,.25,.12], n: 'Supergigante antes de explotar', g: 'Otras estrellas', R: 560e6, rho: 1e-8, surf: 'star', look: [1, .5, .25], typ: '≈20 masas solares, ≈800 radios solares', visible: true,
   how: 'Modelos de evolución estelar; las señales de neutrinos de la supernova 1987A y estrellas como Betelgeuse los ponen a prueba.',
   key: 'Estructura de "cebolla": cada capa más adentro fusiona elementos más pesados, cada vez más rápido. El silicio se consume en un solo día.',
   L: [
@@ -361,7 +361,7 @@ add({ id: 'supergigante', n: 'Supergigante antes de explotar', g: 'Otras estrell
     { r: 1, n: 'Envoltura de hidrógeno', st: 'p', c: '#ff7030', comp: 'Hidrógeno convectivo, muy tenue', T: '≈3500 K en la superficie', rho: '≈10⁻⁹ g/cm³', why: 'La envoltura es enorme: si estuviera en el lugar del Sol llegaría más allá de Marte.' },
   ], src: ['Woosley, Heger & Weaver 2002, Rev. Mod. Phys.'] });
 
-add({ id: 'enana_blanca', n: 'Enana blanca', g: 'Estrellas muertas', R: 7000, rho: 1e6, surf: 'wd', look: [.85, .9, 1], typ: '0,6 masas solares, tamaño de la Tierra', visible: true,
+add({ id: 'enana_blanca', atm: [.8,.88,1,.06], n: 'Enana blanca', g: 'Estrellas muertas', R: 7000, rho: 1e6, surf: 'wd', look: [.85, .9, 1], typ: '0,6 masas solares, tamaño de la Tierra', visible: true,
   how: 'Las enanas blancas pulsantes vibran y la asterosismología mide sus capas. Gaia mostró una acumulación en el diagrama color-brillo: la energía que liberan al cristalizarse.',
   key: 'Media masa solar en el tamaño de la Tierra: una cucharadita pesaría toneladas. No fusiona nada: solo se enfría durante miles de millones de años.',
   L: [
@@ -370,7 +370,7 @@ add({ id: 'enana_blanca', n: 'Enana blanca', g: 'Estrellas muertas', R: 7000, rh
     { r: 1, n: 'Capa de hidrógeno', st: 'p', c: C.h, comp: 'Hidrógeno', T: '≈5000 a 100 000 K en la superficie', rho: 'muy bajo', why: 'Una piel de apenas el 0,01 % de la masa, que es todo lo que se ve en el espectro.' },
   ], src: ['Tremblay et al. 2019, Nature (Gaia)', 'Althaus et al. 2010, A&A Rev.'] });
 
-add({ id: 'estrella_neutrones', n: 'Estrella de neutrones', g: 'Estrellas muertas', R: 12, rho: 5e14, surf: 'ns', look: [.7, .8, 1], typ: '1,4 masas solares, ≈12 km', visible: true,
+add({ id: 'estrella_neutrones', atm: [.6,.75,1,.08], n: 'Estrella de neutrones', g: 'Estrellas muertas', R: 12, rho: 5e14, surf: 'ns', look: [.7, .8, 1], typ: '1,4 masas solares, ≈12 km', visible: true,
   how: 'NICER mide cómo la gravedad dobla la luz de las manchas calientes de púlsares: eso da masa y radio (≈12 km para 1,4 masas solares). Las ondas gravitacionales de la fusión GW170817 midieron cuánto se deforman.',
   key: 'Más masa que el Sol en una esfera del tamaño de una ciudad. Lo que hay en el centro es una de las grandes preguntas abiertas de la física.',
   L: [
@@ -391,7 +391,7 @@ add({ id: 'supertierra', n: 'Supertierra', g: 'Exoplanetas tipo', R: 9600, rho: 
     { r: 1, n: 'Corteza', st: 's', c: C.crust, comp: 'Roca', T: 'depende de la estrella', rho: '≈3 g/cm³', why: 'Con gravedad 2 veces la terrestre, las montañas serían más bajas.' },
   ], src: ['Valencia et al. 2006, Icarus', 'Zeng et al. 2019, PNAS'] });
 
-add({ id: 'jupiter_caliente', n: 'Júpiter caliente', g: 'Exoplanetas tipo', R: 95000, rho: 0.5, surf: 'hotj', look: [.6, .2, .1], typ: '≈1 masa de Júpiter a 0,05 UA de su estrella', visible: true,
+add({ id: 'jupiter_caliente', atm: [1,.5,.25,.06], n: 'Júpiter caliente', g: 'Exoplanetas tipo', R: 95000, rho: 0.5, surf: 'hotj', look: [.6, .2, .1], typ: '≈1 masa de Júpiter a 0,05 UA de su estrella', visible: true,
   how: 'Tránsitos, velocidad radial y espectros de su atmósfera (JWST). El radio inflado es medible y es el gran misterio.',
   key: 'Muchos son más grandes de lo que deberían: algo deposita calor en su interior (corrientes eléctricas en la atmósfera ionizada, mareas). Por fuera tiene un lado de día de más de 1500 K.',
   L: [
@@ -401,7 +401,7 @@ add({ id: 'jupiter_caliente', n: 'Júpiter caliente', g: 'Exoplanetas tipo', R: 
     { r: 1, n: 'Capa radiativa irradiada', st: 'g', c: '#ff7040', comp: 'Hidrógeno, helio, vapor de agua, metales', T: '≈1000 a 2500 K', rho: 'muy bajo', why: 'La luz de la estrella calienta tanto la parte de arriba que la convección se frena: una capa radiativa gruesa que atrapa el calor del interior.' },
   ], src: ['Fortney & Nettelmann 2010; Thorngren & Fortney 2018'] });
 
-add({ id: 'mundo_oceano', n: 'Mundo océano', g: 'Exoplanetas tipo', R: 9500, rho: 4, surf: 'ocean', look: [.15, .35, .7], typ: '≈4 masas terrestres, 50 % agua',
+add({ id: 'mundo_oceano', atm: [.5,.7,1,.06], n: 'Mundo océano', g: 'Exoplanetas tipo', R: 9500, rho: 4, surf: 'ocean', look: [.15, .35, .7], typ: '≈4 masas terrestres, 50 % agua',
   how: 'Planetas con densidad entre la roca y el gas, como los de TRAPPIST-1 o Kepler-138d, podrían ser así. Los modelos usan el diagrama de fases del agua medido en laboratorio.',
   key: 'Un océano de cientos de km sin costas, apoyado en un fondo de hielo caliente: el hielo VII, que solo existe a altísima presión.',
   L: [

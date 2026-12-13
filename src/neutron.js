@@ -75,7 +75,7 @@ in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
 const FS = `#version 300 es
 precision highp float;
 uniform vec2 uRes, uOff; uniform mat3 uCam; uniform float uDist, uTime;
-uniform int uMode, uScene; uniform float uT, uR, uTemp, uSpin, uIncl, uBeam, uShell, uSep, uFlash, uCut, uBH, uH, uU, uDisk, uComp;
+uniform int uMode, uScene; uniform float uT, uR, uTemp, uSpin, uIncl, uBeam, uShell, uSep, uFlash, uCut, uBH, uH, uU, uDisk, uComp, uNeb, uTide;
 uniform float uSR[8]; uniform vec3 uSC[8]; uniform int uSN;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*0.3183099+.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -140,15 +140,18 @@ void main(){
   float t0, t1, tb = 1e9; vec3 acc = vec3(0.);
   // nube / cáscara de supernova o kilonova
   if (uShell > 0.) { float a0, a1; if (sph(ro, rd, vec3(0.), uShell, a0, a1)) { float th = 0.; for (int i=0;i<18;i++){ float t = mix(max(a0,0.), a1, (float(i)+.5)/18.); vec3 p = ro+rd*t; float r = length(p)/uShell; float shell = uScene==2 ? exp(-pow((r-.9)/.08,2.)) : exp(-r*r*3.);
-      float fil = fbm(p/uShell*6.+uTime*.02); th += shell*(.4+fil)*(a1-a0)/18.; }
-      vec3 sc = uScene==2 ? mix(vec3(1.,.55,.3), vec3(.4,.7,1.), fbm(rd*5.)) : mix(vec3(1.,.25,.1), vec3(.4,.6,1.), clamp(uFlash,0.,1.));
+      float fb = fbm(p/uShell*5.+uTime*.015); float fil = pow(1.-abs(fb*2.-1.), 5.); th += shell*(.15+1.6*fil)*(a1-a0)/18.; }
+      vec3 sc = uScene==2 ? mix(mix(vec3(1.,.45,.25), vec3(.5,.85,.6), fbm(rd*7.)), vec3(.45,.65,1.), fbm(rd*3.+4.)) : mix(vec3(1.,.25,.1), vec3(.4,.6,1.), clamp(uFlash,0.,1.));
       acc += sc*th*(uScene==2 ? 1.2/uShell : 2./uShell); } }
   // disco de acreción y compañera
   if (uDisk > 0.) { float tp = -ro.y/rd.y; if (tp>0.) { vec3 p = ro+rd*tp; float r = length(p.xz); if (r>uR*1.3 && r<uDisk) { float k = pow(uR*1.3/r, .75); acc += bb(9000.+18000.*k)*k*1.4*(0.7+.5*fbm(vec3(p.xz*3., uTime*.3))); tb = tp; } } }
   if (uComp > 0.) { vec3 cc = vec3(uComp*3.2, 0., 0.); if (sph(ro, rd, cc, uComp, t0, t1) && t0<tb) { vec3 p = ro+rd*t0, n = normalize(p-cc); col = bb(5200.)*(0.55+0.45*max(dot(n, normalize(-cc)),0.)+0.2*fbm(p*3.)); tb = t0; }
     for (int i=0;i<20;i++){ float f = float(i)/19.; vec3 s = mix(cc-vec3(uComp,0.,0.), vec3(uR*2.,0.,uR*1.5), f); vec3 w = s-ro; float tt = dot(w,rd); if (tt<0.||tt>tb) continue; float dd = length(w-rd*tt); acc += bb(7000.)*exp(-dd*dd/(0.012+0.04*f))*.08; } }
   // dos estrellas en espiral
-  if (uScene==3 && uSep > 0.) { for (int k=0;k<2;k++){ float sg = k==0 ? 1. : -1.; vec3 c = sg*.5*uSep*vec3(cos(uSpin),0.,sin(uSpin)); if (sph(ro, rd, c, uR, t0, t1) && t0<tb) { vec3 p = ro+rd*t0; vec3 n = normalize(p-c); col = bb(uTemp)*(0.7+0.4*fbm(p*6.))*(0.6+0.4*n.y*.5+.4); tb = t0; } } }
+  if (uScene==3 && uSep > 0.) { vec3 axd = vec3(cos(uSpin),0.,sin(uSpin)); float st = 1.+uTide; for (int k=0;k<2;k++){ float sg = k==0 ? 1. : -1.; vec3 c = sg*.5*uSep*axd;
+      vec3 o2 = ro-c; vec3 roE = o2 + axd*dot(o2,axd)*(1./st-1.), rdE = rd + axd*dot(rd,axd)*(1./st-1.); float aa = dot(rdE,rdE), bb2 = dot(roE,rdE), cc2 = dot(roE,roE)-uR*uR, DD = bb2*bb2-aa*cc2;
+      if (DD>0.) { t0 = (-bb2-sqrt(DD))/aa; } else { t0 = -1.; }
+      if (t0>0. && t0<tb) { vec3 p = ro+rd*t0; vec3 n = normalize(roE+rdE*t0); col = bb(uTemp)*(0.7+0.4*fbm(p*6.))*(0.6+0.4*n.y*.5+.4); tb = t0; } } }
   // estrella central
   else if (uR > 0.) {
     if (uBH > 0.) { if (sph(ro, rd, vec3(0.), uR, t0, t1)) { col = vec3(0.); tb = t0; } float b = length(cross(ro, rd)); acc += vec3(1.,.6,.3)*exp(-pow((b-uR*1.5)/(uR*.12),2.))*.8; }
@@ -165,6 +168,10 @@ void main(){
     }
     if (uBeam > 0.) { vec3 ax = vec3(sin(uIncl)*cos(uSpin), cos(uIncl), sin(uIncl)*sin(uSpin)); acc += vec3(.55,.75,1.)*beam(ro, rd, ax)*uBeam; }
   }
+  if (uNeb > 0.) { float n0, n1; if (sph(ro, rd, vec3(0.), 2.6, n0, n1)) { float acn = 0.; for (int i=0;i<20;i++){ float t = mix(max(n0,0.), min(n1,tb), (float(i)+.5)/20.); vec3 p = ro+rd*t;
+      float tor = length(vec2(length(p.xz)-1.5, p.y)); float jet = exp(-length(p.xz)*length(p.xz)*18.)*step(.6, abs(p.y))*exp(-abs(p.y)*.6);
+      acn += (exp(-tor*tor*9.)*(0.5+fbm(p*3.+uTime*.05)) + jet*1.5)*(min(n1,tb)-max(n0,0.))/20.; }
+    acc += vec3(.55,.7,1.)*acn*.35*uNeb; } }
   // brillo cerca del centro (neutrinos, fusión)
   float bclose = length(cross(ro, rd)); acc += vec3(.6,.8,1.)*uFlash*exp(-bclose*bclose*.8)*.6;
   o = vec4(col + acc, 1.);
@@ -174,7 +181,7 @@ function initGL() {
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  for (const n of ['uRes', 'uOff', 'uCam', 'uDist', 'uTime', 'uMode', 'uScene', 'uT', 'uR', 'uTemp', 'uSpin', 'uIncl', 'uBeam', 'uShell', 'uSep', 'uFlash', 'uCut', 'uBH', 'uH', 'uU', 'uDisk', 'uComp', 'uSR', 'uSC', 'uSN']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uRes', 'uOff', 'uCam', 'uDist', 'uTime', 'uMode', 'uScene', 'uT', 'uR', 'uTemp', 'uSpin', 'uIncl', 'uBeam', 'uShell', 'uSep', 'uFlash', 'uCut', 'uBH', 'uH', 'uU', 'uDisk', 'uComp', 'uNeb', 'uTide', 'uSR', 'uSC', 'uSN']) U[n] = gl.getUniformLocation(prog, n);
   vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
@@ -195,13 +202,13 @@ function scene(now) {
   else if (ph.id === 'col') { const s = t * 0.5; o.uR = 1.3; o.uCut = 1; o.sn = 7; o.uTemp = 3500; o.core = s < 0.25 ? 1 - 0.9 * (s / 0.25) ** 2 : 0.1; o.uFlash = s > 0.24 ? Math.exp(-(s - 0.25) * 12) * 1.5 : 0; o.lab = s < 0.25 ? 'El núcleo cae: zoom al centro de la estrella' : 'Rebote y estallido de neutrinos'; }
   else if (ph.id === 'sn') { const y = ph.years(t); o.uScene = 2; o.uR = 0.05; o.uTemp = 30000; o.uShell = 0.4 + 2.2 * Math.min(1, t * 1.1); o.uFlash = Math.max(0, 1 - t * 3) * 0.6; o.lab = 'Escala: el borde de la nube está a ' + sci(1e4 * y * N.yr) + ' km'; }
   else if (ph.id === 'nac') { const s = t * 60; o.uR = 0.6 * (1 + 3 * Math.exp(-s / 6)) / 4 + 0.45; o.uTemp = 26000; o.uFlash = Math.exp(-s / 8) * 0.9; o.lab = 'Radio real: ' + fmt(NS.d.R * (1 + 3 * Math.exp(-s / 6))) + ' km'; }
-  else if (ph.id === 'pul') { const y = ph.years(t), sp = N.spin(NS.P0, NS.B, y); o.uR = 0.5; o.uTemp = N.Tsurf(y); o.uBeam = sp.dead ? 0 : 1; o.uSpin = visSpin(sp.P, time); o.P = sp.P; o.uFlash = NS.flash * 0.5; o.lab = `Gira cada ${pfmt(sp.P)} (mostrado más lento)`; }
+  else if (ph.id === 'pul') { const y = ph.years(t), sp = N.spin(NS.P0, NS.B, y); o.uR = 0.5; o.uTemp = N.Tsurf(y); o.uBeam = sp.dead ? 0 : 1; o.uSpin = visSpin(sp.P, time); o.P = sp.P; o.uFlash = NS.flash * 0.5; o.uNeb = sp.dead ? 0 : Math.max(0, 1 - Math.log10(y) / 5.5); o.lab = `Gira cada ${pfmt(sp.P)} (mostrado más lento)${o.uNeb > .2 ? ' · nebulosa de viento como la del Cangrejo' : ''}`; }
   else if (ph.id === 'fin') {
     const e = NS.end;
     if (e === 'enfriar') { const y = years(ENDS.enfriar.span, t), sp = N.spin(NS.P0, NS.B, y); o.uR = 0.5; o.uTemp = N.Tsurf(y); o.uBeam = sp.dead ? 0 : 0.6; o.uSpin = visSpin(sp.P, time); o.P = sp.P; o.lab = 'Superficie a ' + sci(N.Tsurf(y)) + ' K'; }
     if (e === 'magnetar') { const y = years(ENDS.magnetar.span, t), sp = N.spin(NS.P0, 1e15, y); o.uR = 0.5; o.uTemp = 22000; o.uBeam = 0.5; o.uSpin = visSpin(sp.P, time); o.P = sp.P; o.mag = 1; o.uFlash = NS.flash; o.lab = 'Campo de 10¹⁵ G: las líneas de campo son el protagonista'; }
     if (e === 'choque') { const tau = mergerTau(t);
-      if (tau < 0) { const a = N.separation(-tau, 2 * NS.M, mc()), f = N.chirpF(-tau, mc()); o.uScene = 3; o.uR = 0.22; o.uSep = Math.max(0.46, Math.min(3, a / 150)); o.uTemp = 12000; o.uSpin = NS.mergPhase; NS.mergF = f; o.lab = `Separación real ${fmt(a)} km · orbitan ${fmt(f / 2, 1)} veces por segundo`; }
+      if (tau < 0) { const a = N.separation(-tau, 2 * NS.M, mc()), f = N.chirpF(-tau, mc()); o.uScene = 3; o.uR = 0.22; o.uSep = Math.max(0.46, Math.min(3, a / 150)); o.uTide = Math.min(0.45, 0.9 * Math.pow(0.44 / o.uSep, 3)); o.uTemp = 12000; o.uSpin = NS.mergPhase; NS.mergF = f; o.lab = `Separación real ${fmt(a)} km · orbitan ${fmt(f / 2, 1)} veces por segundo`; }
       else { const Mrem = 2 * NS.M - 0.04, bh = Mrem > NS.d.Mmax && tau > 0.5; o.uR = 0.3; o.uBH = bh ? 1 : 0; o.uTemp = 25000; o.uShell = Math.min(3, 0.3 + Math.log10(1 + tau) * 0.55); o.uFlash = tau < 2 ? Math.exp(-tau * 2) * 2 : Math.max(0, 1 - Math.log10(tau) / 6.1); o.lab = bh ? 'Restos: agujero negro rodeado por la nube de la kilonova' : 'Restos: estrella de neutrones y nube de la kilonova'; } }
     if (e === 'tragar') { const s = accState(t); o.uR = 0.3; o.uDisk = 1.6; o.uComp = 0.9; o.uTemp = 15000; o.uBH = s.bh ? 1 : 0; o.uBeam = s.bh ? 0 : 0.5; o.uSpin = visSpin(s.P, time); o.P = s.P; o.lab = s.bh ? 'Colapsó: ahora es un agujero negro que sigue tragando' : `Masa ${fmt(s.M, 3)} M☉ · gira cada ${pfmt(s.P)}`; }
   }
@@ -211,7 +218,7 @@ function visSpin(P, time) { const vis = Math.min(2 * Math.PI * 1.2, 2 * Math.PI 
 function off() { const dpr = cv.clientWidth ? cv.width / cv.clientWidth : 1; if (innerWidth >= 860) return [-(372 * dpr) / 2, 0]; const pn = $('#nsPanel'); const ph = pn.classList.contains('closed') ? 120 : Math.min(pn.offsetHeight, innerHeight * 0.5); return [0, ph * dpr / 2 * 0.9]; }
 let S0 = null;
 function draw(now) {
-  const dpr = Math.min(devicePixelRatio || 1, innerWidth < 860 ? 1.25 : 1.5), W = Math.round(cv.clientWidth * dpr * (NS.surf ? 0.75 : 1)), H = Math.round(cv.clientHeight * dpr * (NS.surf ? 0.75 : 1));
+  const dpr = Math.min(devicePixelRatio || 1, innerWidth < 860 ? 1.25 : 1.5) * (window.RAOQ ? window.RAOQ.scale() : 1), W = Math.round(cv.clientWidth * dpr * (NS.surf ? 0.75 : 1)), H = Math.round(cv.clientHeight * dpr * (NS.surf ? 0.75 : 1));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const o = scene(now); S0 = o;
   gl.viewport(0, 0, W, H); gl.useProgram(prog); gl.bindVertexArray(vao);
@@ -219,7 +226,7 @@ function draw(now) {
   gl.uniformMatrix3fv(U.uCam, true, new Float32Array(camM()));
   gl.uniform1f(U.uDist, NS.dist); gl.uniform1f(U.uTime, (now - NS.t0) / 1000);
   gl.uniform1i(U.uMode, NS.surf ? 1 : 0); gl.uniform1i(U.uScene, o.uScene);
-  for (const k of ['uR', 'uTemp', 'uSpin', 'uIncl', 'uBeam', 'uShell', 'uSep', 'uFlash', 'uCut', 'uBH', 'uDisk', 'uComp']) gl.uniform1f(U[k], o[k]);
+  for (const k of ['uR', 'uTemp', 'uSpin', 'uIncl', 'uBeam', 'uShell', 'uSep', 'uFlash', 'uCut', 'uBH', 'uDisk', 'uComp', 'uNeb', 'uTide']) gl.uniform1f(U[k], o[k] || 0);
   gl.uniform1f(U.uT, NS.t); gl.uniform1f(U.uH, NS.h / 1000 / NS.d.R); gl.uniform1f(U.uU, NS.d.u);
   if (NS.surf) gl.uniform1f(U.uTemp, N.Tsurf(1e4));
   const rr = new Float32Array(8), cc = new Float32Array(24); let n = 0;
@@ -369,7 +376,7 @@ let pT = 0; function panelSoon() { clearTimeout(pT); pT = setTimeout(panel, 150)
 
 function loop(now) {
   if (!NS.open) return;
-  const dt = Math.min(0.1, (now - (NS.last || now)) / 1000); NS.last = now; if (dt > 0) NS.fps = NS.fps * 0.9 + 0.1 / Math.max(dt, 1e-3);
+  const dt = Math.min(0.1, (now - (NS.last || now)) / 1000); NS.last = now; if (dt > 0) NS.fps = NS.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(NS.fps);
   if (NS.play) { const dur = phase().id === 'fin' && NS.end === 'choque' ? 40 : 25; NS.t = Math.min(1, NS.t + dt * NS.speed / dur); if (NS.t >= 1) { NS.play = false; syncPlay(); } $('#nsTime').value = Math.round(NS.t * 1000); }
   if (phase().id === 'fin' && NS.end === 'choque') { const tau = mergerTau(NS.t); if (tau < 0) { const f = N.chirpF(-tau, mc()); NS.mergPhase = (NS.mergPhase || 0) + dt * Math.min(2 * Math.PI * 3, Math.PI * f * 0.08 + 0.6); } }
   NS.flash *= Math.exp(-dt * 2.5);

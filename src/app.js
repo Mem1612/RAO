@@ -8,7 +8,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches;
 const S = {
   mass: 10, a: 0.6,
   diskOn: true, mdot: 0.1, diskOut: 20, doppler: true, visualT: false, Tvis: 6500, turb: true,
-  spinDisk: false, spinRate: 30, diskTime: 0, eht: false, ehtRes: 20, ehtGain: 0.5,
+  spinDisk: false, spinRate: 30, bloom: true, diskTime: 0, eht: false, ehtRes: 20, ehtGain: 0.5,
   ev: -1, stars: 1, milky: 1, fov: 60, quality: isTouch ? 'media' : 'alta',
   mode: 'orbit',
   orbit: { az: Math.PI * 1.0, el: 0.15, R: 32 },
@@ -44,6 +44,15 @@ precision mediump float; uniform sampler2D uT; uniform vec2 uR; out vec4 o;
 void main(){ o = texture(uT, gl_FragCoord.xy / uR); }`;
 const rt = program(VS, document.getElementById('kerr-shader').textContent.trim());
 const blit = program(VS, BLIT);
+const BRIGHT = `#version 300 es
+precision mediump float; uniform sampler2D uT; uniform vec2 uR; uniform vec2 uDir; uniform int uPass; out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / uR;
+  if (uPass == 0) { vec3 c = texture(uT, uv).rgb; float l = dot(c, vec3(.2126,.7152,.0722)); o = vec4(c * smoothstep(.72, 1.0, l), 1.); return; }
+  vec3 s = texture(uT, uv).rgb * .2270; vec2 d = uDir / uR;
+  s += (texture(uT, uv + d*1.3846).rgb + texture(uT, uv - d*1.3846).rgb) * .3162;
+  s += (texture(uT, uv + d*3.2308).rgb + texture(uT, uv - d*3.2308).rgb) * .0703;
+  o = vec4(s, 1.); }`;
+const bright = program(VS, BRIGHT);
 gl.bindVertexArray(gl.createVertexArray());
 
 function makeTarget() {
@@ -92,7 +101,7 @@ window.addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('La placa de video se reinició (el sistema cortó el dibujo por tardar demasiado). Recargá la página; si se repite, bajá la Calidad en la pestaña Vista y contámelo.', 60000); });
 
 function highSize() {
-  const cap = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6 }[S.quality];
+  const cap = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6, ultra: 3.6e6 }[S.quality];
   const W = canvas.width, H = canvas.height, s = Math.min(1, Math.sqrt(cap / (W * H)));
   return [Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s))];
 }
@@ -187,6 +196,20 @@ function present(rowsDone) {
     gl.bindTexture(gl.TEXTURE_2D, high.tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
   }
+  if (S.bloom && S.quality !== 'baja') bloom();
+}
+// destello: se extraen las zonas casi saturadas, se desenfocan a media resolución y se suman (efecto de lente de cámara)
+const bloomA = makeTarget(), bloomB = makeTarget();
+function bloom() {
+  const w = Math.max(16, low.w >> 1), h = Math.max(16, low.h >> 1);
+  sizeTarget(bloomA, w, h); sizeTarget(bloomB, w, h);
+  gl.useProgram(bright.p); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(bright.U.uT, 0);
+  const pass = (src, dst, p, dir) => { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform2f(bright.U.uR, w, h); gl.uniform1i(bright.U.uPass, p); gl.uniform2f(bright.U.uDir, dir[0], dir[1]); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  pass(low, bloomA, 0, [0, 0]);
+  for (const k of [1, 2]) { pass(bloomA, bloomB, 1, [k, 0]); pass(bloomB, bloomA, 1, [0, k]); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(blit.p); gl.uniform2f(blit.U.uR, canvas.width, canvas.height); gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.blendColor(0, 0, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
 }
 
 // Vista tipo EHT: emisión en radio a baja resolución, desenfoque gaussiano del tamaño del haz del EHT y mapa de color.
@@ -524,6 +547,7 @@ const EXPL = {
   doppler: ['Efectos relativistas en la luz', 'El gas del disco gira cerca de la velocidad de la luz: el lado que viene hacia vos se ve más brillante y azulado, y el que se aleja, más tenue y rojizo (efecto Doppler relativista). Además, la luz pierde energía al salir del pozo gravitacional (corrimiento al rojo gravitacional), y tu propio movimiento también cambia los colores del cielo. Si los apagás ves una versión que no es real, útil para comparar.'],
   visualT: ['Temperatura visual', 'El disco real de un agujero estelar está a millones de grados: casi toda su luz son rayos X, y la poca luz visible se ve blanco-azulada. Esta opción le asigna una temperatura que el ojo distingue como color, para ver mejor cómo cambia con el Doppler y el corrimiento al rojo. No es real.'],
   eht: ['Vista tipo EHT', 'El Event Horizon Telescope observa en ondas de radio de 1,3 mm. A esa longitud de onda lo que brilla no es un disco delgado y opaco (como el de la vista normal) sino gas muy caliente, ralo y transparente que rodea al agujero y gira con él. Esta vista suma la emisión de ese gas a lo largo de cada rayo (con el refuerzo g³ del Doppler y el corrimiento al rojo: el lado que se acerca brilla más), y después la desenfoca con el tamaño del haz del EHT, que es más o menos la mitad del diámetro del anillo para M87* y Sgr A*. El resultado se parece a las fotos reales: un anillo borroso, más brillante de un lado, con la sombra en el medio. El modelo del gas es simple (una nube gruesa con brillo que cae con la distancia), no una simulación magnetohidrodinámica como las del EHT.'],
+  bloom: ['Destello', 'Las zonas casi saturadas se desenfocan y se suman encima, como pasa en las lentes de una cámara o en tu ojo al mirar algo muy brillante. No es física del agujero: es cómo lo registraría una cámara. Se puede apagar.'],
   ehtBlur: ['Resolución del telescopio', 'Un telescopio del tamaño de la Tierra, observando a 1,3 mm, resuelve unos 20 microsegundos de arco, y el anillo de M87* mide unos 42: por eso la imagen real es un anillo grueso y borroso. Las fotos publicadas se ven algo más nítidas porque son reconstrucciones hechas con algoritmos a partir de los datos. Con resolución perfecta ves lo que no se puede fotografiar todavía: el anillo de fotones, fino y nítido.'],
   spinDisk: ['Disco que gira', 'Anima la textura del disco: cada anillo gira con su propia velocidad de órbita (Kepler en Kerr), así que el interior da vueltas mucho más rápido que el borde y las manchas se estiran en espirales. La velocidad está acelerada: abajo ves a cuánto tiempo real equivale cada segundo. Mientras gira, la imagen se recalcula todo el tiempo a menor resolución, así que gasta más batería. La forma y los colores del disco (Doppler, corrimiento) no cambian con el giro: ya estaban calculados para un disco que gira.'],
   turb: ['Turbulencia', 'Los discos reales son turbulentos por sus campos magnéticos. La textura de esta opción es ilustrativa: no sale de una simulación de esa turbulencia, pero ayuda a seguir con la vista cómo la lente deforma el disco.'],
@@ -570,6 +594,7 @@ bind('ev', (v) => { S.ev = v; markDirty(); }, (v) => (v > 0 ? '+' : '') + v.toFi
 bind('stars', (v) => { S.stars = v; markDirty(); }, (v) => v.toFixed(2).replace('.', ','));
 bind('milky', (v) => { S.milky = v; markDirty(); }, (v) => v.toFixed(2).replace('.', ','));
 bind('fov', (v) => { S.fov = v; markDirty(); }, (v) => v + '°');
+bind('bloom', (v) => { S.bloom = v; markDirty(); });
 bind('eht', (v) => { S.eht = v; $('#ehtRow').hidden = !v; S.ehtGain = 0.5; markDirty(); });
 $('#ehtRes').addEventListener('change', (e) => { S.ehtRes = +e.target.value; markDirty(); });
 $('#ehtM87').addEventListener('click', () => { if (S.mode !== 'orbit') setMode('orbit'); S.orbit.el = 73 * Math.PI / 180; S.orbit.R = 80; S.orbit.az = Math.PI * 1.5; syncDist(); const f = $('#fov'); f.value = 16; f.dispatchEvent(new Event('input')); const e = $('#eht'); if (!e.checked) { e.checked = true; e.dispatchEvent(new Event('input')); } markDirty(); });
