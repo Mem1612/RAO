@@ -44,7 +44,7 @@ def icon(n, maskable=False):
     return im.resize((n, n), Image.LANCZOS)
 for n in (180, 192, 512): icon(n).save(out / f'icons/icon-{n}.png')
 icon(512, True).save(out / 'icons/maskable-512.png')
-man = {'name': 'RAO — Research and Observe', 'short_name': 'RAO', 'description': 'Laboratorio de física: agujero negro de Kerr, órbitas, marea, anatomía de 46 astros, estrellas de neutrones y explicaciones con fuentes.',
+man = {'name': 'RAO — Research and Observe', 'short_name': 'RAO', 'description': 'Laboratorio de física: agujeros negros, ondas gravitacionales, vida de las estrellas, tiempo relativo, gravedad, sistema solar, interior de la Tierra y anatomía de 46 astros, con explicaciones y fuentes.',
        'lang': 'es-AR', 'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'any', 'background_color': '#05060a', 'theme_color': '#05060a',
        'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
                  {'src': 'icons/maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
