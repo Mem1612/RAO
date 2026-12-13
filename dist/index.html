@@ -524,6 +524,35 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #clk[hidden] { display: none; }
 #clkBody .chips button.on, #clkBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
 #clkBody .ctl label b { color: var(--acc); font-weight: 600; }
+
+/* Agujero con carga eléctrica */
+#kn { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#knC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#knTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#knTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#knTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#knTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#knTop > button { background: var(--panel); padding: 6px 10px; }
+#knTop > button.on { background: var(--acc); color: #1a1206; }
+#knBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#knBar input { flex: 1; min-width: 60px; }
+#knBar select { width: auto; padding: 4px 6px; }
+#knTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#knPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#knBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #knPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #knGrip { display: none; } #knTop { right: 384px; } #knBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #knTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #knPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #knPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #knGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #knGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #knBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#kn[hidden] { display: none; }
+#knBody .chips button.on, #knBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#knBody .ctl label b { color: var(--acc); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -671,6 +700,15 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <aside id="clkPanel">
     <button id="clkGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="clkBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="kn" hidden>
+  <canvas id="knC"></canvas>
+  <div id="knBar"><button id="knPlay">▶</button><input id="knSlider" type="range" min="0" max="1000" value="0"><span id="knTimeL"></span><select id="knSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="knPanel">
+    <button id="knGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="knBody" class="pane"></div>
   </aside>
 </div>
 
@@ -6669,6 +6707,143 @@ Object.assign(window.EXPL || {}, {
 window.CLK_UI = { open, close, metrics: () => [['Experimento', { gemelos: 'Gemelos', gps: 'GPS', agujero: 'Agujero negro' }[CK.tab]], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(CK.fps)]], _CK: CK };
 })();
 </script>
+<script>// Agujero de Kerr-Newman (con giro a y carga Q), unidades G = c = M = 1 (y 4πε₀ = 1 para la carga).
+(function (root) {
+'use strict';
+const ok = (a, Q) => a * a + Q * Q <= 1;
+const rPlus = (a, Q) => 1 + Math.sqrt(Math.max(0, 1 - a * a - Q * Q)), rMinus = (a, Q) => 1 - Math.sqrt(Math.max(0, 1 - a * a - Q * Q));
+const ergo = (a, Q, th) => 1 + Math.sqrt(Math.max(0, 1 - Q * Q - a * a * Math.cos(th) ** 2));
+// Constantes de las órbitas de fotones esféricas (de R(r) = 0 y R'(r) = 0 con E = 1): ξ = L/E, η = Carter/E²
+function photon(r, a, Q) { const D = r * r - 2 * r + a * a + Q * Q, p = 2 * r * D / (r - 1), xi = (r * r + a * a - p) / a, K = 2 * r * p / (r - 1); return { xi, eta: K - (xi - a) ** 2 }; }
+// Contorno de la sombra visto desde lejos con inclinación i (0 = desde el polo): puntos [α, β] en unidades de M
+function shadow(a, Q, inc) {
+  inc = Math.max(1e-3, Math.min(Math.PI / 2, inc));
+  if (a < 1e-3) { const rp = (3 + Math.sqrt(9 - 8 * Q * Q)) / 2, b = rp * rp / Math.sqrt(rp * rp - 2 * rp + Q * Q), pts = []; for (let k = 0; k <= 240; k++) { const t = 2 * Math.PI * k / 240; pts.push([b * Math.cos(t), b * Math.sin(t)]); } return pts; }
+  const s = Math.sin(inc), c = Math.cos(inc), ro = photonOrbits(a, Q);
+  if (inc < 0.12 || ro.length < 2) { // casi desde el polo: un círculo de radio √(η + a²) en la órbita con ξ = 0
+    let lo2 = ro[0] || 1.5, hi2 = ro[1] || 4.5; for (let j = 0; j < 80; j++) { const m = (lo2 + hi2) / 2; if (photon(lo2, a, Q).xi * photon(m, a, Q).xi <= 0) hi2 = m; else lo2 = m; }
+    const ph = photon((lo2 + hi2) / 2, a, Q), R = Math.sqrt(ph.eta + a * a), pts = []; for (let k = 0; k <= 240; k++) { const t = 2 * Math.PI * k / 240; pts.push([R * Math.cos(t), R * Math.sin(t)]); } return pts; }
+  const up = [], lo = [], n = 3000;
+  for (let k = 0; k <= n; k++) { const r = ro[0] + (ro[1] - ro[0]) * (1 - Math.cos(Math.PI * k / n)) / 2; if (Math.abs(r - 1) < 1e-9) continue; const { xi, eta } = photon(r, a, Q); // solo la región de órbitas de luz, con más puntos en los bordes
+    const b2 = eta + a * a * c * c - xi * xi * (c * c) / (s * s); if (b2 < 0) continue; const al = -xi / s, be = Math.sqrt(b2); up.push([al, be]); lo.push([al, -be]); }
+  up.sort((p, q) => p[0] - q[0]); lo.sort((p, q) => q[0] - p[0]); return up.concat(lo);
+}
+// órbitas circulares de luz en el ecuador (η = 0): la que gira a favor y la que va en contra
+function photonOrbits(a, Q) { if (a < 1e-3) return [(3 + Math.sqrt(9 - 8 * Q * Q)) / 2]; const f = (r) => photon(r, Math.max(a, 1e-6), Q).eta, roots = []; let r = rPlus(a, Q) + 1e-6, prev = f(r);
+  for (let k = 1; k <= 20000; k++) { const r2 = rPlus(a, Q) + 1e-6 + (5 - rPlus(a, Q)) * k / 20000, v = f(r2); if (prev * v < 0 && Math.abs(r2 - 1) > 1e-3) { let lo = r, hi = r2; for (let j = 0; j < 60; j++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } roots.push((lo + hi) / 2); } r = r2; prev = v; }
+  return roots; }
+// temperatura de Hawking: T = κ/2π con κ = (r₊ − r₋)/(2(r₊² + a²)); para M = 1 M☉ y κ = 1/4 da 6,17 × 10⁻⁸ K
+function hawkingK(a, Q, Msun) { const rp = rPlus(a, Q), rm = rMinus(a, Q), k = (rp - rm) / (2 * (rp * rp + a * a)); return 6.17e-8 * (k / 0.25) / Msun; }
+// carga máxima en coulombs para una masa M (en masas solares): Q = M·√(4πε₀G)
+const qMaxC = (Msun) => Msun * 1.98847e30 * Math.sqrt(4 * Math.PI * 8.8541878128e-12 * 6.674e-11);
+const api = { ok, rPlus, rMinus, ergo, photon, shadow, photonOrbits, hawkingK, qMaxC };
+if (typeof module !== 'undefined') module.exports = api; else root.KNPhys = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Sección "Agujero con carga": la familia completa de agujeros negros (masa, giro y carga eléctrica: Kerr-Newman).
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const P = window.KNPhys;
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const KN = { open: false, a: 0.6, Q: 0.6, inc: Math.PI / 2, u: 1, play: false, dir: -1, speed: 1, fps: 60, last: 0, Msun: 10 };
+const cv = $('#knC'), g = cv.getContext('2d');
+let SH = null, SH0 = null, key = '';
+function shapes() { const k = KN.a.toFixed(4) + KN.Q.toFixed(4) + KN.inc.toFixed(3); if (k === key) return; key = k; SH = P.shadow(KN.a, KN.Q, KN.inc); SH0 = P.shadow(0, 0, 1); }
+function clampAQ(which) { const s = KN.a * KN.a + KN.Q * KN.Q; if (s > 0.9999) { const f = Math.sqrt(0.9999 / s); if (which === 'a') KN.Q = Math.sqrt(Math.max(0, 0.9999 - KN.a * KN.a)); else if (which === 'Q') KN.a = Math.sqrt(Math.max(0, 0.9999 - KN.Q * KN.Q)); else { KN.a *= f; KN.Q *= f; } } }
+
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05060b'; g.fillRect(0, 0, W, H);
+  const wide = innerWidth >= 860, b = $('#knBar').getBoundingClientRect(), top = (wide ? 60 : 104) * dpr, bot = b.top * dpr - 14 * dpr, aw = wide ? W - 384 * dpr : W;
+  shapes();
+  const side = aw > (bot - top) * 1.2, w2 = side ? aw / 2 : aw, h2 = side ? bot - top : (bot - top) / 2;
+  cut(10 * dpr, top, w2 - 20 * dpr, h2 - 10 * dpr, dpr); sky(side ? w2 + 10 * dpr : 10 * dpr, side ? top : top + h2, w2 - 20 * dpr, h2 - 10 * dpr, dpr);
+}
+function title(x, y, t, dpr, w) { g.fillStyle = 'rgba(230,232,240,.75)'; g.font = `600 ${11 * dpr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(t, x + w / 2, y); }
+// corte por el eje de giro, en coordenadas de Kerr-Schild: x = √(r² + a²)·sen θ, z = r·cos θ
+function cut(x0, y0, w, h, dpr) {
+  title(x0, y0, 'POR DENTRO (corte por el eje de giro)', dpr, w);
+  const cx = x0 + w / 2, cy = y0 + h / 2 + 8 * dpr, k = Math.min(w, h - 20 * dpr) / 2 / 2.6, a = KN.a, Q = KN.Q;
+  const surf = (rf, fill, stroke, dash) => { g.beginPath(); for (let i = 0; i <= 180; i++) { const th = Math.PI * 2 * i / 180, r = rf(th), X = Math.sqrt(r * r + a * a) * Math.sin(th), Z = r * Math.cos(th); if (i) g.lineTo(cx + X * k, cy - Z * k); else g.moveTo(cx + X * k, cy - Z * k); } g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.setLineDash(dash || []); g.strokeStyle = stroke; g.lineWidth = 1.5 * dpr; g.stroke(); g.setLineDash([]); } };
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(cx, cy - h / 2 + 20 * dpr); g.lineTo(cx, cy + h / 2 - 10 * dpr); g.stroke();
+  surf((th) => P.ergo(a, Q, th), 'rgba(255,150,60,.18)', 'rgba(255,170,90,.7)');
+  surf(() => P.rPlus(a, Q), '#000', 'rgba(255,220,170,.9)');
+  if (P.rMinus(a, Q) > 1e-3) surf(() => P.rMinus(a, Q), null, 'rgba(150,190,255,.85)', [4 * dpr, 3 * dpr]);
+  // singularidad: un punto sin giro, un anillo de radio a con giro
+  g.fillStyle = '#ff5a5a'; if (a > 1e-3) { for (const sx of [-1, 1]) { g.beginPath(); g.arc(cx + sx * a * k, cy, 3 * dpr, 0, 7); g.fill(); } g.strokeStyle = 'rgba(255,90,90,.5)'; g.beginPath(); g.ellipse(cx, cy, a * k, a * k * 0.18, 0, 0, 7); g.stroke(); } else { g.beginPath(); g.arc(cx, cy, 3 * dpr, 0, 7); g.fill(); }
+  // leyenda
+  const L = [['rgba(255,170,90,.9)', 'ergosfera: nada puede quedarse quieto'], ['rgba(255,220,170,.9)', 'horizonte de sucesos'], ['rgba(150,190,255,.9)', 'horizonte interno'], ['#ff5a5a', a > 1e-3 ? 'singularidad en anillo' : 'singularidad']];
+  g.font = `${10 * dpr}px system-ui`; g.textBaseline = 'middle'; L.forEach(([c, t], i) => { const yy = y0 + h - (L.length - i) * 14 * dpr + 4 * dpr; g.fillStyle = c; g.fillRect(x0, yy - 3 * dpr, 10 * dpr, 6 * dpr); g.fillStyle = 'rgba(230,232,240,.75)'; g.fillText(t, x0 + 16 * dpr, yy); });
+  if (KN.a > 0.02) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.2 * dpr; g.beginPath(); g.ellipse(cx, cy - h / 2 + 34 * dpr, 16 * dpr, 5 * dpr, 0, Math.PI * 0.15, Math.PI * 1.85); g.stroke(); g.fillStyle = 'rgba(230,232,240,.6)'; g.fillText('gira', cx + 22 * dpr, cy - h / 2 + 34 * dpr); }
+}
+// la sombra vista desde lejos, comparada con la de un agujero sin giro ni carga
+function sky(x0, y0, w, h, dpr) {
+  title(x0, y0, `DE LEJOS: LA SOMBRA (inclinación ${fmt(KN.inc * 180 / Math.PI)}°)`, dpr, w);
+  const cx = x0 + w / 2, cy = y0 + h / 2 + 8 * dpr, k = Math.min(w, h - 20 * dpr) / 2 / 7.6;
+  const path = (pts) => { g.beginPath(); pts.forEach(([al, be], i) => { const X = cx + al * k, Y = cy - be * k; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath(); };
+  path(SH); g.save(); g.shadowColor = 'rgba(255,170,90,.9)'; g.shadowBlur = 18 * dpr; g.strokeStyle = 'rgba(255,200,140,.95)'; g.lineWidth = 2.5 * dpr; g.stroke(); g.restore(); g.fillStyle = '#000'; g.fill();
+  path(SH0); g.setLineDash([4 * dpr, 4 * dpr]); g.strokeStyle = 'rgba(160,190,255,.55)'; g.lineWidth = 1.2 * dpr; g.stroke(); g.setLineDash([]);
+  g.strokeStyle = 'rgba(230,232,240,.5)'; g.beginPath(); g.moveTo(x0 + 8 * dpr, y0 + h - 8 * dpr); g.lineTo(x0 + 8 * dpr + 2 * k, y0 + h - 8 * dpr); g.stroke(); g.fillStyle = 'rgba(230,232,240,.7)'; g.font = `${10 * dpr}px system-ui`; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('2 GM/c²', x0 + 12 * dpr + 2 * k, y0 + h - 4 * dpr);
+  g.textAlign = 'right'; g.fillStyle = 'rgba(160,190,255,.8)'; g.fillText('punteado: sin giro ni carga', x0 + w, y0 + h - 4 * dpr);
+}
+
+function loop(now) {
+  if (!KN.open) return;
+  const dt = Math.min(0.1, (now - (KN.last || now)) / 1000); KN.last = now; if (dt > 0) KN.fps = KN.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(KN.fps);
+  if (KN.play) { KN.u += KN.dir * dt * KN.speed / 6; if (KN.u <= 0 || KN.u >= 1) { KN.u = Math.max(0, Math.min(1, KN.u)); KN.dir *= -1; } KN.inc = KN.u * Math.PI / 2; }
+  const sl = $('#knSlider'); if (!sl._drag) sl.value = Math.round(KN.u * 1000); $('#knTimeL').textContent = fmt(KN.inc * 180 / Math.PI) + '° de inclinación';
+  if (innerWidth < 860) { const pn = $('#knPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, b = $('#knBar'); if (b._b !== bb) { b._b = bb; b.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#knBar').style.bottom) $('#knBar').style.bottom = '';
+  if ((KN._pt = (KN._pt || 0) + dt) > 0.25) { KN._pt = 0; live(); }
+  try { draw(); } catch (e) { console.error(e); }
+  requestAnimationFrame(loop);
+}
+function syncPlay() { $('#knPlay').textContent = KN.play ? '❚❚' : '▶'; }
+const row = (k, l, q) => `<div class="row"><span>${l}</span><b data-v="${k}">—</b>${q ? `<button class="q" data-q="${q}">?</button>` : ''}</div>`;
+const sld = (id, l, min, max, step, v) => `<div class="ctl"><label>${l} <b id="${id}V"></b></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
+const PRE = [['Sin giro ni carga (Schwarzschild)', 0, 0], ['Girando (Kerr 0,9)', 0.9, 0], ['Con carga (Reissner-Nordström 0,9)', 0, 0.9], ['Giro y carga casi al máximo', 0.6, 0.799], ['Giro casi máximo', 0.9999, 0]];
+function panel() {
+  const h = `<p>Según la relatividad general, un agujero negro queda descrito por solo tres números: su <b>masa</b>, su <b>giro</b> y su <b>carga eléctrica</b>. Todo lo demás de lo que lo formó se pierde. Con los tres a la vez es la solución de Kerr-Newman (1965).</p>
+    <div class="chips" id="knPre">${PRE.map(([n, a, q], i) => `<button data-p="${i}">${n}</button>`).join('')}</div>
+    ${sld('knA', 'Giro (a/M)', 0, 0.9999, 0.0001, KN.a)}${sld('knQ', 'Carga (Q/M)', 0, 0.9999, 0.0001, KN.Q)}
+    <p class="note" id="knLim"></p>
+    ${row('rp', 'Horizonte de sucesos', 'knRp')}${row('rm', 'Horizonte interno', 'knRm')}${row('er', 'Ergosfera en el ecuador', 'knErg')}${row('ph', 'Órbitas circulares de la luz', 'knPh')}${row('sw', 'Ancho de la sombra (de costado)', '')}${row('th', `Temperatura de Hawking (${KN.Msun} M☉)`, 'knT')}${row('qc', `Carga en coulombs (${KN.Msun} M☉)`, 'knQc')}
+    <h4>¿Existen con carga?</h4><p>Casi seguro que no con carga apreciable: un agujero cargado atraería cargas opuestas del gas que lo rodea hasta neutralizarse muy rápido. La carga máxima de uno de ${KN.Msun} masas solares sería de 10²¹ coulombs, una fuerza eléctrica que ningún objeto real mantiene. Por eso los agujeros reales se describen con masa y giro (Kerr); la carga sirve para entender la teoría.</p>
+    <h4>Fuentes</h4><ul class="src"><li>Newman et al. 1965 (la solución)</li><li>Bardeen 1973; de Vries 2000 (sombras)</li></ul>`;
+  const el = $('#knBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y; live();
+}
+const set = (k, v) => { const e = document.querySelector(`#knBody [data-v="${k}"]`); if (e) e.textContent = v; };
+function live() {
+  const a = KN.a, Q = KN.Q, rp = P.rPlus(a, Q), rm = P.rMinus(a, Q), po = P.photonOrbits(a, Q); shapes();
+  set('rp', fmt(rp, 3) + ' GM/c²'); set('rm', rm > 1e-3 ? fmt(rm, 3) + ' GM/c²' : 'no hay'); set('er', fmt(P.ergo(a, Q, Math.PI / 2), 3) + ' GM/c²'); set('ph', po.map((r) => fmt(r, 3)).join(' y ') + ' GM/c²');
+  let lo = 1e9, hi = -1e9; for (const [x] of P.shadow(a, Q, Math.PI / 2)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } set('sw', fmt(hi - lo, 2) + ' GM/c² (sin giro ni carga: 10,39)');
+  const T = P.hawkingK(a, Q, KN.Msun); set('th', T > 0 ? fmt(T * 1e9, 2) + ' nK' : '0 (extremo)'); set('qc', (Q * P.qMaxC(KN.Msun)).toExponential(2).replace('e+', ' × 10^') + ' C');
+  const la = $('#knAV'), lq = $('#knQV'); if (la) la.textContent = fmt(a, 4); if (lq) lq.textContent = fmt(Q, 4);
+  const lim = $('#knLim'); if (lim) lim.textContent = `a² + Q² = ${fmt(a * a + Q * Q, 4)} (máximo 1: más que eso no habría horizonte y la singularidad quedaría a la vista, algo que se cree imposible).`;
+}
+$('#knBody').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.p === undefined) return; const p = PRE[+b.dataset.p]; KN.a = p[1]; KN.Q = p[2]; panel(); });
+$('#knBody').addEventListener('input', (e) => { if (e.target.id === 'knA') { KN.a = +e.target.value; clampAQ('a'); } else if (e.target.id === 'knQ') { KN.Q = +e.target.value; clampAQ('Q'); } else return;
+  const A = $('#knA'), Qs = $('#knQ'); if (A && e.target !== A) A.value = KN.a; if (Qs && e.target !== Qs) Qs.value = KN.Q; live(); });
+$('#knPlay').addEventListener('click', () => { KN.play = !KN.play; syncPlay(); });
+$('#knSlider').addEventListener('input', (e) => { e.target._drag = true; KN.u = +e.target.value / 1000; KN.inc = KN.u * Math.PI / 2; KN.play = false; syncPlay(); });
+$('#knSlider').addEventListener('change', (e) => { e.target._drag = false; });
+$('#knSpeed').addEventListener('change', (e) => { KN.speed = +e.target.value; });
+$('#knGrip').addEventListener('click', () => $('#knPanel').classList.toggle('closed'));
+function open() { KN.open = true; window.KN_OPEN = true; $('#kn').hidden = false; if (innerWidth < 860) $('#knPanel').classList.add('closed'); panel(); syncPlay(); KN.last = 0; requestAnimationFrame(loop); }
+function close() { KN.open = false; window.KN_OPEN = false; $('#kn').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+Object.assign(window.EXPL || {}, {
+  knRp: ['Horizonte de sucesos', 'r₊ = M + √(M² − a² − Q²). Lo que cruza no vuelve a salir. Con giro o carga el horizonte se achica: en el caso extremo queda en r = M.'],
+  knRm: ['Horizonte interno', 'r₋ = M − √(M² − a² − Q²). Aparece con giro o carga. Adentro, según la teoría, el tiempo y el espacio vuelven a cambiar de papel; se cree que es inestable y que en un agujero real no existe tal cual.'],
+  knErg: ['Ergosfera', 'Región entre el horizonte y la superficie r = M + √(M² − Q² − a²cos²θ). Ahí el espacio gira tan rápido que nada puede quedarse quieto respecto de las estrellas lejanas. De ahí se puede sacar energía del giro (proceso de Penrose).'],
+  knPh: ['Órbitas de la luz', 'Radios donde la luz puede dar vueltas en círculo en el ecuador: una a favor del giro (más cerca) y otra en contra (más lejos). Son las que dibujan el borde de la sombra.'],
+  knT: ['Temperatura de Hawking', 'Por efectos cuánticos un agujero emite como un cuerpo negro a T = ħκ/(2πck), con κ la gravedad en el horizonte. Para masas estelares es de nanokelvin, imposible de medir. En el caso extremo κ = 0 y la temperatura es cero.'],
+  knQc: ['Carga en coulombs', 'Q·√(4πε₀G)·M: la carga que pondría a este agujero en ese punto. La carga máxima de una masa solar es 1,7 × 10²⁰ C.'],
+});
+window.KN_UI = { open, close, metrics: () => [['Giro', fmt(KN.a, 3)], ['Carga', fmt(KN.Q, 3)], ['Horizonte', fmt(P.rPlus(KN.a, KN.Q), 3) + ' M'], ['Cuadros/s', Math.round(KN.fps)]], _KN: KN };
+})();
+</script>
 <script>// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
 (function () {
 'use strict';
@@ -6958,6 +7133,20 @@ ${E('\\frac{\\Delta\\tau}{\\tau}\\approx\\frac{GM}{c^2}\\left(\\frac1{R_\\oplus}
 ${E('\\frac{d\\tau}{dt}=\\frac{\\sqrt{1-3/r+2a\\,r^{-3/2}}}{1+a\\,r^{-3/2}}', 'dτ/dt = √(1 − 3/r + 2a·r^(−3/2)) / (1 + a·r^(−3/2))')}
 ${box('Qué es exacto y qué no', '<p>Las fórmulas son las exactas de la relatividad especial y general. En el GPS se ignoran efectos menores (el giro de la Tierra, la forma achatada, la órbita apenas elíptica), que suman décimas de microsegundo por día.</p>')}` });
 
+S.push({ id: 'carga', t: 'Agujero con carga eléctrica', h: `
+<p><b>Qué ves:</b> a la izquierda, un corte del agujero por su eje de giro con sus superficies; a la derecha, la forma de su sombra vista desde lejos, comparada con la de un agujero sin giro ni carga.</p>
+<h3>Tres números alcanzan</h3>
+<p>El "teorema de no pelo" dice que un agujero negro en equilibrio queda determinado por su masa ${m('M', 'M')}, su giro ${m('a=J/Mc', 'a = J/(Mc)')} y su carga ${m('Q', 'Q')}. La solución general, de Newman y colaboradores (1965), usa la función</p>
+${E('\\Delta=r^2-2Mr+a^2+Q^2', 'Δ = r² − 2Mr + a² + Q²')}
+<p>(unidades ${m('G=c=4\\pi\\varepsilon_0=1', 'G = c = 4πε₀ = 1')}). Los horizontes están donde ${m('\\Delta=0', 'Δ = 0')}:</p>
+${E('r_\\pm=M\\pm\\sqrt{M^2-a^2-Q^2}', 'r± = M ± √(M² − a² − Q²)')}
+<p>Si ${m('a^2+Q^2>M^2', 'a² + Q² > M²')} no habría horizonte y la singularidad quedaría a la vista ("singularidad desnuda"); la conjetura de censura cósmica de Penrose dice que la naturaleza no lo permite. La ergosfera llega hasta ${m('r_E=M+\\sqrt{M^2-Q^2-a^2\\cos^2\\theta}', 'r_E = M + √(M² − Q² − a²cos²θ)')}.</p>
+<h3>La sombra</h3>
+<p>El borde de la sombra lo dibujan las órbitas esféricas de la luz. Para cada radio ${m('r', 'r')} de esas órbitas, imponer que la luz ni caiga ni escape (${m('R(r)=0', 'R(r) = 0')} y ${m('R\'(r)=0', 'R′(r) = 0')}) da sus dos constantes:</p>
+${E('\\xi=\\frac{r^2+a^2}{a}-\\frac{2r\\Delta}{a(r-M)},\\qquad \\eta=\\frac{4r^2\\Delta}{(r-M)^2}-(\\xi-a)^2', 'ξ = (r² + a²)/a − 2rΔ/(a(r − M)), η = 4r²Δ/(r − M)² − (ξ − a)²')}
+<p>y el observador lejano con inclinación ${m('i', 'i')} las ve en ${m('\\alpha=-\\xi/\\sin i', 'α = −ξ/sen i')}, ${m('\\beta=\\pm\\sqrt{\\eta+a^2\\cos^2 i-\\xi^2\\cot^2 i}', 'β = ±√(η + a²cos²i − ξ²cot²i)')}. Sin giro ni carga es un círculo de radio ${m('\\sqrt{27}\\,M', '√27 M')}; con carga máxima, de radio ${m('4M', '4M')}; con giro, se corre y se aplana de un lado.</p>
+${box('Qué es exacto y qué no', '<p>Los horizontes, la ergosfera y la sombra son exactos para la solución de Kerr-Newman. El corte usa coordenadas de Kerr-Schild (por eso el horizonte se ve achatado); otra elección de coordenadas lo dibujaría distinto, aunque es la misma superficie.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -6973,6 +7162,11 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Agujeros con giro y carga</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.1063/1.1704351', 'Newman et al. 1965, la métrica de un agujero con giro y carga')}.</li>
+<li>${L('https://doi.org/10.1088/0264-9381/17/1/309', 'de Vries 2000, la sombra de un agujero de Kerr-Newman')}.</li>
 </ul>
 <h3>Relojes y relatividad</h3>
 <ul class="src2">
@@ -7185,6 +7379,9 @@ const SECTIONS = [
   { id: 'relojes', t: 'Gemelos y relojes', d: 'El tiempo no pasa igual para todos: la paradoja de los gemelos con viajes reales, por qué el GPS fallaría sin la relatividad y cuánto se frena un reloj cerca de un agujero negro.',
     learn: ['Por qué el gemelo viajero vuelve más joven', 'Cuánto corrige el GPS cada día', 'Cómo la gravedad frena el tiempo'],
     p: svg('<rect width="120" height="80" fill="#06070c"/><circle cx="38" cy="40" r="18" fill="none" stroke="#7fb0ff" stroke-width="2"/><path d="M38 40 V27 M38 40 L47 44" stroke="#7fb0ff" stroke-width="2"/><circle cx="84" cy="40" r="18" fill="none" stroke="#f2b35b" stroke-width="2"/><path d="M84 40 V30 M84 40 L90 34" stroke="#f2b35b" stroke-width="2"/>') },
+  { id: 'carga', t: 'Agujero con carga eléctrica', d: 'Un agujero negro se describe con solo tres números: masa, giro y carga. Combiná giro y carga (solución de Kerr-Newman) y mirá cómo cambian los horizontes, la ergosfera, la singularidad y la sombra que se vería de lejos.',
+    learn: ['Qué son los dos horizontes y la ergosfera', 'Cómo el giro y la carga deforman la sombra', 'Por qué los agujeros reales casi no tienen carga'],
+    p: svg('<rect width="120" height="80" fill="#05060b"/><ellipse cx="34" cy="40" rx="22" ry="17" fill="rgba(255,150,60,.2)" stroke="#ffaa5a"/><ellipse cx="34" cy="40" rx="15" ry="12" fill="#000" stroke="#ffdcaa"/><ellipse cx="34" cy="40" rx="8" ry="6" fill="none" stroke="#96beff" stroke-dasharray="2 2"/><path d="M82 26 a14 14 0 1 1 -2 28 q6 -14 2 -28z" fill="#000" stroke="#ffc88c" stroke-width="2"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -7224,6 +7421,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.KN_OPEN) window.KN_UI.close();
   if (window.CLK_OPEN) window.CLK_UI.close();
   if (window.STL_OPEN) window.STL_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
@@ -7241,6 +7439,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'carga') window.KN_UI.open();
   else if (id === 'relojes') window.CLK_UI.open();
   else if (id === 'vida') window.STL_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
@@ -7271,6 +7470,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'carga' && window.KN_UI) return window.KN_UI.metrics();
   if (R.cur === 'relojes' && window.CLK_UI) return window.CLK_UI.metrics();
   if (R.cur === 'vida' && window.STL_UI) return window.STL_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
@@ -7311,7 +7511,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }

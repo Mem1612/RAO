@@ -287,6 +287,20 @@ ${E('\\frac{\\Delta\\tau}{\\tau}\\approx\\frac{GM}{c^2}\\left(\\frac1{R_\\oplus}
 ${E('\\frac{d\\tau}{dt}=\\frac{\\sqrt{1-3/r+2a\\,r^{-3/2}}}{1+a\\,r^{-3/2}}', 'dτ/dt = √(1 − 3/r + 2a·r^(−3/2)) / (1 + a·r^(−3/2))')}
 ${box('Qué es exacto y qué no', '<p>Las fórmulas son las exactas de la relatividad especial y general. En el GPS se ignoran efectos menores (el giro de la Tierra, la forma achatada, la órbita apenas elíptica), que suman décimas de microsegundo por día.</p>')}` });
 
+S.push({ id: 'carga', t: 'Agujero con carga eléctrica', h: `
+<p><b>Qué ves:</b> a la izquierda, un corte del agujero por su eje de giro con sus superficies; a la derecha, la forma de su sombra vista desde lejos, comparada con la de un agujero sin giro ni carga.</p>
+<h3>Tres números alcanzan</h3>
+<p>El "teorema de no pelo" dice que un agujero negro en equilibrio queda determinado por su masa ${m('M', 'M')}, su giro ${m('a=J/Mc', 'a = J/(Mc)')} y su carga ${m('Q', 'Q')}. La solución general, de Newman y colaboradores (1965), usa la función</p>
+${E('\\Delta=r^2-2Mr+a^2+Q^2', 'Δ = r² − 2Mr + a² + Q²')}
+<p>(unidades ${m('G=c=4\\pi\\varepsilon_0=1', 'G = c = 4πε₀ = 1')}). Los horizontes están donde ${m('\\Delta=0', 'Δ = 0')}:</p>
+${E('r_\\pm=M\\pm\\sqrt{M^2-a^2-Q^2}', 'r± = M ± √(M² − a² − Q²)')}
+<p>Si ${m('a^2+Q^2>M^2', 'a² + Q² > M²')} no habría horizonte y la singularidad quedaría a la vista ("singularidad desnuda"); la conjetura de censura cósmica de Penrose dice que la naturaleza no lo permite. La ergosfera llega hasta ${m('r_E=M+\\sqrt{M^2-Q^2-a^2\\cos^2\\theta}', 'r_E = M + √(M² − Q² − a²cos²θ)')}.</p>
+<h3>La sombra</h3>
+<p>El borde de la sombra lo dibujan las órbitas esféricas de la luz. Para cada radio ${m('r', 'r')} de esas órbitas, imponer que la luz ni caiga ni escape (${m('R(r)=0', 'R(r) = 0')} y ${m('R\'(r)=0', 'R′(r) = 0')}) da sus dos constantes:</p>
+${E('\\xi=\\frac{r^2+a^2}{a}-\\frac{2r\\Delta}{a(r-M)},\\qquad \\eta=\\frac{4r^2\\Delta}{(r-M)^2}-(\\xi-a)^2', 'ξ = (r² + a²)/a − 2rΔ/(a(r − M)), η = 4r²Δ/(r − M)² − (ξ − a)²')}
+<p>y el observador lejano con inclinación ${m('i', 'i')} las ve en ${m('\\alpha=-\\xi/\\sin i', 'α = −ξ/sen i')}, ${m('\\beta=\\pm\\sqrt{\\eta+a^2\\cos^2 i-\\xi^2\\cot^2 i}', 'β = ±√(η + a²cos²i − ξ²cot²i)')}. Sin giro ni carga es un círculo de radio ${m('\\sqrt{27}\\,M', '√27 M')}; con carga máxima, de radio ${m('4M', '4M')}; con giro, se corre y se aplana de un lado.</p>
+${box('Qué es exacto y qué no', '<p>Los horizontes, la ergosfera y la sombra son exactos para la solución de Kerr-Newman. El corte usa coordenadas de Kerr-Schild (por eso el horizonte se ve achatado); otra elección de coordenadas lo dibujaría distinto, aunque es la misma superficie.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -302,6 +316,11 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Agujeros con giro y carga</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.1063/1.1704351', 'Newman et al. 1965, la métrica de un agujero con giro y carga')}.</li>
+<li>${L('https://doi.org/10.1088/0264-9381/17/1/309', 'de Vries 2000, la sombra de un agujero de Kerr-Newman')}.</li>
 </ul>
 <h3>Relojes y relatividad</h3>
 <ul class="src2">

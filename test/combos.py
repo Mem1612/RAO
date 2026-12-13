@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN, carga: !!window.KN_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -101,7 +101,7 @@ with sync_playwright() as p:
             else: pg.mouse.click(x, y)
             pg.wait_for_timeout(120); check(f'{sec} toque')
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'carga', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -377,6 +377,16 @@ with sync_playwright() as p:
         if '10,6 años' not in t or '6,36 años' not in t: fails.append('gemelos a Próxima a 0,8c no da 10,6 y 6,36 años: ' + t[:200])
         pg.evaluate("document.querySelector('#clkBody [data-tab=gps]').click()"); pg.wait_for_timeout(100); pg.evaluate("document.querySelector('#clkBody [data-alt=\"20200\"]').click()"); pg.wait_for_timeout(300)
         if '+38,5' not in pg.inner_text('#clkBody'): fails.append('el GPS no da +38,5 µs/día')
+    if part == 'carga':
+        sweep('carga', 'kn')
+        go('carga'); openpanel('#knPanel')
+        for i in range(5):
+            pg.evaluate(f"document.querySelectorAll('#knBody [data-p]')[{i}].click()"); pg.wait_for_timeout(250); check(f'agujero tipo {i}', render=(i == 4))
+        setr('#knA', '0.9999'); setr('#knQ', '0.9999'); pg.wait_for_timeout(300)
+        s = pg.evaluate("KN_UI._KN.a ** 2 + KN_UI._KN.Q ** 2")
+        if s > 0.99991: fails.append(f'se pudo pasar del límite a²+Q²: {s}')
+        pg.evaluate("document.querySelectorAll('#knBody [data-p]')[0].click()"); pg.wait_for_timeout(300)
+        if '10,39' not in pg.inner_text('#knBody').split('Ancho de la sombra')[1][:40]: fails.append('Schwarzschild no da sombra de 10,39')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')

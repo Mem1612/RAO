@@ -517,3 +517,32 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #clk[hidden] { display: none; }
 #clkBody .chips button.on, #clkBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
 #clkBody .ctl label b { color: var(--acc); font-weight: 600; }
+
+/* Agujero con carga eléctrica */
+#kn { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#knC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#knTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#knTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#knTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#knTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#knTop > button { background: var(--panel); padding: 6px 10px; }
+#knTop > button.on { background: var(--acc); color: #1a1206; }
+#knBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#knBar input { flex: 1; min-width: 60px; }
+#knBar select { width: auto; padding: 4px 6px; }
+#knTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#knPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#knBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #knPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #knGrip { display: none; } #knTop { right: 384px; } #knBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #knTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #knPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #knPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #knGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #knGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #knBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#kn[hidden] { display: none; }
+#knBody .chips button.on, #knBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#knBody .ctl label b { color: var(--acc); font-weight: 600; }

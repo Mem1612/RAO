@@ -109,6 +109,12 @@ with sync_playwright() as p:
     if W < 860: chk('#clkGrip', True)
     chk('#clkBody [data-d="26000"]', True); chk('#clkBody [data-tab=gps]', True); chk('#clkBody [data-alt="400"]', True); chk('#clkBody [data-tab=agujero]', True); chk('#clkBody [data-r=isco]', True)
     if W < 860: chk('#clkGrip', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=carga]', True); pg.wait_for_timeout(600)
+    assert pg.evaluate('window.KN_OPEN') is True, 'agujero con carga no abrió'
+    for s in ['#knPlay', '#knSlider', '#knSpeed']: chk(s)
+    if W < 860: chk('#knGrip', True)
+    chk('#knBody [data-p="1"]', True); chk('#knBody [data-p="2"]', True); chk('#knA'); chk('#knQ')
+    if W < 860: chk('#knGrip', True)
     lastsec = pg.evaluate('document.body.dataset.sec'); chk('#menuBtn', True); chk('#menuHome', True)
     assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
     chk('#homeLast', True); pg.wait_for_timeout(400)

@@ -28,6 +28,9 @@ const SECTIONS = [
   { id: 'relojes', t: 'Gemelos y relojes', d: 'El tiempo no pasa igual para todos: la paradoja de los gemelos con viajes reales, por qué el GPS fallaría sin la relatividad y cuánto se frena un reloj cerca de un agujero negro.',
     learn: ['Por qué el gemelo viajero vuelve más joven', 'Cuánto corrige el GPS cada día', 'Cómo la gravedad frena el tiempo'],
     p: svg('<rect width="120" height="80" fill="#06070c"/><circle cx="38" cy="40" r="18" fill="none" stroke="#7fb0ff" stroke-width="2"/><path d="M38 40 V27 M38 40 L47 44" stroke="#7fb0ff" stroke-width="2"/><circle cx="84" cy="40" r="18" fill="none" stroke="#f2b35b" stroke-width="2"/><path d="M84 40 V30 M84 40 L90 34" stroke="#f2b35b" stroke-width="2"/>') },
+  { id: 'carga', t: 'Agujero con carga eléctrica', d: 'Un agujero negro se describe con solo tres números: masa, giro y carga. Combiná giro y carga (solución de Kerr-Newman) y mirá cómo cambian los horizontes, la ergosfera, la singularidad y la sombra que se vería de lejos.',
+    learn: ['Qué son los dos horizontes y la ergosfera', 'Cómo el giro y la carga deforman la sombra', 'Por qué los agujeros reales casi no tienen carga'],
+    p: svg('<rect width="120" height="80" fill="#05060b"/><ellipse cx="34" cy="40" rx="22" ry="17" fill="rgba(255,150,60,.2)" stroke="#ffaa5a"/><ellipse cx="34" cy="40" rx="15" ry="12" fill="#000" stroke="#ffdcaa"/><ellipse cx="34" cy="40" rx="8" ry="6" fill="none" stroke="#96beff" stroke-dasharray="2 2"/><path d="M82 26 a14 14 0 1 1 -2 28 q6 -14 2 -28z" fill="#000" stroke="#ffc88c" stroke-width="2"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -67,6 +70,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.KN_OPEN) window.KN_UI.close();
   if (window.CLK_OPEN) window.CLK_UI.close();
   if (window.STL_OPEN) window.STL_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
@@ -84,6 +88,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'carga') window.KN_UI.open();
   else if (id === 'relojes') window.CLK_UI.open();
   else if (id === 'vida') window.STL_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
@@ -114,6 +119,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'carga' && window.KN_UI) return window.KN_UI.metrics();
   if (R.cur === 'relojes' && window.CLK_UI) return window.CLK_UI.metrics();
   if (R.cur === 'vida' && window.STL_UI) return window.STL_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
@@ -154,7 +160,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }
