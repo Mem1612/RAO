@@ -271,6 +271,22 @@ ${E('L=4\\pi R^2\\sigma T^4', 'L = 4π·R²·σ·T⁴')}
 <p>En un cúmulo todas nacieron juntas. Las que ya dejaron la secuencia principal son las más pesadas; la masa del "punto de desvío" da la edad. Es una de las formas en que se sabe que la galaxia tiene más de 12 000 millones de años.</p>
 ${box('Qué es exacto y qué no', '<p>Las trayectorias son esquemáticas: unen puntos con valores parecidos a los de modelos completos (inicio, duraciones, gigantes, finales), pero no resuelven la estructura de la estrella. Los límites entre finales (8, 20, 40 masas solares) son aproximados y cambian con la composición, el giro y si la estrella tiene compañera.</p>')}` });
 
+S.push({ id: 'relojes', t: 'Gemelos y relojes', h: `
+<p><b>Qué ves:</b> tres experimentos donde dos relojes idénticos terminan marcando tiempos distintos, con números reales.</p>
+<h3>Velocidad: la paradoja de los gemelos</h3>
+<p>Un reloj que se mueve a velocidad ${m('v', 'v')} respecto de vos marcha más lento por el factor de Lorentz:</p>
+${E('\\gamma=\\frac{1}{\\sqrt{1-v^2/c^2}},\\qquad \\Delta\\tau=\\frac{\\Delta t}{\\gamma}', 'γ = 1/√(1 − v²/c²), Δτ = Δt/γ')}
+<p>Para ir a Próxima Centauri (4,24 años luz) a 0,8c y volver, en la Tierra pasan 10,6 años y en la nave 6,36. Con aceleración propia constante ${m('a', 'a')} (la que se siente, como el peso), cada tramo de distancia ${m('d', 'd')} acelerando dura a bordo ${m('\\tau=\\frac{c}{a}\\,\\mathrm{arccosh}\\!\\left(1+\\frac{a d}{c^2}\\right)', 'τ = (c/a)·arccosh(1 + a·d/c²)')}: con 1 g se llega al centro de la galaxia, a 26 000 años luz, en unos 20 años de la nave.</p>
+<p>No es simétrico porque solo el viajero cambia de sistema de referencia al dar la vuelta. En el diagrama espacio-tiempo, entre dos sucesos (la partida y el reencuentro) el camino recto (el de la Tierra) es el que acumula <b>más</b> tiempo propio: al revés que las distancias en un plano.</p>
+<h3>Gravedad y velocidad: el GPS</h3>
+<p>Más arriba en el pozo de gravedad el tiempo pasa más rápido; moverse lo hace pasar más lento. Por día, para un reloj en órbita circular a radio ${m('r', 'r')}:</p>
+${E('\\frac{\\Delta\\tau}{\\tau}\\approx\\frac{GM}{c^2}\\left(\\frac1{R_\\oplus}-\\frac1r\\right)-\\frac{v^2}{2c^2},\\qquad v^2=\\frac{GM}{r}', 'Δτ/τ ≈ (GM/c²)·(1/R_Tierra − 1/r) − v²/(2c²), con v² = GM/r')}
+<p>A la altura del GPS da +45,7 − 7,2 = +38,5 microsegundos por día. Como la posición se calcula con el tiempo que tarda la señal, sin corregir el error crecería unos 11 km por día. Los relojes de los satélites se ajustan antes del lanzamiento para compensarlo.</p>
+<h3>Cerca de un agujero negro</h3>
+<p>Un reloj quieto a distancia ${m('r', 'r')} marcha ${m('\\sqrt{1-2GM/rc^2}', '√(1 − 2GM/rc²)')} veces el de lejos. En órbita circular en el ecuador de un agujero con giro ${m('a', 'a')} (fórmula de Bardeen, Press y Teukolsky), en unidades ${m('G=c=M=1', 'G = c = M = 1')}:</p>
+${E('\\frac{d\\tau}{dt}=\\frac{\\sqrt{1-3/r+2a\\,r^{-3/2}}}{1+a\\,r^{-3/2}}', 'dτ/dt = √(1 − 3/r + 2a·r^(−3/2)) / (1 + a·r^(−3/2))')}
+${box('Qué es exacto y qué no', '<p>Las fórmulas son las exactas de la relatividad especial y general. En el GPS se ignoran efectos menores (el giro de la Tierra, la forma achatada, la órbita apenas elíptica), que suman décimas de microsegundo por día.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -286,6 +302,11 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Relojes y relatividad</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.12942/lrr-2003-1', 'Ashby 2003, "Relativity in the Global Positioning System"')} — los +38 µs por día del GPS.</li>
+<li>${L('https://doi.org/10.1086/151796', 'Bardeen, Press y Teukolsky 1972, órbitas alrededor de un agujero de Kerr')}.</li>
 </ul>
 <h3>Estrellas</h3>
 <ul class="src2">

@@ -103,6 +103,12 @@ with sync_playwright() as p:
     if W < 860: chk('#stlGrip', True)
     chk('#stlBody [data-p="18"]', True); chk('#stlBody [data-m=cumulo]', True); chk('#stlBody [data-age="1e8"]', True); chk('#stlBody [data-m=estrella]', True)
     if W < 860: chk('#stlGrip', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=relojes]', True); pg.wait_for_timeout(600)
+    assert pg.evaluate('window.CLK_OPEN') is True, 'relojes no abrió'
+    for s in ['#clkPlay', '#clkSlider', '#clkSpeed']: chk(s)
+    if W < 860: chk('#clkGrip', True)
+    chk('#clkBody [data-d="26000"]', True); chk('#clkBody [data-tab=gps]', True); chk('#clkBody [data-alt="400"]', True); chk('#clkBody [data-tab=agujero]', True); chk('#clkBody [data-r=isco]', True)
+    if W < 860: chk('#clkGrip', True)
     lastsec = pg.evaluate('document.body.dataset.sec'); chk('#menuBtn', True); chk('#menuHome', True)
     assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
     chk('#homeLast', True); pg.wait_for_timeout(400)

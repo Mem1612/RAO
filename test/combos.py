@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -101,7 +101,7 @@ with sync_playwright() as p:
             else: pg.mouse.click(x, y)
             pg.wait_for_timeout(120); check(f'{sec} toque')
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -368,6 +368,15 @@ with sync_playwright() as p:
         b = pg.locator('#stlBody [data-sec=bh]').first
         if not b.count(): fails.append('la estrella muy masiva no ofrece ir al agujero negro')
         else: b.click(); pg.wait_for_timeout(500); check('de la estrella al agujero negro')
+    if part == 'relojes':
+        sweep('relojes', 'clk')
+        go('relojes'); openpanel('#clkPanel'); pg.evaluate("document.querySelector('#clkBody [data-tab=gemelos]').click()"); pg.wait_for_timeout(100)
+        pg.evaluate("document.querySelector('#clkBody [data-d=\"4.24\"]').click()"); pg.evaluate("document.querySelector('#clkBody [data-mode=const]').click()"); pg.wait_for_timeout(100)
+        pg.evaluate('CLK_UI._CK.b = 0.8'); pg.wait_for_timeout(400)
+        t = pg.inner_text('#clkBody')
+        if '10,6 años' not in t or '6,36 años' not in t: fails.append('gemelos a Próxima a 0,8c no da 10,6 y 6,36 años: ' + t[:200])
+        pg.evaluate("document.querySelector('#clkBody [data-tab=gps]').click()"); pg.wait_for_timeout(100); pg.evaluate("document.querySelector('#clkBody [data-alt=\"20200\"]').click()"); pg.wait_for_timeout(300)
+        if '+38,5' not in pg.inner_text('#clkBody'): fails.append('el GPS no da +38,5 µs/día')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')

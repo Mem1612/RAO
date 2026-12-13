@@ -39,6 +39,6 @@ def add(sid, pre, ui, openflag, files, title, desc, learn, svg, short):
         open(R + 'src/shell.js', 'w').write(s)
     c = open(R + 'test/combos.py').read()
     if f'window.{openflag}' not in c:
-        c = c.replace("bbh: !!window.BBH_OPEN};", f"bbh: !!window.BBH_OPEN, {sid}: !!window.{openflag}}};")
-        c = c.replace("'bbh', 'lab',", f"'bbh', '{sid}', 'lab',")
+        i = c.index('const open = {'); j = c.index('};', i); c = c[:j] + f", {sid}: !!window.{openflag}" + c[j:]
+        i = c.index('SECS = ['); j = c.index("'lab',", i); c = c[:j] + f"'{sid}', " + c[j:]
         open(R + 'test/combos.py', 'w').write(c)
