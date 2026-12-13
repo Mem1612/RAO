@@ -161,5 +161,5 @@ Object.assign(window.EXPL || {}, {
   ckStat: ['Reloj quieto', 'Un reloj que se mantiene a distancia fija del agujero (con un cohete) marcha √(1 − 2GM/rc²) veces el de lejos: se detiene en el horizonte.'],
   ckOrb: ['Reloj en órbita', 'Suma los dos efectos: la gravedad y la velocidad de la órbita. Sin giro, en la última órbita estable (6 GM/c²) marcha a √½ ≈ 0,71. Con giro, las órbitas se acercan más y el efecto crece mucho.'],
 });
-window.CLK_UI = { open, close, metrics: () => [['Experimento', { gemelos: 'Gemelos', gps: 'GPS', agujero: 'Agujero negro' }[CK.tab]], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(CK.fps)]], _CK: CK };
+window.CLK_UI = { set: (o) => { Object.assign(CK, o); rebuild(); if (CK.open) { panel(); syncPlay(); } }, open, close, metrics: () => [['Experimento', { gemelos: 'Gemelos', gps: 'GPS', agujero: 'Agujero negro' }[CK.tab]], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(CK.fps)]], _CK: CK };
 })();

@@ -393,6 +393,30 @@ with sync_playwright() as p:
         setr('#prbSlider', '1000'); pg.wait_for_timeout(400); t = pg.inner_text('#prbBody')
         if 'infrarrojo' not in t and 'microondas' not in t and 'radio' not in t: fails.append('al final el último pulso no está corrido al infrarrojo o más')
         if pg.evaluate("PRB_UI._PR.view") != 'nave': fails.append('vista incorrecta')
+    if part == 'tours':
+        ids = pg.evaluate("TOURS.list.map(t => t.id)")
+        for tid in ids:
+            n = pg.evaluate(f"TOURS.list.find(t => t.id === '{tid}').steps.length")
+            if tid == ids[0]:
+                pg.click('#menuBtn'); pg.wait_for_timeout(200); click('#menuTours', 300); click(f'#tourListIn [data-tour={tid}]', 900)
+            else: pg.evaluate(f"TOURS.start('{tid}')"); pg.wait_for_timeout(900)
+            for k in range(n):
+                want = pg.evaluate(f"TOURS.list.find(t => t.id === '{tid}').steps[{k}].s"); sec = pg.evaluate("document.body.dataset.sec")
+                if sec != want: fails.append(f'recorrido {tid} paso {k}: abrió {sec} en vez de {want}')
+                if not pg.is_visible('#tour'): fails.append(f'recorrido {tid} paso {k}: no se ve la tarjeta')
+                check(f'recorrido {tid} paso {k}', render=(k % 2 == 0))
+                if k == 1: click('#tourPrev', 700); click('#tourNext', 700)
+                if k < n - 1: click('#tourNext', 900)
+            click('#tourMin', 100); click('#tourMin', 100); click('#tourNext', 400)
+            if pg.is_visible('#tour'): fails.append(f'recorrido {tid}: Terminar no cerró la tarjeta')
+            if not pg.is_visible('#menu'): fails.append(f'recorrido {tid}: al terminar no volvió al selector')
+            pg.click('#menuClose') if pg.is_visible('#menuClose') else None; pg.wait_for_timeout(200)
+        pg.evaluate("TOURS.start('tiempo')"); pg.wait_for_timeout(600); click('#tourClose', 200)
+        if pg.is_visible('#tour'): fails.append('la × no cerró el recorrido')
+        pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
+        if pg.evaluate("document.querySelectorAll('#homeTours [data-tour]').length") != len(ids): fails.append('faltan recorridos en el inicio')
+        click('#homeTours [data-tour=gravedad]', 900); check('recorrido desde el inicio', render=True)
+        if pg.evaluate("document.body.dataset.sec") != 'sb' or pg.is_visible('#home'): fails.append('el recorrido desde el inicio no abrió el sandbox')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')

@@ -146,5 +146,5 @@ Object.assign(window.EXPL || {}, {
   stFate: ['Cómo termina', 'Depende casi solo de la masa al nacer: hasta unas 8 masas solares termina como enana blanca; más, explota como supernova y deja una estrella de neutrones o, si es muy grande, un agujero negro. Los límites exactos dependen de la composición y del giro.'],
   stTO: ['Punto de desvío', 'La masa de las estrellas que justo ahora terminan su secuencia principal. Como la vida depende de la masa, ese punto es un reloj: así se miden las edades de los cúmulos.'],
 });
-window.STL_UI = { open, close, metrics: () => { const s = cur(); return ST.mode === 'estrella' ? [['Masa', fmt(ST.M, 2) + ' M☉'], ['Etapa', s.alive ? P.PH[s.ph] : 'Resto'], ['Edad', yfmt(s.t)], ['Cuadros/s', Math.round(ST.fps)]] : [['Cúmulo', yfmt(ST.age)], ['Cuadros/s', Math.round(ST.fps)]]; }, _ST: ST, _rebuild: rebuild };
+window.STL_UI = { set: (o) => { const m = o.M !== undefined && o.M !== ST.M; Object.assign(ST, o); if (m || !TR) rebuild(); if (o.u !== undefined) ST.u = o.u; if (ST.open) { panel(); syncPlay(); } }, open, close, metrics: () => { const s = cur(); return ST.mode === 'estrella' ? [['Masa', fmt(ST.M, 2) + ' M☉'], ['Etapa', s.alive ? P.PH[s.ph] : 'Resto'], ['Edad', yfmt(s.t)], ['Cuadros/s', Math.round(ST.fps)]] : [['Cúmulo', yfmt(ST.age)], ['Cuadros/s', Math.round(ST.fps)]]; }, _ST: ST, _rebuild: rebuild };
 })();

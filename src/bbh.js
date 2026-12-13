@@ -182,5 +182,5 @@ Object.assign(window.EXPL || {}, {
   bbMc: ['Masa de chirrido', '(m₁m₂)^(3/5)/(m₁+m₂)^(1/5): la combinación de masas que fija cómo sube el tono durante la espiral. Es lo primero y lo mejor que se mide de cada detección.'],
   bbBand: ['Banda de LIGO', 'LIGO escucha desde unos 20 Hz. Los sistemas livianos pasan segundos subiendo de tono en la banda; los muy pesados entran casi en la unión.'],
 });
-window.BBH_UI = { open, close, metrics: () => { const t = now(); return [['Etapa', stage(t)], ['Tiempo', timeLabel()], ['Frecuencia', ffmt(BB.S.freq(Math.min(t, 0)))], ['Cuadros/s', Math.round(BB.fps)]]; }, _BB: BB, _setup: setup };
+window.BBH_UI = { preset: (id, o) => { const p = PRE.find((x) => x.id === id); if (p) Object.assign(BB, { pre: p.id, m1: p.m1, m2: p.m2, D: p.D }); setup(); Object.assign(BB, o || {}); if (BB.open) { panel(); syncPlay(); } }, open, close, metrics: () => { const t = now(); return [['Etapa', stage(t)], ['Tiempo', timeLabel()], ['Frecuencia', ffmt(BB.S.freq(Math.min(t, 0)))], ['Cuadros/s', Math.round(BB.fps)]]; }, _BB: BB, _setup: setup };
 })();

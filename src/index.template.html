@@ -69,15 +69,23 @@
         <button id="homeLast" class="ghost" hidden><b></b><small>Volver a donde estabas</small></button>
       </div>
     </header>
+    <section class="homeSec"><h3>Recorridos guiados</h3><div id="homeTours"></div></section>
     <section class="homeSec"><h3>Ir directo a</h3><div id="homeQuick"></div></section>
     <ul class="homeFacts"><li><b>Física de verdad</b><span>Relatividad general, Newton, sismología: cada número sale de una ecuación o de una medición publicada.</span></li><li><b>Todo explicado</b><span>Cada dato tiene un "?" que dice por qué es así, y "Acerca de" muestra las fórmulas y las fuentes.</span></li><li><b>Liviano</b><span>Anda en el celular y en la PC; la calidad se ajusta sola a tu equipo.</span></li></ul>
     <footer class="homeFoot"><button id="homeAbout">Cómo funciona y fuentes</button><span class="note">La O de RAO es un agujero negro calculado rayo por rayo: lo que ves alrededor es la luz de las estrellas y del disco doblada por su gravedad.</span></footer>
   </div>
 </div>
 
+<div id="tour" hidden role="dialog" aria-live="polite">
+  <div class="tourHead"><span id="tourN"></span><button id="tourMin" aria-label="Achicar">–</button><button id="tourClose" aria-label="Salir del recorrido">×</button></div>
+  <b id="tourT"></b><p id="tourX"></p>
+  <div class="tourNav"><button id="tourPrev">← Atrás</button><button id="tourNext" class="primary">Siguiente →</button></div>
+</div>
+<div id="tourList" hidden><div class="sheet"><header><b>Recorridos guiados</b><button id="tourListClose" aria-label="Cerrar">×</button></header><p class="note">Cada recorrido abre las secciones en orden, prepara lo que hay que mirar y lo explica en pocas palabras.</p><div id="tourListIn"></div></div></div>
+
 <div id="menu" hidden>
   <div id="menuIn">
-    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><label class="qsel">Calidad <select id="menuQ"><option value="auto">Automática</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select></label><button id="menuHome">Inicio</button><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
+    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><label class="qsel">Calidad <select id="menuQ"><option value="auto">Automática</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select></label><button id="menuHome">Inicio</button><button id="menuTours">Recorridos</button><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
     <p class="note">Elegí qué explorar. Todo sigue la física real y cada número tiene un "?" que explica por qué es así.</p>
     <div id="menuGrid"></div>
   </div>
@@ -354,5 +362,6 @@
 <script>/*ABOUT*/</script>
 <script>/*HOMEBH*/</script>
 <script>/*SHELL*/</script>
+<script>/*TOURS*/</script>
 </body>
 </html>

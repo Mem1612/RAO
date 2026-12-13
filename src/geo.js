@@ -228,5 +228,5 @@ Object.assign(window.EXPL || {}, {
   geoTunel: ['El túnel', 'Con una Tierra pareja, la gravedad dentro crece en proporción a la distancia al centro y el viaje es un vaivén perfecto de 42 minutos de ida. Con la densidad real (PREM) dura 38 minutos. Calculado paso a paso con la gravedad de cada profundidad, sin aire.'],
 });
 window.GEO_UI = { open, close, metrics: () => { const s = P.sample(GEO.depth); return GEO.mode === 'bajar' ? [['Profundidad', fmt(GEO.depth) + ' km'], ['Capa', info(s.name)[0]], ['Presión', fmt(s.P / 1e9, 1) + ' GPa'], ['Temperatura', fmt(s.T - 273) + ' °C'], ['Cuadros/s', Math.round(GEO.fps)]]
-  : GEO.mode === 'sismo' ? [['Modo', 'Sismo'], ['Tiempo', mmss(GEO.qT)], ['Cuadros/s', Math.round(GEO.fps)]] : [['Modo', 'Túnel'], ['Tiempo', mmss(GEO.tun.t)], ['Velocidad', fmt(Math.abs(GEO.tun.v) / 1000, 2) + ' km/s'], ['Cuadros/s', Math.round(GEO.fps)]]; }, _GEO: GEO, _setMode: setMode };
+  : GEO.mode === 'sismo' ? [['Modo', 'Sismo'], ['Tiempo', mmss(GEO.qT)], ['Cuadros/s', Math.round(GEO.fps)]] : [['Modo', 'Túnel'], ['Tiempo', mmss(GEO.tun.t)], ['Velocidad', fmt(Math.abs(GEO.tun.v) / 1000, 2) + ' km/s'], ['Cuadros/s', Math.round(GEO.fps)]]; }, _GEO: GEO, _setMode: setMode, set: (o) => { Object.assign(GEO, o); if (GEO.open) { panel(); syncPlay(); } } };
 })();

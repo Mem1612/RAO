@@ -112,5 +112,5 @@ Object.assign(window.EXPL || {}, {
   prbBr: ['Brillo', 'Los pulsos llegan con menos energía cada uno y más separados: el brillo cae como 1/(1 + z)² . La imagen de la sonda se apaga en pocos instantes.'],
   prbSing: ['Singularidad', 'Una vez adentro del horizonte, ir hacia el centro es tan inevitable como ir hacia el futuro. Desde el reposo, el tiempo total de caída es π·√(R³/8GM) según el reloj de la sonda.'],
 });
-window.PRB_UI = { open, close, metrics: () => [['Vista', PR.view === 'nave' ? 'Desde la nave' : 'Desde la sonda'], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(PR.fps)]], _PR: PR, _setup: setup };
+window.PRB_UI = { set: (o) => { const re = o.R0 !== undefined && o.R0 !== PR.R0; Object.assign(PR, o); if (re || !F) setup(); if (PR.open) { panel(); syncPlay(); } }, open, close, metrics: () => [['Vista', PR.view === 'nave' ? 'Desde la nave' : 'Desde la sonda'], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(PR.fps)]], _PR: PR, _setup: setup };
 })();

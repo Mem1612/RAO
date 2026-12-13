@@ -121,6 +121,10 @@ with sync_playwright() as p:
     if W < 860: chk('#prbGrip', True)
     chk('#prbBody [data-v2=sonda]', True); chk('#prbBody [data-m="4300000"]', True); chk('#prbR'); chk('#prbBody [data-v2=nave]', True)
     if W < 860: chk('#prbGrip', True)
+    chk('#menuBtn', True); chk('#menuTours', True); chk('#tourListIn [data-tour=tiempo]', True); pg.wait_for_timeout(700)
+    assert pg.is_visible('#tour'), 'el recorrido no arrancó con un toque real'
+    for _ in range(2): chk('#tourNext', True); pg.wait_for_timeout(500)
+    chk('#tourPrev', True); chk('#tourMin', True); chk('#tourMin', True); chk('#tourClose', True)
     lastsec = pg.evaluate('document.body.dataset.sec'); chk('#menuBtn', True); chk('#menuHome', True)
     assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
     chk('#homeLast', True); pg.wait_for_timeout(400)

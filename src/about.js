@@ -314,6 +314,7 @@ ${E('r^*=r+2M\\ln\\!\\left(\\frac{r}{2M}-1\\right)', 'r* = r + 2M·ln(r/2M − 1
 ${box('Qué es exacto y qué no', '<p>La caída, los tiempos de llegada y el corrimiento son los exactos de Schwarzschild (sin giro). Se dibuja todo sobre una línea y la posición de los pulsos en vuelo usa las coordenadas de Schwarzschild. Un agujero con giro cambiaría los números, no la idea.</p>')}` });
 
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
+<p><b>Recorridos guiados:</b> desde el inicio o el botón "Recorridos" del menú, una tarjeta te lleva paso a paso por varias secciones: abre cada una, prepara la situación (una masa, una fecha, un caso real) y explica qué mirar. Podés achicarla, volver atrás o salir cuando quieras.</p>
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
 S.push({ id: 'tecnica', t: 'Cómo está hecho el programa', h: `

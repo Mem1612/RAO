@@ -99,5 +99,5 @@ Object.assign(window.EXPL || {}, {
   knT: ['Temperatura de Hawking', 'Por efectos cuánticos un agujero emite como un cuerpo negro a T = ħκ/(2πck), con κ la gravedad en el horizonte. Para masas estelares es de nanokelvin, imposible de medir. En el caso extremo κ = 0 y la temperatura es cero.'],
   knQc: ['Carga en coulombs', 'Q·√(4πε₀G)·M: la carga que pondría a este agujero en ese punto. La carga máxima de una masa solar es 1,7 × 10²⁰ C.'],
 });
-window.KN_UI = { open, close, metrics: () => [['Giro', fmt(KN.a, 3)], ['Carga', fmt(KN.Q, 3)], ['Horizonte', fmt(P.rPlus(KN.a, KN.Q), 3) + ' M'], ['Cuadros/s', Math.round(KN.fps)]], _KN: KN };
+window.KN_UI = { set: (o) => { Object.assign(KN, o); if (o.u !== undefined) KN.inc = KN.u * Math.PI / 2; clampAQ(); if (KN.open) { panel(); syncPlay(); } }, open, close, metrics: () => [['Giro', fmt(KN.a, 3)], ['Carga', fmt(KN.Q, 3)], ['Horizonte', fmt(P.rPlus(KN.a, KN.Q), 3) + ' M'], ['Cuadros/s', Math.round(KN.fps)]], _KN: KN };
 })();

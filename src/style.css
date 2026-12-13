@@ -575,3 +575,21 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #prb[hidden] { display: none; }
 #prbBody .chips button.on, #prbBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
 #prbBody .ctl label b { color: var(--acc); font-weight: 600; }
+
+/* Recorridos guiados */
+#tour { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 52px); width: min(440px, calc(100vw - 20px)); background: rgba(16, 18, 28, .94); border: 1px solid rgba(242, 179, 91, .45); border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(10px); }
+#tour[hidden], #tourList[hidden] { display: none; }
+@media (min-width: 860px) { #tour { left: calc((100vw - 384px) / 2); } }
+.tourHead { display: flex; align-items: center; gap: 6px; } .tourHead span { flex: 1; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--acc); }
+.tourHead button { border: 0; background: transparent; padding: 2px 8px; font-size: 16px; }
+#tourT { display: block; font-size: 16px; margin: 4px 0 2px; } #tourX { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: #d6d9e3; }
+.tourNav { display: flex; gap: 8px; justify-content: flex-end; } .tourNav button { padding: 9px 14px; border-radius: 10px; } .tourNav .primary { background: var(--acc); color: #1a1206; border: 0; font-weight: 600; } .tourNav button:disabled { opacity: .35; }
+#tour.min #tourX, #tour.min .tourNav, #tour.min #tourT { display: none; }
+#tourList { position: fixed; inset: 0; z-index: 12; background: rgba(3, 4, 8, .7); display: flex; align-items: flex-end; justify-content: center; }
+#tourList .sheet { width: min(560px, 100vw); max-height: 85vh; overflow-y: auto; background: #10121a; border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 14px 14px max(16px, env(safe-area-inset-bottom)); }
+@media (min-width: 860px) { #tourList { align-items: center; } #tourList .sheet { border-radius: 18px; } }
+#tourList header { display: flex; justify-content: space-between; align-items: center; font-size: 17px; } #tourList header button { border: 0; background: transparent; font-size: 22px; }
+#tourListIn, #homeTours { display: grid; gap: 8px; margin-top: 8px; }
+#tourListIn button, #homeTours button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(16, 18, 27, .85); border: 1px solid var(--line); }
+#tourListIn small, #homeTours small { color: var(--dim); font-size: 12px; } #homeTours span { font-size: 12px; color: var(--acc); margin-top: 2px; }
+@media (min-width: 700px) { #homeTours { grid-template-columns: repeat(2, 1fr); } }
