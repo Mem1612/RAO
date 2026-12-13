@@ -1,0 +1,61 @@
+import sys
+from playwright.sync_api import sync_playwright
+W, H, mobile = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3] == '1'
+bad = 0
+with sync_playwright() as p:
+    br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    pg = br.new_context(viewport={'width': W, 'height': H}, has_touch=mobile, is_mobile=mobile).new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
+    def chk(s, tap=False):
+        global bad
+        loc = pg.locator(s).first
+        try: loc.scroll_into_view_if_needed(timeout=2000)
+        except Exception: pass
+        bb = loc.bounding_box()
+        if not bb or bb['width'] == 0: print('  NO VISIBLE', s); bad += 1; return
+        x, y = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
+        ok = pg.evaluate(f"(()=>{{const e=document.elementFromPoint({x},{y}),t=document.querySelector({s!r});return !!e&&(e===t||t.contains(e)||(e.tagName==='LABEL'&&e.contains(t)))}})()")
+        if not ok: print('  TAPADO', s); bad += 1
+        if tap and ok:
+            (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(350)
+    # menú
+    for s in ['#menuClose', '#menuGrid [data-go=bh]', '#menuGrid [data-go=ana]', '#menuGrid [data-go=lab]', '#menuGrid [data-go=orb]', '#menuGrid [data-go=fun]', '#menuGrid [data-go=ray]']: chk(s)
+    chk('#menuGrid [data-go=ana]', True)
+    assert pg.evaluate("window.ANA_OPEN===true"), 'anatomía no abrió con un toque real'
+    for s in ['#menuBtn', '#cockChip', '#anaPick', '#anaPrev', '#anaNext', '#anaScale [data-s=vis]', '#anaSpinBtn', '#anaTop .q']: chk(s)
+    if W < 860: chk('#anaGrip', True)
+    chk('#anaBody .layers button', True)
+    sel = pg.evaluate("ANATOMY_UI._A.sel"); print('  capa elegida por lista:', sel)
+    # tocar el corte: buscar un punto del canvas que dé una capa interna
+    hit = pg.evaluate("""(()=>{const c=document.querySelector('#anaC').getBoundingClientRect();for(let y=c.top+40;y<c.bottom-40;y+=12)for(let x=c.left+20;x<c.right-20;x+=12){const i=ANATOMY_UI._pick(x,y);if(i===0)return [x,y]}return null})()""")
+    print('  punto del núcleo en pantalla:', hit)
+    if hit:
+        pg.evaluate("document.querySelector('#anaPanel').classList.add('closed')") if mobile else None
+        if mobile: pg.wait_for_timeout(300)
+        hit = pg.evaluate("""(()=>{const c=document.querySelector('#anaC').getBoundingClientRect();for(let y=c.top+40;y<c.bottom-40;y+=12)for(let x=c.left+20;x<c.right-20;x+=12){const i=ANATOMY_UI._pick(x,y);if(i===0){const e=document.elementFromPoint(x,y);if(e&&e.id==='anaC')return [x,y]}}return null})()""")
+        (pg.touchscreen.tap(*hit) if mobile else pg.mouse.click(*hit)); pg.wait_for_timeout(400)
+        print('  capa tras tocar el corte:', pg.evaluate("ANATOMY_UI._A.sel"), '(0 = núcleo interno)')
+        if pg.evaluate("ANATOMY_UI._A.sel") != 0: bad += 1; print('  FALLA el toque en el corte')
+    chk('#anaPick', True); chk('#anaListIn [data-bi]', True)
+    pg.evaluate("ANATOMY_UI._setBody(ANATOMY_UI._bodies.findIndex(b=>b.id=='agujero'))"); pg.wait_for_timeout(400)
+    if mobile: pg.evaluate("document.querySelector('#anaPanel').classList.remove('closed')"); pg.wait_for_timeout(300)
+    chk('#anaSpin')
+    # recorrer todos los astros sin errores
+    n = pg.evaluate("ANATOMY_UI._bodies.length")
+    for i in range(n):
+        pg.evaluate(f"ANATOMY_UI._setBody({i})"); pg.wait_for_timeout(60)
+    # menú desde anatomía y volver al agujero
+    chk('#menuBtn', True); chk('#menuGrid [data-go=bh]', True)
+    assert not pg.evaluate("window.ANA_OPEN"), 'anatomía no se cerró'
+    for s in ['#modes [data-mode=fall]', '#toolRay', '#toolFunnel', '#toolOrb', '#labOpen', '#menuBtn', '#cockChip']: chk(s)
+    chk('#modes [data-mode=fall]', True); chk('#fallGo'); chk('#farToggle')
+    chk('#modes [data-mode=orbit]', True)
+    for sec, sels in [('lab', ['#labCalc', '#labPlay', '#menuBtn']), ('orb', ['#orbLaunch', '#orbPlay', '#menuBtn']), ('fun', ['#menuBtn'])]:
+        pg.evaluate(f"RAO.go('{sec}')"); pg.wait_for_timeout(500)
+        if mobile and sec != 'fun': pg.evaluate("for (const g of ['#labPanel','#orbPanel']) { const e=document.querySelector(g); if (e) e.classList.remove('closed'); }"); pg.wait_for_timeout(300)
+        for s in sels: chk(s)
+    print('  errores de página:', errs[:5])
+    print('RESULTADO', 'OK' if bad == 0 and not errs else f'{bad} problemas')
+    br.close()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agujero negro de Kerr — simulador</title>
+<title>RAO — agujero negro, órbitas y anatomía de los astros</title>
 <meta name="claude:search" content="Simulador interactivo de un agujero negro con giro (métrica de Kerr) que traza la luz en tiempo real con WebGL. Se ajustan masa, giro y disco de acreción, y se puede orbitar, volar o caer a través del horizonte viendo la lente gravitacional sobre las estrellas. Incluye un panel de datos con explicaciones de horizonte, ergosfera, órbitas de la luz y dilatación del tiempo.">
 <style>:root { --bg: #05060a; --panel: rgba(12, 14, 20, .86); --line: rgba(255, 255, 255, .09); --txt: #e8e6e1; --dim: #9a978f; --acc: #f2b35b; --hot: #ff7a59; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -178,6 +178,89 @@ select { width: 100%; padding: 8px; background: #11131a; color: var(--txt); bord
 #farText p { font-size: 13px; margin: 8px 0; }
 @media (min-width: 860px) { #farCard { right: auto; left: 12px; } }
 @media (max-width: 859px) { #farCard { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); max-height: 46vh; } #fallUI { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px); } }
+
+/* ── Interfaz común: ☰, cabina y menú de secciones ── */
+#shell { position: fixed; z-index: 9; top: max(10px, env(safe-area-inset-top)); left: 10px; display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; max-width: calc(100vw - 20px); pointer-events: none; }
+#shell > button { pointer-events: auto; background: var(--panel); backdrop-filter: blur(10px); height: 36px; padding: 0 10px; }
+#menuBtn { font-weight: 600; display: flex; align-items: center; gap: 6px; max-width: 46vw; }
+#menuBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+#cockChip { display: flex; gap: 6px; align-items: baseline; font-size: 12px; max-width: 42vw; overflow: hidden; white-space: nowrap; }
+#cockChip span { color: var(--dim); }
+#cockChip b { color: var(--acc); font-variant-numeric: tabular-nums; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+#cockCard { pointer-events: auto; position: absolute; top: 42px; left: 0; width: 230px; max-width: calc(100vw - 20px); background: rgba(8, 10, 16, .88); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; backdrop-filter: blur(12px); font-size: 12px; }
+#cockCard h5 { margin: 0 0 4px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+.crow { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.crow span { color: var(--dim); } .crow b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+#labBack, #funBack, #orbBack { display: none !important; }
+:root { --shellW: 230px; }
+#labTop, #funTop, #orbTop, #anaTop { left: calc(8px + var(--shellW)); }
+@media (max-width: 859px) {
+  :root { --shellW: 0px; }
+  #labTop, #funTop, #orbTop, #anaTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  body[data-sec="bh"] #top, body[data-sec="ray"] #top { justify-content: flex-end; top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  body[data-sec="bh"] #fallUI, body[data-sec="ray"] #fallUI { top: calc(max(10px, env(safe-area-inset-top)) + 92px); }
+  #cockCard { width: 200px; }
+}
+@media (min-width: 860px) { #top { left: calc(8px + var(--shellW)); } }
+#menu { position: fixed; inset: 0; z-index: 10; background: rgba(3, 4, 8, .9); backdrop-filter: blur(8px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#menu[hidden], #ana[hidden], #anaList[hidden], #anaTag[hidden], #cockCard[hidden] { display: none; }
+#menuIn { max-width: 1080px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 14px 30px; }
+#menuIn header { display: flex; justify-content: space-between; align-items: center; font-size: 20px; }
+#menuIn header b { color: var(--acc); letter-spacing: .06em; }
+#menuClose { width: 40px; height: 40px; font-size: 20px; padding: 0; }
+#menuGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+#menuGrid .card { display: flex; gap: 12px; text-align: left; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .04); align-items: flex-start; }
+#menuGrid .card.cur { border-color: var(--acc); }
+#menuGrid .card.soon { opacity: .55; }
+#menuGrid .prev { flex: none; width: 120px; height: 80px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+#menuGrid .prev svg { width: 100%; height: 100%; display: block; }
+#menuGrid .txt b { font-size: 15px; } #menuGrid .txt em { font-style: normal; font-size: 11px; color: var(--acc); margin-left: 4px; }
+#menuGrid .txt p { margin: 4px 0; font-size: 13px; color: var(--txt); opacity: .9; }
+#menuGrid .txt ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; color: var(--dim); }
+@media (max-width: 500px) { #menuGrid .prev { width: 88px; height: 64px; } #menuGrid { grid-template-columns: 1fr; } }
+
+/* ── Anatomía ── */
+#ana { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#anaC, #anaBH { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#anaBH[hidden], #anaC[hidden] { display: none; }
+#anaTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#anaTop > button:not(.q) { background: var(--panel); padding: 6px 10px; }
+#anaTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+#anaTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; }
+#anaTop .seg[hidden] { display: none; }
+#anaPick { font-weight: 600; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#anaTag { position: fixed; z-index: 4; transform: translate(-50%, -150%); background: rgba(10, 12, 18, .92); border: 1px solid var(--acc); color: var(--txt); padding: 4px 9px; border-radius: 9px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+#anaPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+@media (min-width: 860px) { #anaPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #anaGrip { display: none; } #anaTop { right: 384px; } }
+@media (max-width: 859px) {
+  #anaPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #anaPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #anaGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #anaGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+}
+#anaBody h2 { margin: 2px 0 0; font-size: 18px; }
+#anaBody p { line-height: 1.5; font-size: 13px; margin: 6px 0; }
+#anaBody .layers { display: flex; flex-direction: column; gap: 4px; }
+#anaBody .layers button { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 7px 9px; }
+#anaBody .layers button.on { background: rgba(242, 179, 91, .18); border-color: var(--acc); color: var(--txt); font-weight: 500; }
+#anaBody .layers i, .lcard h3 i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid rgba(255,255,255,.25); }
+#anaBody .layers small { color: var(--dim); font-size: 11px; }
+.lcard { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .03); }
+.lcard h3 { margin: 0 0 4px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.lcard h3 em { font-style: normal; font-size: 11px; color: var(--acc); border: 1px solid var(--acc); border-radius: 6px; padding: 0 5px; }
+.lcard .row b { max-width: 62%; }
+.cmp { display: flex; gap: 10px; align-items: center; }
+.src { margin: 4px 0; padding-left: 16px; font-size: 12px; color: var(--dim); }
+#anaList { position: absolute; inset: 0; z-index: 6; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-end; justify-content: center; }
+#anaList .sheet { background: #10121a; border: 1px solid var(--line); border-radius: 16px 16px 0 0; width: min(720px, 100%); max-height: 80vh; overflow-y: auto; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); }
+@media (min-width: 860px) { #anaList { align-items: center; } #anaList .sheet { border-radius: 16px; } }
+@media (min-width: 1180px) { body.cock #rayCard, body.cock #farCard, body.cock #inset { top: calc(max(10px, env(safe-area-inset-top)) + 210px); } body.cock #rayCard, body.cock #farCard { max-height: calc(100vh - 230px); } }
+#anaTop { top: max(10px, env(safe-area-inset-top)); }
+@media (max-width: 859px) { #anaTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); } }
+#anaTop > button.on { background: var(--acc); color: #1a1206; }
+#funTop > b { display: none; }
+@media (min-width: 1180px) { body.cock #fallUI { transform: none; left: 252px; } }
+@media (min-width: 860px) and (max-width: 1179px) { #top { top: calc(max(10px, env(safe-area-inset-top)) + 46px); left: 10px !important; justify-content: flex-start; } #fallUI { top: calc(max(10px, env(safe-area-inset-top)) + 94px); } }
 </style>
 </head>
 <body>
@@ -222,6 +305,39 @@ select { width: 100%; padding: 8px; background: #11131a; color: var(--txt); bord
   <div class="rayHead"><b>Lo que ve alguien lejos</b><button id="farClose" aria-label="Cerrar">×</button></div>
   <canvas id="farC"></canvas>
   <div id="farText"></div>
+</div>
+
+<div id="shell">
+  <button id="menuBtn" aria-label="Secciones">☰ <span id="secName">Agujero negro</span></button>
+  <button id="cockChip" aria-label="Cabina de métricas"></button>
+  <div id="cockCard" hidden></div>
+</div>
+
+<div id="menu" hidden>
+  <div id="menuIn">
+    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><button id="menuClose" aria-label="Cerrar menú">×</button></header>
+    <p class="note">Elegí qué explorar. Todo sigue la física real y cada número tiene un "?" que explica por qué es así.</p>
+    <div id="menuGrid"></div>
+  </div>
+</div>
+
+<div id="ana" hidden>
+  <canvas id="anaC"></canvas>
+  <canvas id="anaBH" hidden></canvas>
+  <div id="anaTop" class="secTop">
+    <button id="anaPrev" aria-label="Anterior">‹</button>
+    <button id="anaPick">Tierra ▾</button>
+    <button id="anaNext" aria-label="Siguiente">›</button>
+    <div class="seg" id="anaScale"><button data-s="real">Escala real</button><button data-s="vis">Capas visibles</button></div>
+    <button id="anaSpinBtn" class="on" aria-label="Hacer girar el astro">Girar</button>
+    <button class="q" data-q="anaScale" aria-label="Qué es">?</button>
+  </div>
+  <div id="anaTag" hidden></div>
+  <aside id="anaPanel">
+    <button id="anaGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="anaBody" class="pane"></div>
+  </aside>
+  <div id="anaList" hidden><div class="sheet"><div class="rayHead"><b>Elegí un astro</b><button id="anaListClose" aria-label="Cerrar">×</button></div><div id="anaListIn"></div></div></div>
 </div>
 
 <div id="toast" hidden></div>
@@ -3125,6 +3241,919 @@ window.__sim = { rt, gl, S, markDirty, setMode, camera, releaseFall, stepFall, P
     penL: ['Giro que pierde', 'El pedazo que cae lleva momento angular en contra del giro: el agujero gira un poco menos. Repetido muchas veces, se puede extraer hasta ~29 % de la masa de un agujero con giro máximo.'],
     penR: ['Dónde se parte', 'En el punto más cercano de la trayectoria de la partícula, que queda dentro de la ergosfera (en el ecuador, la ergosfera llega hasta 2 M).'],
   });
+})();
+</script>
+<script>// Datos de la sección Anatomía. Radios de capa como fracción del radio del astro (0..1).
+// st: s sólido, l líquido, g gas/fluido, p plasma, m mezcla/papilla, d materia degenerada.
+// u: true → límite o capa incierta (modelos que compiten).
+(function (root) {
+'use strict';
+const C = {
+  feS: '#c8ccd4', feL: '#e98a3a', feSL: '#d9a066', mantD: '#8f3a22', mant: '#b5582f', mantU: '#c4703f', crust: '#7c6a57', basalt: '#4f4944',
+  rockH: '#6e5b47', mud: '#5d5240', water: '#2e6db1', brine: '#3f7f9e', ice: '#dcecf4', iceHP: '#9cc4db', slush: '#7fb3c9', clath: '#b9c9cf',
+  hMet: '#7d8ba3', hMol: '#e3c495', hMolS: '#e8d5a4', ionic: '#3aa3b6', iceGiantEnv: '#8fd3dc', neptEnv: '#4f7fd8',
+  core: '#fff6c2', rad: '#ffd36b', conv: '#ff9a3c', photo: '#ffb347', pasta: '#c5a3ff', nCore: '#6f86ff', nIn: '#9fb4ff', crustN: '#d7dce6',
+  co: '#e8f0ff', he: '#bfe3ff', h: '#ffffff', dust: '#3c3530', porous: '#6a5e52', metal: '#a9a59c',
+};
+const B = [];
+const add = (o) => B.push(o);
+
+// ─── Estrella ───────────────────────────────────────────────────────────────
+add({ id: 'sol', n: 'Sol', g: 'Estrella', R: 695700, M: '1,989 × 10³⁰ kg', rho: 1.41, moi: 0.07, surf: 'star', look: [1, .72, .3],
+  how: 'Heliosismología: la superficie del Sol vibra con millones de modos de sonido, y las frecuencias dicen a qué velocidad viaja el sonido a cada profundidad (SOHO, SDO, red GONG). Los neutrinos que llegan directo desde el núcleo (Borexino detectó los del ciclo CNO) confirman la temperatura central.',
+  key: 'El factor de momento de inercia 0,07 es bajísimo: la masa está muy concentrada en el centro. La mitad de la masa del Sol está dentro de una cuarta parte de su radio.',
+  L: [
+    { r: .25, n: 'Núcleo', st: 'p', c: C.core, comp: 'Plasma de hidrógeno y helio', T: '≈15,7 millones K', rho: 'hasta ≈150 g/cm³', why: 'Solo acá la temperatura y la presión alcanzan para fusionar hidrógeno en helio. Toda la energía del Sol nace en esta esfera; afuera de ella la fusión prácticamente se apaga.' },
+    { r: .70, n: 'Zona radiativa', st: 'p', c: C.rad, comp: 'Plasma muy denso', T: '7 a 2 millones K', rho: '20 a 0,2 g/cm³', why: 'La energía avanza como luz que se absorbe y se reemite una y otra vez: un camino tan errático que tarda decenas a cientos de miles de años en cruzarla. El plasma acá es lo bastante transparente para que la radiación alcance y no haga falta convección.' },
+    { r: .713, n: 'Tacoclina', st: 'p', c: '#ffc060', comp: 'Capa de corte', T: '≈2 millones K', rho: '≈0,2 g/cm³', why: 'Donde la zona radiativa, que gira como un cuerpo rígido, se encuentra con la convectiva, que gira distinto según la latitud. Ese corte estira el campo magnético y se cree que alimenta el ciclo solar de 11 años.' },
+    { r: 1, n: 'Zona convectiva', st: 'p', c: C.conv, comp: 'Plasma que hierve', T: '2 millones K a 5772 K', rho: '0,2 a 10⁻⁷ g/cm³', why: 'Más afuera el plasma se enfría, se vuelve opaco y la luz ya no puede llevar la energía: el gas caliente sube, se enfría y baja, como agua hirviendo. Los gránulos que se ven en la superficie son las tapas de esas celdas.' },
+  ], src: ['Christensen-Dalsgaard et al. 1996 (modelo S)', 'Borexino 2020, neutrinos CNO'] });
+
+// ─── Rocosos ────────────────────────────────────────────────────────────────
+add({ id: 'mercurio', n: 'Mercurio', g: 'Planetas rocosos', R: 2440, M: '3,30 × 10²³ kg', rho: 5.43, moi: 0.346, surf: 'rock', look: [.55, .53, .5],
+  how: 'MESSENGER midió su campo de gravedad, sus mareas y el bamboleo de su giro (libración). Con eso se separa qué parte del planeta gira "suelta" sobre un núcleo líquido.',
+  key: 'El núcleo metálico ocupa el 83 % del radio: es el planeta más "de hierro" del sistema solar. Probablemente un gran impacto le arrancó buena parte de la roca original.',
+  L: [
+    { r: .41, n: 'Núcleo interno sólido', st: 's', c: C.feS, u: true, comp: 'Hierro y níquel', T: '≈2000 K o más', rho: '≈8 g/cm³', why: 'El planeta se enfría desde adentro hacia afuera del núcleo: el hierro cristaliza primero en el centro porque ahí la presión sube el punto de fusión. Su tamaño exacto todavía es incierto (entre 30 y 70 % del núcleo).' },
+    { r: .828, n: 'Núcleo externo líquido', st: 'l', c: C.feL, comp: 'Hierro con azufre y silicio', T: '≈1900 a 2300 K', rho: '≈7 g/cm³', why: 'Los elementos livianos bajan el punto de fusión del hierro y lo mantienen líquido. Su movimiento genera el campo magnético débil que midió MESSENGER.' },
+    { r: .986, n: 'Manto', st: 's', c: C.mant, comp: 'Silicatos pobres en hierro', T: '≈700 a 1900 K', rho: '≈3,3 g/cm³', why: 'Una capa delgada de roca: apenas unos 400 km sobre un núcleo gigante.' },
+    { r: 1, n: 'Corteza', st: 's', c: C.basalt, comp: 'Lavas antiguas', T: '100 a 700 K en la superficie', rho: '≈2,9 g/cm³', why: 'Unos 35 km de roca solidificada. Mercurio se encogió al enfriarse su núcleo, y la corteza quedó arrugada con escarpas de cientos de kilómetros.' },
+  ], src: ['Hauck et al. 2013', 'Genova et al. 2019, GRL'] });
+
+add({ id: 'venus', n: 'Venus', g: 'Planetas rocosos', R: 6052, M: '4,87 × 10²⁴ kg', rho: 5.24, moi: 0.337, surf: 'cloud', look: [.9, .82, .6],
+  how: 'Venus casi no fue medida por dentro. En 2021, años de ecos de radar desde la Tierra permitieron medir la precesión de su eje y de ahí el momento de inercia (0,337 ± 0,024).',
+  key: 'Es del tamaño de la Tierra pero no tiene campo magnético propio: su núcleo, si es líquido, no está convectando. Sin placas tectónicas, el calor sale más despacio.',
+  L: [
+    { r: .58, n: 'Núcleo', st: 'l', c: C.feSL, u: true, comp: 'Hierro y níquel', T: '≈4000 a 5000 K (estimado)', rho: '≈10 a 12 g/cm³', why: 'De la densidad y del momento de inercia sale un núcleo de unos 3500 ± 500 km de radio. No se sabe si tiene parte sólida.' },
+    { r: .995, n: 'Manto', st: 's', c: C.mant, comp: 'Silicatos', T: '≈1000 a 4000 K', rho: '3,3 a 5,5 g/cm³', why: 'Por la semejanza con la Tierra se espera un manto parecido, pero sin una tapa que se recicle en placas: el calor se acumula y sale en episodios volcánicos.' },
+    { r: 1, n: 'Corteza', st: 's', c: C.basalt, comp: 'Basalto', T: '≈735 K en la superficie', rho: '≈2,9 g/cm³', why: 'Unos 10 a 30 km. La superficie es joven (unos cientos de millones de años): la renovó un vulcanismo masivo.' },
+  ], src: ['Margot et al. 2021, Nature Astronomy', 'Shah et al. 2022, ApJ'] });
+
+add({ id: 'tierra', n: 'Tierra', g: 'Planetas rocosos', R: 6371, M: '5,97 × 10²⁴ kg', rho: 5.51, moi: 0.3307, surf: 'earth', look: [.25, .45, .75],
+  how: 'Sismología: millones de terremotos registrados. Las ondas S no atraviesan líquidos, y su "sombra" reveló el núcleo líquido; Inge Lehmann descubrió en 1936 el núcleo interno sólido por ondas que rebotaban en él.',
+  key: 'El núcleo interno crece unos milímetros por año a medida que el planeta se enfría. Ese cristalizar suelta calor y elementos livianos que agitan el núcleo externo y mantienen el campo magnético.',
+  L: [
+    { r: .1917, n: 'Núcleo interno', st: 's', c: C.feS, comp: 'Hierro y níquel', T: '≈5200 a 5700 K', rho: '≈13 g/cm³', why: 'Está tan caliente como la superficie del Sol, pero la presión (3,6 millones de atmósferas) lo obliga a ser sólido.' },
+    { r: .546, n: 'Núcleo externo', st: 'l', c: C.feL, comp: 'Hierro, níquel y elementos livianos', T: '≈4000 a 5200 K', rho: '≈10 a 12 g/cm³', why: 'Un océano de metal líquido de 2260 km de espesor. Su convección y la rotación generan el campo magnético que nos protege del viento solar.' },
+    { r: .895, n: 'Manto inferior', st: 's', c: C.mantD, comp: 'Bridgmanita y ferropericlasa', T: '≈1900 a 4000 K', rho: '4,4 a 5,6 g/cm³', why: 'Es sólido, pero a escala de millones de años fluye como un caramelo: esa convección lenta mueve las placas.' },
+    { r: .9945, n: 'Manto superior', st: 's', c: C.mant, comp: 'Olivino y piroxenos', T: '≈500 a 1900 K', rho: '3,3 a 4 g/cm³', why: 'A 660 km de profundidad los minerales cambian de estructura por la presión; ese cambio marca el límite con el manto inferior.' },
+    { r: 1, n: 'Corteza', st: 's', c: C.crust, comp: 'Granito (continentes) y basalto (océanos)', T: '≈290 K en la superficie', rho: '2,7 a 3 g/cm³', why: 'Muy fina: de 5 a 10 km bajo los océanos y de 30 a 70 km bajo los continentes. Es la espuma liviana que flotó al diferenciarse el planeta.' },
+  ], src: ['Dziewonski & Anderson 1981 (PREM)', 'Lehmann 1936'] });
+
+add({ id: 'luna', n: 'Luna', g: 'Planetas rocosos', R: 1737.4, M: '7,35 × 10²² kg', rho: 3.34, moi: 0.3929, surf: 'moon', look: [.62, .62, .6],
+  how: 'Sismómetros de las misiones Apolo, gravedad de GRAIL y espejos dejados en la superficie que se usan para medir la distancia con láser al milímetro. La forma en que la Luna se deforma con las mareas revela un interior blando.',
+  key: 'El momento de inercia (0,393) está cerca del de una esfera uniforme (0,4): la Luna tiene un núcleo diminuto, solo un 1 a 2 % de su masa.',
+  L: [
+    { r: .149, n: 'Núcleo interno sólido', st: 's', c: C.feS, comp: 'Hierro', T: '≈1600 a 1700 K', rho: '≈7,8 g/cm³', why: 'Un análisis de 2023 que combinó todos los datos encontró un núcleo sólido de 258 ± 40 km con densidad de hierro.' },
+    { r: .19, n: 'Núcleo externo líquido', st: 'l', c: C.feL, u: true, comp: 'Hierro con azufre', T: '≈1700 K', rho: '≈5 a 7 g/cm³', why: 'Detectado por cómo se frena la rotación lunar: un núcleo líquido disipa energía. Hace miles de millones de años generó un campo magnético que quedó grabado en rocas lunares.' },
+    { r: .276, n: 'Capa parcialmente fundida', st: 'm', c: '#a24a2c', u: true, comp: 'Roca con un poco de material fundido, rica en ilmenita', T: '≈1600 K', rho: '≈3,4 g/cm³', why: 'Las ondas sísmicas se frenan acá. Se explica por un "vuelco" del manto: material denso formado al cristalizar el océano de magma primitivo se hundió hasta el fondo.' },
+    { r: .977, n: 'Manto', st: 's', c: C.mant, comp: 'Olivino y piroxeno', T: '≈300 a 1600 K', rho: '≈3,3 g/cm³', why: 'Se formó al cristalizar un océano de magma que cubrió toda la Luna recién nacida.' },
+    { r: 1, n: 'Corteza', st: 's', c: '#8a8780', comp: 'Anortosita (roca clara)', T: '100 a 390 K en la superficie', rho: '≈2,6 g/cm³', why: 'Unos 34 a 43 km. Es el mineral liviano que flotó en aquel océano de magma, como espuma: por eso las tierras altas son claras.' },
+  ], src: ['Weber et al. 2011, Science', 'Briaud et al. 2023, Nature'] });
+
+add({ id: 'marte', n: 'Marte', g: 'Planetas rocosos', R: 3389.5, M: '6,42 × 10²³ kg', rho: 3.93, moi: 0.3634, surf: 'mars', look: [.75, .38, .22],
+  how: 'El sismómetro de InSight registró más de 1300 martemotos entre 2018 y 2022. Ondas que rebotan en el núcleo y otras que lo atraviesan dieron su tamaño; en 2025 aparecieron señales de un núcleo interno sólido.',
+  key: 'El núcleo es grande y liviano para ser hierro: tiene mucho azufre, oxígeno, carbono e hidrógeno. Hoy no genera campo magnético; lo tuvo hace unos 4000 millones de años.',
+  L: [
+    { r: .181, n: 'Núcleo interno sólido', st: 's', c: C.feS, u: true, comp: 'Hierro y níquel con elementos livianos', T: '≈2000 K o más', rho: '≈7 g/cm³ o más', why: 'Detectado en 2025 (radio de 613 ± 67 km) por ondas que llegan antes de lo esperado y otras que rebotan en su borde. Sorprendió: tanto elemento liviano debería mantenerlo líquido.' },
+    { r: .49, n: 'Núcleo externo líquido', st: 'l', c: C.feL, u: true, comp: 'Hierro con mucho azufre y otros elementos livianos', T: '≈2000 a 2400 K', rho: '≈6 g/cm³', why: 'Medido por ondas reflejadas en su superficie. Al principio se estimó en 1830 km; luego se vio que parte de eso era la capa de abajo.' },
+    { r: .534, n: 'Capa de silicato fundido', st: 'l', c: '#d0603a', u: true, comp: 'Roca fundida', T: '≈2000 K', rho: '≈4 g/cm³', why: 'Una capa de unos 150 km de magma sobre el núcleo, propuesta en 2023. Explica por qué el núcleo parecía más grande y menos denso.' },
+    { r: .987, n: 'Manto', st: 's', c: C.mant, comp: 'Olivino rico en hierro', T: '≈300 a 2000 K', rho: '3,4 a 4 g/cm³', why: 'Más rico en hierro que el terrestre, por eso Marte es rojo cuando ese hierro se oxida en la superficie.' },
+    { r: 1, n: 'Corteza', st: 's', c: '#8c4a2e', comp: 'Basalto', T: '≈210 K promedio', rho: '≈2,6 a 3 g/cm³', why: 'Entre 24 y 72 km según el lugar: mucho más gruesa en el hemisferio sur que en el norte, una asimetría que todavía no tiene explicación definitiva.' },
+  ], src: ['Stähler et al. 2021, Science', 'Khan et al. 2023 y Samuel et al. 2023, Nature', 'Bi et al. 2025, Nature'] });
+
+// ─── Gigantes ───────────────────────────────────────────────────────────────
+add({ id: 'jupiter', n: 'Júpiter', g: 'Gigantes', R: 69911, M: '1,90 × 10²⁷ kg', rho: 1.33, moi: 0.254, surf: 'bands', look: [.85, .7, .52], obl: 0.065,
+  how: 'Juno mide su campo de gravedad con precisión inédita siguiendo pequeños cambios de velocidad de la sonda. Los coeficientes de gravedad (J2, J4, J6…) dicen cómo está repartida la masa con la profundidad.',
+  key: 'Juno sorprendió: el núcleo no es una bola compacta de roca sino un núcleo "diluido" mezclado con hidrógeno, que se extiende hasta cerca de la mitad del radio.',
+  L: [
+    { r: .55, n: 'Núcleo diluido', st: 'm', c: '#8c7d6b', u: true, comp: 'Roca y hielos disueltos en hidrógeno metálico', T: '≈20 000 K en el centro', rho: '≈4 a 25 g/cm³', why: 'Los elementos pesados no forman una bola: están mezclados de forma gradual. Los modelos lo extienden hasta entre el 30 y el 63 % del radio; una mezcla así se estabiliza sola y frena la convección.' },
+    { r: .83, n: 'Hidrógeno metálico', st: 'l', c: C.hMet, comp: 'Hidrógeno líquido que conduce electricidad', T: '≈10 000 K', rho: '1 a 4 g/cm³', why: 'Con más de un millón de atmósferas los átomos de hidrógeno se aprietan tanto que sueltan sus electrones: se vuelve un metal líquido. Su movimiento genera el campo magnético más fuerte de los planetas.' },
+    { r: .86, n: 'Lluvia de helio', st: 'l', c: '#a9a6a0', u: true, comp: 'Gotas de helio que caen en el hidrógeno', T: '≈6000 K', rho: '≈1 g/cm³', why: 'A cierta presión el helio deja de mezclarse con el hidrógeno y cae en gotas, como el aceite en el agua. Eso explica por qué falta helio en la atmósfera.' },
+    { r: 1, n: 'Hidrógeno molecular', st: 'g', c: C.hMol, comp: 'Hidrógeno y helio, cada vez más denso', T: '≈165 K en la cima de las nubes', rho: '10⁻⁴ a 1 g/cm³', why: 'No hay superficie: el gas se vuelve fluido de a poco al bajar. Arriba están las bandas de nubes de amoníaco, movidas por vientos de cientos de km/h.' },
+  ], src: ['Wahl et al. 2017, GRL', 'Militzer et al. 2022, PSJ'] });
+
+add({ id: 'saturno', n: 'Saturno', g: 'Gigantes', R: 58232, M: '5,68 × 10²⁶ kg', rho: 0.687, moi: 0.21, surf: 'bands', look: [.9, .8, .6], obl: 0.098,
+  how: 'Los anillos funcionan como un sismógrafo gigante: oscilaciones dentro del planeta dejan ondas en el anillo C que Cassini midió. Con eso se "escuchó" el núcleo.',
+  key: 'Es menos denso que el agua. El núcleo difuso abarca el 60 % del radio y está estratificado: capas estables que no se mezclan entre sí.',
+  L: [
+    { r: .6, n: 'Núcleo difuso', st: 'm', c: '#8a7a64', comp: 'Hielo y roca (≈17 masas terrestres) mezclados con hidrógeno', T: '≈10 000 K', rho: '≈2 a 10 g/cm³', why: 'La sismología de anillos mostró que la proporción de material pesado crece suave hacia el centro. Una mezcla así es estable: es como un fango con capas.' },
+    { r: .66, n: 'Hidrógeno metálico y lluvia de helio', st: 'l', c: C.hMet, u: true, comp: 'Hidrógeno metálico con helio que precipita', T: '≈6000 K', rho: '≈1 g/cm³', why: 'Saturno es más frío que Júpiter, así que el helio se separa más: al caer libera energía, y por eso Saturno emite más calor del que debería.' },
+    { r: 1, n: 'Hidrógeno molecular', st: 'g', c: C.hMolS, comp: 'Hidrógeno y helio', T: '≈134 K en la cima de las nubes', rho: '10⁻⁴ a 0,5 g/cm³', why: 'Muy liviano y girando rápido (10,7 h): es el planeta más achatado.' },
+  ], src: ['Mankovich & Fuller 2021, Nature Astronomy', 'Iess et al. 2019, Science'] });
+
+add({ id: 'urano', n: 'Urano', g: 'Gigantes', R: 25362, M: '8,68 × 10²⁵ kg', rho: 1.27, moi: 0.22, surf: 'flat', look: [.62, .85, .88], obl: 0.023,
+  how: 'Solo lo visitó Voyager 2 en 1986. Lo que se sabe sale de su gravedad, su forma y su campo magnético raro, así que los modelos permiten interiores muy distintos.',
+  key: 'Se lo llama "gigante de hielo", pero modelos recientes admiten desde mucho agua hasta mucha roca: su composición real todavía está en discusión.',
+  L: [
+    { r: .22, n: 'Núcleo rocoso', st: 's', c: '#6a5a4a', u: true, comp: 'Roca y metal', T: '≈5000 K', rho: '≈9 g/cm³', why: 'Pequeño comparado con el planeta. Algunos modelos no tienen un borde neto sino una mezcla gradual.' },
+    { r: .76, n: 'Manto de "hielos"', st: 'l', c: C.ionic, comp: 'Agua, amoníaco y metano calientes y a presión', T: '2000 a 5000 K', rho: '≈1 a 4 g/cm³', why: 'No es hielo sólido: es un fluido caliente donde el agua se disocia en iones (agua iónica, y quizá superiónica). Conduce electricidad y genera un campo magnético torcido y descentrado.' },
+    { r: 1, n: 'Envoltura de hidrógeno', st: 'g', c: C.iceGiantEnv, comp: 'Hidrógeno, helio y metano', T: '≈76 K en la cima', rho: '10⁻⁴ a 0,5 g/cm³', why: 'El metano absorbe el rojo: por eso se ve celeste.' },
+  ], src: ['Helled et al. 2010; Nettelmann et al. 2013', 'Morf & Helled 2025, A&A'] });
+
+add({ id: 'neptuno', n: 'Neptuno', g: 'Gigantes', R: 24622, M: '1,02 × 10²⁶ kg', rho: 1.64, moi: 0.23, surf: 'flat', look: [.3, .45, .9], obl: 0.017,
+  how: 'Igual que Urano: solo datos de Voyager 2 (1989), gravedad y campo magnético.',
+  key: 'Más denso que Urano y con mucho más calor interno: emite 2,6 veces la energía que recibe del Sol, Urano casi nada. Nadie sabe bien por qué difieren.',
+  L: [
+    { r: .25, n: 'Núcleo rocoso', st: 's', c: '#6a5a4a', u: true, comp: 'Roca y metal', T: '≈5000 a 7000 K', rho: '≈9 g/cm³', why: 'Modelos de 2025 sugieren que Neptuno puede ser más rocoso que Urano.' },
+    { r: .8, n: 'Manto de "hielos"', st: 'l', c: '#3d8fc0', comp: 'Agua, amoníaco y metano iónicos', T: '2000 a 5000 K', rho: '≈1 a 4 g/cm³', why: 'Un fluido conductor. Se ha propuesto que la presión rompe el metano y forma "lluvia de diamantes" que se hunde.' },
+    { r: 1, n: 'Envoltura de hidrógeno', st: 'g', c: C.neptEnv, comp: 'Hidrógeno, helio y metano', T: '≈72 K en la cima', rho: '10⁻⁴ a 0,5 g/cm³', why: 'Tiene los vientos más rápidos medidos en un planeta: hasta unos 2000 km/h.' },
+  ], src: ['Nettelmann et al. 2013', 'Morf & Helled 2025, A&A'] });
+
+// ─── Lunas de Júpiter ───────────────────────────────────────────────────────
+add({ id: 'io', n: 'Ío', g: 'Lunas de Júpiter', R: 1821.6, M: '8,93 × 10²² kg', rho: 3.53, moi: 0.378, surf: 'io', look: [.9, .8, .35],
+  how: 'Galileo y Juno midieron su gravedad. En 2024 Juno midió cuánto se deforma Ío con las mareas de Júpiter: si tuviera un océano de magma bajo la corteza se estiraría mucho más.',
+  key: 'Es el cuerpo con más volcanes del sistema solar, calentado por las mareas de Júpiter. Pero no tiene un océano de magma: el magma sube y erupciona antes de acumularse.',
+  L: [
+    { r: .48, n: 'Núcleo', st: 'l', c: C.feSL, u: true, comp: 'Hierro y sulfuro de hierro', T: '≈1800 K', rho: '≈5 a 8 g/cm³', why: 'Entre 650 y 950 km de radio, según si es hierro puro o sulfuro. No genera campo magnético propio.' },
+    { r: .975, n: 'Manto', st: 's', c: '#c06a30', comp: 'Silicatos, mayormente sólidos', T: '≈1500 a 1800 K', rho: '≈3,3 g/cm³', why: 'La fricción de las mareas lo calienta y lo funde parcialmente, pero la medición de 2024 indica que es mayormente sólido.' },
+    { r: 1, n: 'Corteza', st: 's', c: '#d8b84a', comp: 'Silicatos y azufre', T: '≈110 K salvo en los volcanes', rho: '≈3 g/cm³', why: 'De 20 a 50 km. Se renueva todo el tiempo con lava: no se ven cráteres de impacto.' },
+  ], src: ['Anderson et al. 2001, JGR', 'Park et al. 2025, Nature'] });
+
+add({ id: 'europa', n: 'Europa', g: 'Lunas de Júpiter', R: 1560.8, M: '4,80 × 10²² kg', rho: 3.01, moi: 0.346, surf: 'ice', look: [.88, .83, .72],
+  how: 'Gravedad de Galileo (momento de inercia) y sobre todo su magnetómetro: Europa responde al campo cambiante de Júpiter como un conductor, y lo más simple que lo explica es un océano salado global.',
+  key: 'Tiene más agua líquida que todos los océanos de la Tierra juntos, en contacto con roca: uno de los mejores lugares para buscar vida.',
+  L: [
+    { r: .38, n: 'Núcleo metálico', st: 's', c: C.feS, u: true, comp: 'Hierro y sulfuro de hierro', T: '≈1500 K (estimado)', rho: '≈5 a 8 g/cm³', why: 'Su tamaño no está medido: los modelos dan entre el 12 y el 43 % del radio. No genera campo magnético.' },
+    { r: .91, n: 'Manto rocoso', st: 's', c: C.mant, comp: 'Silicatos', T: '≈300 a 1500 K', rho: '≈3,3 g/cm³', why: 'El fondo del océano: si hay actividad volcánica o fuentes hidrotermales acá, el océano recibe química y energía.' },
+    { r: .987, n: 'Océano', st: 'l', c: C.water, comp: 'Agua salada', T: '≈270 K', rho: '≈1,05 g/cm³', why: 'La capa de agua (océano + hielo) mide entre 80 y 170 km. Se mantiene líquida por el calor de las mareas y el de la roca.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, u: true, comp: 'Hielo de agua con sales', T: '≈100 K en la superficie', rho: '≈0,92 g/cm³', why: 'Su espesor es una de las grandes preguntas: estimaciones de unos pocos km a más de 25 km. Europa Clipper la va a medir con radar.' },
+  ], src: ['Anderson et al. 1998, Science', 'Roberts et al. 2023, Space Sci. Rev.'] });
+
+add({ id: 'ganimedes', n: 'Ganímedes', g: 'Lunas de Júpiter', R: 2634.1, M: '1,48 × 10²³ kg', rho: 1.94, moi: 0.3105, surf: 'ice2', look: [.6, .56, .5],
+  how: 'Gravedad de Galileo, su propio campo magnético, y las auroras observadas con Hubble: el océano salado amortigua el bamboleo de las auroras.',
+  key: 'Es la luna más grande y la única con campo magnético propio, generado en un núcleo de hierro líquido. Su momento de inercia (0,31) es el más bajo de todos los cuerpos sólidos: está muy diferenciada.',
+  L: [
+    { r: .27, n: 'Núcleo de hierro', st: 'l', c: C.feL, u: true, comp: 'Hierro y sulfuro de hierro', T: '≈1500 a 2000 K', rho: '≈5 a 8 g/cm³', why: 'Entre 600 y 1150 km de radio según cuánto azufre tenga. Al menos una parte está líquida y convecta: genera el campo magnético.' },
+    { r: .6, n: 'Manto rocoso', st: 's', c: C.mant, comp: 'Silicatos', T: '≈300 a 1500 K', rho: '≈3,3 g/cm³', why: 'Roca que se separó del hielo cuando Ganímedes se calentó de joven.' },
+    { r: .905, n: 'Hielo de alta presión', st: 's', c: C.iceHP, comp: 'Hielo V y VI', T: '≈250 a 300 K', rho: '≈1,3 g/cm³', why: 'Con tanta presión el hielo es más denso que el agua y se hunde: separa al océano de la roca, a diferencia de Europa.' },
+    { r: .943, n: 'Océano', st: 'l', c: C.water, comp: 'Agua salada', T: '≈260 a 270 K', rho: '≈1,1 g/cm³', why: 'Unos 100 km de espesor, a unos 150 km de profundidad. Tiene más agua que la Tierra.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo I', T: '≈110 K en la superficie', rho: '≈0,93 g/cm³', why: 'Mezcla de terrenos oscuros antiguos y bandas claras más jóvenes con surcos tectónicos.' },
+  ], src: ['Anderson et al. 1996, Nature', 'Saur et al. 2015, JGR'] });
+
+add({ id: 'calisto', n: 'Calisto', g: 'Lunas de Júpiter', R: 2410.3, M: '1,08 × 10²³ kg', rho: 1.83, moi: 0.3549, surf: 'ice3', look: [.45, .4, .35],
+  how: 'Gravedad de Galileo. El océano se deduce del magnetómetro; un reanálisis de 2025 lo respalda, aunque se debate.',
+  key: 'Su momento de inercia (0,355) dice que roca y hielo están solo parcialmente separados: se habría formado lento y frío, sin fundirse del todo.',
+  L: [
+    { r: .6, n: 'Interior rocoso con hielo', st: 'm', c: '#6a5a4a', u: true, comp: 'Más roca hacia el centro', T: '≈300 a 1000 K', rho: '≈2,5 a 3,5 g/cm³', why: 'No hay un núcleo neto: la proporción de roca crece de a poco con la profundidad.' },
+    { r: .875, n: 'Manto de hielo y roca', st: 'm', c: C.rockH, comp: 'Mezcla de hielo y roca', T: '≈250 a 300 K', rho: '≈1,8 a 2,5 g/cm³', why: 'Material que nunca terminó de separarse.' },
+    { r: .938, n: 'Océano', st: 'l', c: C.water, u: true, comp: 'Agua salada', T: '≈260 K', rho: '≈1,05 g/cm³', why: 'Profundidad y espesor no están medidos. Juice y Europa Clipper pueden confirmarlo.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: '#b8b0a2', comp: 'Hielo con polvo oscuro', T: '≈120 K', rho: '≈0,95 g/cm³', why: 'La superficie más craterizada del sistema solar: casi no tuvo actividad interna que la renovara.' },
+  ], src: ['Anderson et al. 2001, Icarus', 'Cochrane et al. 2025'] });
+
+// ─── Lunas de Saturno ───────────────────────────────────────────────────────
+add({ id: 'titan', n: 'Titán', g: 'Lunas de Saturno', R: 2574.7, M: '1,35 × 10²³ kg', rho: 1.88, moi: 0.3414, surf: 'haze', look: [.85, .6, .25],
+  how: 'Cassini midió su gravedad y cuánto se deforma con las mareas de Saturno (número de Love). Durante años eso se leyó como un océano; un reanálisis de diciembre de 2025 dice que la energía que disipa es incompatible con un océano global.',
+  key: 'Debate abierto: el modelo clásico tiene un océano a 50 a 100 km bajo el hielo; el nuevo propone una capa de hielo blando ("aguanieve") de cientos de km, con bolsones de agua.',
+  L: [
+    { r: .767, n: 'Núcleo de roca hidratada', st: 's', c: C.rockH, comp: 'Silicatos con agua en su estructura', T: '≈500 a 1000 K', rho: '≈2,5 g/cm³', why: 'Titán está solo parcialmente diferenciado (momento de inercia 0,34): la roca no llegó a secarse ni a soltar un núcleo de hierro.' },
+    { r: .92, n: 'Hielo de alta presión blando u océano', st: 'm', c: C.slush, u: true, comp: 'Hielo de alta presión con agua entre cristales', T: '≈250 a 270 K', rho: '≈1,2 g/cm³', why: 'Según Petricca et al. 2025, una capa espesa que fluye y disipa mucha energía de marea. En el modelo anterior, buena parte de esto era un océano líquido.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo con metano y orgánicos', T: '≈94 K en la superficie', rho: '≈0,93 g/cm³', why: 'Encima hay lagos de metano y una atmósfera más densa que la terrestre.' },
+  ], src: ['Iess et al. 2012, Science', 'Petricca et al. 2025, Nature'] });
+
+add({ id: 'encelado', n: 'Encélado', g: 'Lunas de Saturno', R: 252.1, M: '1,08 × 10²⁰ kg', rho: 1.61, moi: 0.331, surf: 'ice', look: [.95, .97, 1],
+  how: 'Cassini atravesó sus géiseres y midió su gravedad y su libración: la corteza se bambolea más de lo que podría si estuviera pegada al núcleo, así que flota sobre un océano global.',
+  key: 'Lanza el océano al espacio: los chorros del polo sur traen sal, sílice y orgánicos, señales de agua caliente en contacto con roca.',
+  L: [
+    { r: .754, n: 'Núcleo rocoso poroso', st: 's', c: C.rockH, comp: 'Roca porosa empapada en agua', T: '≈300 a 450 K', rho: '≈2,4 g/cm³', why: 'Unos 190 km de radio. Las mareas lo calientan al flexionarlo: el agua que circula por sus poros produce fuentes hidrotermales.' },
+    { r: .912, n: 'Océano', st: 'l', c: C.water, comp: 'Agua salada alcalina', T: '≈273 K', rho: '≈1,03 g/cm³', why: 'Unos 30 a 40 km de profundidad en promedio, más en el polo sur.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo de agua casi puro', T: '≈75 K (más caliente en las grietas)', rho: '≈0,92 g/cm³', why: 'Unos 20 a 25 km en promedio, pero menos de 5 km en el polo sur, donde salen los chorros por las "rayas de tigre".' },
+  ], src: ['Thomas et al. 2016, Icarus', 'Čadek et al. 2016, GRL'] });
+
+add({ id: 'mimas', n: 'Mimas', g: 'Lunas de Saturno', R: 198.2, M: '3,75 × 10¹⁹ kg', rho: 1.15, surf: 'moon', look: [.75, .75, .74],
+  how: 'Cassini midió su bamboleo y la deriva de su órbita. En 2024 se mostró que ningún núcleo rígido explica ambas cosas a la vez: hace falta un océano.',
+  key: 'Llena de cráteres, parecía muerta. Pero tendría un océano muy joven, de entre 2 y 25 millones de años: todavía no llegó a marcar la superficie.',
+  L: [
+    { r: .45, n: 'Núcleo rocoso', st: 's', c: C.rockH, u: true, comp: 'Roca', T: '≈200 K', rho: '≈2 a 3 g/cm³', why: 'Tamaño mal acotado (entre 80 y 180 km según los modelos).' },
+    { r: .87, n: 'Océano joven', st: 'l', c: C.water, u: true, comp: 'Agua', T: '≈273 K', rho: '≈1 g/cm³', why: 'Se habría formado recién, cuando su órbita se volvió más excéntrica y las mareas aumentaron.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo', T: '≈64 K', rho: '≈0,92 g/cm³', why: 'Entre 20 y 30 km. El gran cráter Herschel le da su aspecto de "Estrella de la Muerte".' },
+  ], src: ['Lainey et al. 2024, Nature'] });
+
+add({ id: 'dione', n: 'Dione', g: 'Lunas de Saturno', R: 561.4, M: '1,10 × 10²¹ kg', rho: 1.48, surf: 'ice2', look: [.85, .85, .83],
+  how: 'Cassini midió su gravedad en tres pasadas cercanas. Cómo compensa la topografía sugiere una corteza que flota sobre un océano.',
+  key: 'Sería un Encélado más grande y tranquilo: océano sobre un núcleo de roca, pero bajo una corteza mucho más gruesa.',
+  L: [
+    { r: .77, n: 'Núcleo rocoso', st: 's', c: C.rockH, comp: 'Roca hidratada', T: '≈250 a 350 K', rho: '≈2 a 3 g/cm³', why: 'Entre 340 y 450 km de radio.' },
+    { r: .82, n: 'Océano', st: 'l', c: C.water, u: true, comp: 'Agua salada', T: '≈270 K', rho: '≈1,05 g/cm³', why: 'Decenas de km, unos 100 km por debajo de la superficie (Beuthe et al. 2016). Otros análisis dan océanos más delgados.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo', T: '≈87 K', rho: '≈0,93 g/cm³', why: 'Con grandes acantilados de hielo de origen tectónico.' },
+  ], src: ['Beuthe et al. 2016, GRL', 'Zannoni et al. 2020, Icarus'] });
+
+add({ id: 'rea', n: 'Rea', g: 'Lunas de Saturno', R: 763.5, M: '2,31 × 10²¹ kg', rho: 1.24, surf: 'moon', look: [.78, .77, .75],
+  how: 'Una sola pasada útil de Cassini para la gravedad, así que el grado de diferenciación es incierto.',
+  key: 'Probablemente nunca se fundió del todo: roca y hielo están poco separados.',
+  L: [
+    { r: .65, n: 'Interior de roca y hielo', st: 'm', c: C.rockH, u: true, comp: 'Mezcla con más roca hacia el centro', T: '≈200 a 300 K', rho: '≈1,3 a 2 g/cm³', why: 'Los modelos permiten desde un núcleo neto hasta una mezcla casi uniforme.' },
+    { r: 1, n: 'Manto y corteza de hielo', st: 's', c: C.ice, comp: 'Hielo de agua', T: '≈76 K en la superficie', rho: '≈0,93 g/cm³', why: 'Su densidad baja dice que más de la mitad es hielo.' },
+  ], src: ['Anderson & Schubert 2007; Tortora et al. 2016'] });
+
+add({ id: 'tetis', n: 'Tetis', g: 'Lunas de Saturno', R: 531, M: '6,17 × 10²⁰ kg', rho: 0.985, surf: 'ice', look: [.9, .9, .9],
+  how: 'Cassini no pasó lo bastante cerca para medir su gravedad en detalle: lo que se sabe sale de su densidad.',
+  key: 'Densidad 0,98: es casi puro hielo de agua, uno de los cuerpos más livianos de su tamaño.',
+  L: [
+    { r: .3, n: 'Núcleo rocoso pequeño', st: 's', c: C.rockH, u: true, comp: 'Roca', T: '≈150 K', rho: '≈2,5 g/cm³', why: 'Si existe, es pequeño: a lo sumo unos pocos % de la masa es roca.' },
+    { r: 1, n: 'Hielo', st: 's', c: C.ice, comp: 'Hielo de agua', T: '≈86 K', rho: '≈0,93 g/cm³', why: 'El cañón Ithaca Chasma, de 2000 km, podría ser una grieta formada cuando el interior se congeló y se expandió.' },
+  ], src: ['Thomas 2010, Icarus'] });
+
+add({ id: 'japeto', n: 'Jápeto', g: 'Lunas de Saturno', R: 734.4, M: '1,81 × 10²¹ kg', rho: 1.09, surf: 'iapetus', look: [.8, .78, .74], obl: 0.04,
+  how: 'Densidad y forma medidas por Cassini.',
+  key: 'Está "congelado" con la forma achatada de cuando giraba rápido (cada 16 horas) y tiene un cordón montañoso justo en el ecuador.',
+  L: [
+    { r: .4, n: 'Núcleo rocoso', st: 's', c: C.rockH, u: true, comp: 'Roca', T: '≈200 K', rho: '≈2,5 g/cm³', why: 'Poco diferenciado según su densidad: la roca sería poca.' },
+    { r: 1, n: 'Manto de hielo', st: 's', c: C.ice, comp: 'Hielo', T: '≈100 K', rho: '≈0,93 g/cm³', why: 'Se enfrió y endureció antes de terminar de frenar su giro, por eso conserva la forma vieja.' },
+  ], src: ['Castillo-Rogez et al. 2007, Icarus'] });
+
+// ─── Lunas de Urano ─────────────────────────────────────────────────────────
+const uranMoon = (id, n, R, rho, core, hyd, ocean, why, key) => add({ id, n, g: 'Lunas de Urano', R, rho, surf: 'ice3', look: [.6, .58, .56],
+  how: 'Solo hay datos de Voyager 2 (1986): tamaño, densidad y superficie. El interior sale de modelos térmicos (Castillo-Rogez et al. 2023).', key,
+  L: [
+    { r: core, n: 'Núcleo de roca seca', st: 's', c: C.mant, comp: 'Silicatos', T: '≈300 a 600 K', rho: '≈3 g/cm³', why: 'Roca que perdió su agua al calentarse por radiactividad.' },
+    { r: hyd, n: 'Roca hidratada', st: 's', c: C.rockH, comp: 'Silicatos con agua', T: '≈273 K', rho: '≈2,4 g/cm³', why: 'Roca que reaccionó con el agua del océano primitivo.' },
+    ...(ocean ? [{ r: ocean, n: 'Océano residual', st: 'l', c: C.brine, u: true, comp: 'Salmuera con amoníaco', T: '≈250 a 270 K', rho: '≈1,1 g/cm³', why }] : []),
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.clath, comp: 'Hielo con clatratos', T: '≈60 a 80 K', rho: '≈0,95 g/cm³', why: 'Los clatratos (hielo que atrapa gases) aíslan del frío y ayudan a que el interior no se congele del todo.' },
+  ], src: ['Castillo-Rogez et al. 2023, JGR Planets'] });
+uranMoon('titania', 'Titania', 788.9, 1.66, .5, .62, .67, 'Menos de 50 km de espesor si existe. Las mareas de Urano indicarían que hoy tiene un océano.', 'La luna más grande de Urano: la mejor candidata a conservar un océano.');
+uranMoon('oberon', 'Oberón', 761.4, 1.56, .48, .6, .65, 'Menos de 50 km si existe.', 'Llena de cráteres antiguos, pero su tamaño le permitiría retener calor.');
+uranMoon('ariel', 'Ariel', 578.9, 1.59, .5, .62, .66, 'Menos de 30 km si existe.', 'Su superficie es joven y con señales de criovolcanismo.');
+uranMoon('umbriel', 'Umbriel', 584.7, 1.46, .46, .58, .62, 'Menos de 30 km si existe.', 'La más oscura de las grandes lunas de Urano.');
+uranMoon('miranda', 'Miranda', 235.8, 1.2, .4, .55, 0, '', 'Demasiado pequeña: cualquier océano ya se congeló, aunque su superficie "remendada" muestra que alguna vez estuvo activa.');
+
+// ─── Neptuno ────────────────────────────────────────────────────────────────
+add({ id: 'triton', n: 'Tritón', g: 'Lunas de Neptuno', R: 1353.4, M: '2,14 × 10²² kg', rho: 2.06, surf: 'triton', look: [.85, .78, .75],
+  how: 'Voyager 2 (1989): tamaño, densidad y géiseres de nitrógeno. El interior sale de modelos.',
+  key: 'Gira al revés que Neptuno: es un objeto del cinturón de Kuiper capturado. Las mareas de la captura lo habrían fundido por dentro.',
+  L: [
+    { r: .823, n: 'Núcleo de roca y metal', st: 's', c: C.mant, comp: 'Silicatos con algo de hierro', T: '≈300 a 800 K', rho: '≈3 g/cm³', why: 'Su densidad (2,06) implica que entre 55 y 70 % de su masa es roca.' },
+    { r: .916, n: 'Océano', st: 'l', c: C.water, u: true, comp: 'Agua con sales o amoníaco', T: '≈266 K', rho: '≈1,05 g/cm³', why: 'Unos 100 km según modelos; lo sostendrían la radiactividad y las mareas por la inclinación de su eje.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo de agua cubierto de nitrógeno helado', T: '≈38 K en la superficie', rho: '≈0,93 g/cm³', why: 'Una de las superficies más frías medidas; con plumas de nitrógeno de 8 km de altura.' },
+  ], src: ['McKinnon & Kirk 2014', 'Nimmo & Spencer 2015, Icarus'] });
+
+// ─── Enanos y asteroides ────────────────────────────────────────────────────
+add({ id: 'pluton', n: 'Plutón', g: 'Planetas enanos y asteroides', R: 1188.3, M: '1,30 × 10²² kg', rho: 1.85, surf: 'pluto', look: [.85, .72, .6],
+  how: 'New Horizons (2015). La pista clave es Sputnik Planitia: la cuenca está justo enfrente de Caronte, alineada como lo estaría una zona más pesada, y la mejor explicación es un océano que subió bajo la corteza adelgazada.',
+  key: 'Fallas de extensión en la superficie indican que Plutón se expandió: lo que pasa cuando un océano se congela despacio.',
+  L: [
+    { r: .766, n: 'Núcleo rocoso', st: 's', c: C.rockH, comp: 'Roca, quizá hidratada', T: '≈300 a 500 K', rho: '≈2,5 a 3 g/cm³', why: 'Unos 850 a 910 km de radio. Su radiactividad es lo que mantiene tibio el interior.' },
+    { r: .85, n: 'Océano', st: 'l', c: C.water, u: true, comp: 'Agua con amoníaco', T: '≈260 K', rho: '≈1,1 g/cm³', why: 'Probable pero no confirmado; podría estar parcialmente congelado.' },
+    { r: 1, n: 'Corteza de hielo', st: 's', c: C.ice, comp: 'Hielo de agua; capa de clatratos en la base', T: '≈40 K en la superficie', rho: '≈0,95 g/cm³', why: 'Por fuera, nitrógeno, metano y monóxido de carbono helados forman glaciares que fluyen.' },
+  ], src: ['Nimmo et al. 2016, Nature', 'Kamata et al. 2019, Nat. Geosci.'] });
+
+add({ id: 'caronte', n: 'Caronte', g: 'Planetas enanos y asteroides', R: 606, M: '1,59 × 10²¹ kg', rho: 1.7, surf: 'charon', look: [.6, .58, .56],
+  how: 'New Horizons. Un gran sistema de cañones sugiere que se expandió al congelarse un océano antiguo.',
+  key: 'Es tan grande respecto de Plutón que los dos orbitan un punto en el espacio entre ellos.',
+  L: [
+    { r: .66, n: 'Núcleo rocoso', st: 's', c: C.rockH, comp: 'Roca', T: '≈200 a 300 K', rho: '≈2,5 g/cm³', why: 'Más de la mitad de su masa.' },
+    { r: 1, n: 'Manto de hielo', st: 's', c: C.ice, comp: 'Hielo (un antiguo océano congelado)', T: '≈53 K', rho: '≈0,95 g/cm³', why: 'Demasiado pequeño para conservar el océano: se congeló hace mucho y al expandirse rompió la superficie.' },
+  ], src: ['Bierson et al. 2018, Icarus'] });
+
+add({ id: 'eris', n: 'Eris', g: 'Planetas enanos y asteroides', R: 1163, M: '1,65 × 10²² kg', rho: 2.43, surf: 'ice', look: [.95, .95, .95],
+  how: 'Desde la Tierra: Eris y su luna Disnomia se miran siempre la misma cara. Para frenar el giro de Eris así, con una luna tan pequeña, Eris tiene que deformarse y disipar mucho: eso exige un interior diferenciado y caliente.',
+  key: 'Es casi del tamaño de Plutón pero más denso, más rocoso, y su hielo estaría convectando como un queso blando.',
+  L: [
+    { r: .8, n: 'Núcleo rocoso', st: 's', c: C.rockH, comp: 'Roca', T: '≈300 a 600 K', rho: '≈3 g/cm³', why: 'Más del 80 % de la masa sería roca, por su densidad.' },
+    { r: .86, n: 'Océano', st: 'l', c: C.water, u: true, comp: 'Agua', T: '≈260 K', rho: '≈1 g/cm³', why: 'Un modelo térmico de 2025 lo prefiere para explicar la disipación; no está confirmado.' },
+    { r: 1, n: 'Hielo que convecta', st: 's', c: C.ice, comp: 'Hielo de agua; metano helado en la superficie', T: '≈30 a 56 K en la superficie', rho: '≈0,95 g/cm³', why: 'El calor de la roca lo hace circular despacio, a diferencia de la capa rígida de Plutón.' },
+  ], src: ['Nimmo & Brown 2023, Science Advances', 'Akiba & Nimmo 2025'] });
+
+add({ id: 'haumea', n: 'Haumea', g: 'Planetas enanos y asteroides', R: 798, M: '4,0 × 10²¹ kg', rho: 2.0, surf: 'ice', look: [.95, .95, .95], axes: [1.37, 1.09, .7],
+  how: 'Ocultaciones de estrellas (2017) dieron su forma y su anillo. Su forma alargada en equilibrio con el giro dice cuán denso es.',
+  key: 'Gira cada 3,9 horas: tan rápido que se estiró como una pelota de rugby (2300 × 1700 × 1000 km aprox.).',
+  L: [
+    { r: .88, n: 'Núcleo rocoso', st: 's', c: C.rockH, comp: 'Roca hidratada', T: '≈100 a 200 K', rho: '≈2,7 g/cm³', why: 'Casi todo es roca: habría perdido mucho hielo en un choque antiguo que también creó su familia de fragmentos.' },
+    { r: 1, n: 'Capa de hielo', st: 's', c: C.ice, comp: 'Hielo de agua cristalino', T: '≈50 K', rho: '≈0,93 g/cm³', why: 'Delgada, unas decenas de km.' },
+  ], src: ['Ortiz et al. 2017, Nature', 'Dunham et al. 2019'] });
+
+add({ id: 'ceres', n: 'Ceres', g: 'Planetas enanos y asteroides', R: 469.7, M: '9,39 × 10²⁰ kg', rho: 2.16, moi: 0.37, surf: 'ceres', look: [.45, .44, .42],
+  how: 'Dawn orbitó Ceres entre 2015 y 2018, midió su gravedad y bajó a 35 km del cráter Occator, donde vio depósitos de sal salidos de un reservorio de salmuera.',
+  key: 'Momento de inercia 0,37: parcialmente diferenciado. Es un "mundo océano relicto": tuvo un océano que hoy sobrevive como barro y salmuera.',
+  L: [
+    { r: .7, n: 'Manto de roca hidratada', st: 's', c: C.mud, comp: 'Arcillas y silicatos con agua', T: '≈200 a 300 K', rho: '≈2,4 g/cm³', why: 'Dawn no ve más allá de unos 100 km: el centro podría ser más denso, pero no se sabe.' },
+    { r: .915, n: 'Zona con salmuera', st: 'm', c: C.brine, u: true, comp: 'Roca con bolsones de agua muy salada', T: '≈245 K', rho: '≈2 g/cm³', why: 'Restos del océano: la sal baja tanto el punto de congelación que el agua sigue líquida.' },
+    { r: 1, n: 'Corteza', st: 's', c: '#4a4844', comp: 'Hielo, sales, clatratos y minerales hidratados', T: '≈168 K', rho: '≈1,3 a 1,8 g/cm³', why: 'Unos 40 km. Más dura que el hielo puro, por eso los cráteres no se aplanan.' },
+  ], src: ['Park et al. 2016, Nature', 'Raymond et al. 2020, Nature Astronomy'] });
+
+add({ id: 'vesta', n: 'Vesta', g: 'Planetas enanos y asteroides', R: 262.7, M: '2,59 × 10²⁰ kg', rho: 3.46, surf: 'rock', look: [.6, .57, .52], axes: [1.09, 1.09, .85],
+  how: 'Dawn (2011-2012) midió su gravedad. Además tenemos pedazos: los meteoritos HED caídos en la Tierra vienen de Vesta.',
+  key: 'Un protoplaneta que se fundió del todo y se separó en núcleo, manto y corteza como la Tierra, pero quedó a medio camino de ser planeta.',
+  L: [
+    { r: .42, n: 'Núcleo de hierro', st: 's', c: C.feS, comp: 'Hierro y níquel', T: '≈300 K', rho: '≈7,4 g/cm³', why: 'Unos 110 km de radio: el hierro se hundió cuando el aluminio-26 radiactivo fundió el asteroide joven.' },
+    { r: .9, n: 'Manto', st: 's', c: '#7d7a3e', comp: 'Olivino y piroxeno (diogenitas)', T: '≈200 a 300 K', rho: '≈3,2 g/cm³', why: 'El gran impacto que formó la cuenca Rheasilvia casi lo dejó expuesto en el polo sur.' },
+    { r: 1, n: 'Corteza basáltica', st: 's', c: C.basalt, comp: 'Basalto (eucritas)', T: '≈85 a 270 K', rho: '≈2,9 g/cm³', why: 'Lava que salió del interior fundido hace 4500 millones de años.' },
+  ], src: ['Russell et al. 2012, Science', 'Ermakov et al. 2014'] });
+
+add({ id: 'psique', n: 'Psique', g: 'Planetas enanos y asteroides', R: 111, rho: 3.8, surf: 'metal', look: [.55, .55, .55], axes: [1.2, 1, .8],
+  how: 'Desde la Tierra: radar y espectros dicen que la superficie es metálica, pero su densidad (3,4 a 4,1 g/cm³) es la mitad de la del hierro. La sonda Psyche llega en 2029.',
+  key: 'Se pensaba que era el núcleo desnudo de un protoplaneta. La densidad dice que es una mezcla: de 30 a 60 % de metal en volumen.',
+  L: [
+    { r: .95, n: 'Mezcla de metal y roca', st: 's', c: '#8a8780', u: true, comp: 'Hierro-níquel y silicato pobre en hierro', T: '≈150 K', rho: '≈3,4 a 4,1 g/cm³', why: 'Hipótesis principal. Otra: un núcleo metálico muy poroso; otra: roca con metal que subió por "ferrovolcanismo".' },
+    { r: 1, n: 'Regolito metálico', st: 's', c: C.metal, comp: 'Polvo y fragmentos ricos en metal', T: '≈150 K', rho: '≈4 g/cm³', why: 'Lo que vemos con radar es muy reflectante, como el metal.' },
+  ], src: ['Elkins-Tanton et al. 2020, JGR Planets'] });
+
+// ─── Pequeños ───────────────────────────────────────────────────────────────
+add({ id: 'cometa', n: 'Núcleo de cometa (67P)', g: 'Cuerpos pequeños', R: 2.0, rho: 0.53, surf: 'comet', look: [.25, .23, .22], axes: [1.2, .9, .8], bumpy: .25,
+  how: 'Rosetta orbitó el cometa 67P/Churiumov-Guerasimenko y su radar CONSERT lo atravesó entre la sonda y el módulo Philae.',
+  key: 'Densidad 0,53: flotaría en el agua. Tres cuartas partes de su volumen es vacío.',
+  L: [
+    { r: .97, n: 'Interior poroso', st: 'm', c: C.porous, comp: 'Polvo y hielo mezclados, 70-75 % vacío', T: '≈30 a 100 K', rho: '≈0,5 g/cm³', why: 'Pequeños granos se juntaron suavemente al formarse y la gravedad es tan débil que nunca los compactó. El radar no vio grandes huecos: la porosidad es fina y uniforme.' },
+    { r: 1, n: 'Manto de polvo', st: 's', c: C.dust, comp: 'Polvo oscuro con orgánicos', T: '≈200 a 350 K de día', rho: '≈1 g/cm³', why: 'Cuando el hielo de la superficie se evapora deja atrás el polvo: una costra negra como el carbón.' },
+  ], src: ['Kofman et al. 2015, Science', 'Pätzold et al. 2016, Nature'] });
+
+add({ id: 'bennu', n: 'Asteroide montón de escombros (Bennu)', g: 'Cuerpos pequeños', R: 0.245, rho: 1.19, surf: 'rubble', look: [.3, .29, .28], axes: [1.05, 1.05, .9], bumpy: .15,
+  how: 'OSIRIS-REx midió su gravedad siguiendo la sonda y las piedritas que Bennu lanza al espacio. Al tomar la muestra, el brazo se hundió como en una pileta de pelotas.',
+  key: 'No es una roca: son escombros de un choque antiguo que se volvieron a juntar por su propia gravedad, con mucho espacio vacío entre ellos.',
+  L: [
+    { r: .4, n: 'Centro menos denso', st: 'm', c: '#4a4540', u: true, comp: 'Escombros más sueltos', T: '≈250 K', rho: '<1,2 g/cm³', why: 'La gravedad medida pide menos masa en el centro: rastro de cuando Bennu giraba más rápido y tendía a desarmarse por dentro.' },
+    { r: .95, n: 'Escombros', st: 'm', c: C.porous, comp: 'Rocas de todos los tamaños', T: '≈250 a 350 K', rho: '≈1,2 a 1,35 g/cm³', why: 'Bloques de hasta ~145 m. Las propias rocas también son porosas.' },
+    { r: 1, n: 'Superficie suelta', st: 'm', c: '#2b2826', comp: 'Rocas y grava sin cohesión', T: '≈200 a 390 K', rho: '≈1 g/cm³', why: 'Con una gravedad cien mil veces menor que la terrestre, casi nada mantiene unido el material.' },
+  ], src: ['Scheeres et al. 2020, Science Advances', 'Tricarico et al. 2021, Icarus'] });
+
+add({ id: 'lunitas', n: 'Lunas pequeñas e irregulares', g: 'Cuerpos pequeños', R: 11, rho: 1.86, surf: 'rubble', look: [.4, .36, .32], axes: [1.2, .95, .8], bumpy: .3, group: true,
+  how: 'De la mayoría solo se conoce tamaño y, a veces, densidad (por cómo perturban naves o anillos). El ejemplo que se ve es Fobos (Marte), de 22 km de largo.',
+  key: 'Por debajo de unos 200 a 400 km de radio, la gravedad no alcanza para vencer la rigidez del material: no se redondean y nunca se fundieron, así que no se separaron en capas.',
+  L: [
+    { r: .95, n: 'Roca fracturada y porosa', st: 'm', c: C.porous, comp: 'Roca carbonácea fracturada', T: '≈230 K (Fobos)', rho: '≈1,9 g/cm³', why: 'Fobos tiene densidad 1,86 aunque sus rocas serían de 2,5 a 3: hay un 25 a 35 % de vacío. Lo mismo vale para Deimos, Amaltea (densidad ≈0,85), Hiperión (≈0,54, una esponja) y la mayoría de las 300 lunitas del sistema solar.' },
+    { r: 1, n: 'Regolito', st: 'm', c: '#2f2b28', comp: 'Polvo y bloques', T: '≈230 K', rho: '≈1,5 g/cm³', why: 'Metros de polvo generado por impactos.' },
+  ], src: ['Pätzold et al. 2014, Icarus', 'Thomas et al. 2007, Nature (Hiperión)'] });
+
+// ─── Estrellas muertas y otras estrellas ────────────────────────────────────
+add({ id: 'enana_roja', n: 'Enana roja', g: 'Otras estrellas', R: 210000, rho: 15, surf: 'star', look: [1, .35, .15], typ: '0,3 masas solares',
+  how: 'Modelos de estructura estelar contrastados con estrellas en binarias (masa y radio medidos) y con su luz.',
+  key: 'Por debajo de unas 0,35 masas solares la estrella es convectiva entera: mezcla todo su hidrógeno y puede vivir billones de años.',
+  L: [
+    { r: .3, n: 'Núcleo (fusión lenta)', st: 'p', c: '#ffd080', comp: 'Plasma de hidrógeno y helio', T: '≈7 a 9 millones K', rho: '≈50 a 100 g/cm³', why: 'Fusiona hidrógeno muy despacio. El helio producido no se queda acá: la convección lo reparte.' },
+    { r: 1, n: 'Envoltura convectiva', st: 'p', c: '#ff6a2a', comp: 'Plasma opaco', T: 'hasta ≈3300 K en la superficie', rho: 'decreciente', why: 'El plasma frío es tan opaco que la luz no puede llevar la energía: toda la estrella hierve. Por eso tiene manchas y fulguraciones violentas.' },
+  ], src: ['Chabrier & Baraffe 1997, A&A'] });
+
+add({ id: 'gigante_roja', n: 'Gigante roja', g: 'Otras estrellas', R: 70e6, rho: 1e-6, surf: 'star', look: [1, .45, .2], typ: '1 masa solar, ≈100 radios solares', visible: true,
+  how: 'Asterosismología (Kepler, TESS): las oscilaciones mixtas revelan el núcleo denso y si ya quema helio.',
+  key: 'Lo que será el Sol: un núcleo de apenas unas veces el tamaño de la Tierra, con hasta medio Sol de masa,, dentro de una envoltura que llegaría a la órbita de la Tierra.',
+  L: [
+    { r: .0003, n: 'Núcleo de helio degenerado', st: 'd', c: '#f4f6ff', comp: 'Helio; electrones degenerados', T: '≈100 millones K al encender helio', rho: '≈10⁵ a 10⁶ g/cm³', why: 'Sin fusión que lo sostenga, se contrae hasta que lo frena la presión de los electrones (el mismo efecto cuántico de las enanas blancas). Al llegar a 100 millones K enciende el helio de golpe: el "flash de helio".' },
+    { r: .0006, n: 'Capa que quema hidrógeno', st: 'p', c: '#fff0a0', comp: 'Plasma en fusión', T: '≈30 millones K', rho: '≈10 a 100 g/cm³', why: 'La fusión siguió alrededor del núcleo, y es más intensa que antes: la estrella brilla cientos de veces más que el Sol.' },
+    { r: .01, n: 'Zona radiativa', st: 'p', c: '#ffc070', comp: 'Plasma', T: 'millones K', rho: 'muy variable', why: 'Una capa fina donde la energía viaja como luz.' },
+    { r: 1, n: 'Envoltura convectiva', st: 'p', c: '#ff7a3a', comp: 'Plasma tenue, casi vacío', T: '≈4000 K en la superficie', rho: '≈10⁻⁸ g/cm³', why: 'Ese exceso de energía infla la envoltura a cientos de veces el radio del Sol. Es tan tenue que es casi un vacío de laboratorio.' },
+  ], src: ['Bedding et al. 2011, Nature (Kepler)'] });
+
+add({ id: 'supergigante', n: 'Supergigante antes de explotar', g: 'Otras estrellas', R: 560e6, rho: 1e-8, surf: 'star', look: [1, .5, .25], typ: '≈20 masas solares, ≈800 radios solares', visible: true,
+  how: 'Modelos de evolución estelar; las señales de neutrinos de la supernova 1987A y estrellas como Betelgeuse los ponen a prueba.',
+  key: 'Estructura de "cebolla": cada capa más adentro fusiona elementos más pesados, cada vez más rápido. El silicio se consume en un solo día.',
+  L: [
+    { r: .000003, n: 'Núcleo de hierro', st: 'd', c: '#d8dde6', comp: 'Hierro y níquel; electrones degenerados', T: '≈5 a 10 mil millones K', rho: '≈10⁹ g/cm³', why: 'Fusionar hierro no libera energía: lo consume. Cuando pasa de ≈1,4 masas solares colapsa en menos de un segundo y nace una estrella de neutrones o un agujero negro.' },
+    { r: .000008, n: 'Capa de silicio', st: 'p', c: '#b7a8ff', comp: 'Silicio y azufre', T: '≈3 mil millones K', rho: '≈10⁷ g/cm³', why: 'Produce el hierro del núcleo.' },
+    { r: .00002, n: 'Capa de oxígeno', st: 'p', c: '#7fd0ff', comp: 'Oxígeno', T: '≈2 mil millones K', rho: '≈10⁶ g/cm³', why: 'Dura meses.' },
+    { r: .00004, n: 'Capa de neón', st: 'p', c: '#a0ffb0', comp: 'Neón y magnesio', T: '≈1,5 mil millones K', rho: '≈10⁶ g/cm³', why: 'Dura un año aproximadamente.' },
+    { r: .0001, n: 'Capa de carbono', st: 'p', c: '#ffe080', comp: 'Carbono', T: '≈800 millones K', rho: '≈10⁵ g/cm³', why: 'Dura siglos.' },
+    { r: .001, n: 'Capa de helio', st: 'p', c: '#ffc070', comp: 'Helio', T: '≈200 millones K', rho: '≈10³ g/cm³', why: 'Dura cientos de miles de años.' },
+    { r: 1, n: 'Envoltura de hidrógeno', st: 'p', c: '#ff7030', comp: 'Hidrógeno convectivo, muy tenue', T: '≈3500 K en la superficie', rho: '≈10⁻⁹ g/cm³', why: 'La envoltura es enorme: si estuviera en el lugar del Sol llegaría más allá de Marte.' },
+  ], src: ['Woosley, Heger & Weaver 2002, Rev. Mod. Phys.'] });
+
+add({ id: 'enana_blanca', n: 'Enana blanca', g: 'Estrellas muertas', R: 7000, rho: 1e6, surf: 'wd', look: [.85, .9, 1], typ: '0,6 masas solares, tamaño de la Tierra', visible: true,
+  how: 'Las enanas blancas pulsantes vibran y la asterosismología mide sus capas. Gaia mostró una acumulación en el diagrama color-brillo: la energía que liberan al cristalizarse.',
+  key: 'Media masa solar en el tamaño de la Tierra: una cucharadita pesaría toneladas. No fusiona nada: solo se enfría durante miles de millones de años.',
+  L: [
+    { r: .98, n: 'Núcleo de carbono y oxígeno', st: 'd', c: C.co, comp: 'Carbono y oxígeno; electrones degenerados', T: '≈10 millones K (se enfría)', rho: '≈10⁶ g/cm³', why: 'Lo sostiene la presión de degeneración: los electrones no pueden ocupar el mismo estado cuántico y se resisten a apretarse más. Al enfriarse se cristaliza desde el centro: un "diamante" de carbono y oxígeno.' },
+    { r: .995, n: 'Capa de helio', st: 'p', c: C.he, comp: 'Helio', T: 'millones K', rho: '≈10³ a 10⁵ g/cm³', why: 'Alrededor del 1 % de la masa. La gravedad enorme separa los elementos: los pesados se hunden, los livianos flotan.' },
+    { r: 1, n: 'Capa de hidrógeno', st: 'p', c: C.h, comp: 'Hidrógeno', T: '≈5000 a 100 000 K en la superficie', rho: 'muy bajo', why: 'Una piel de apenas el 0,01 % de la masa, que es todo lo que se ve en el espectro.' },
+  ], src: ['Tremblay et al. 2019, Nature (Gaia)', 'Althaus et al. 2010, A&A Rev.'] });
+
+add({ id: 'estrella_neutrones', n: 'Estrella de neutrones', g: 'Estrellas muertas', R: 12, rho: 5e14, surf: 'ns', look: [.7, .8, 1], typ: '1,4 masas solares, ≈12 km', visible: true,
+  how: 'NICER mide cómo la gravedad dobla la luz de las manchas calientes de púlsares: eso da masa y radio (≈12 km para 1,4 masas solares). Las ondas gravitacionales de la fusión GW170817 midieron cuánto se deforman.',
+  key: 'Más masa que el Sol en una esfera del tamaño de una ciudad. Lo que hay en el centro es una de las grandes preguntas abiertas de la física.',
+  L: [
+    { r: .45, n: 'Núcleo interno', st: 'd', c: C.nCore, u: true, comp: '¿Hiperones? ¿Quarks libres?', T: '≈10⁹ K', rho: '>5 × 10¹⁴ g/cm³ (2 a 8 veces un núcleo atómico)', why: 'Densidades que no se alcanzan en ningún laboratorio. Podrían aparecer partículas exóticas o materia de quarks.' },
+    { r: .905, n: 'Núcleo externo', st: 'd', c: C.nIn, comp: 'Neutrones superfluidos, protones superconductores, electrones y muones', T: '≈10⁸ a 10⁹ K', rho: '2 × 10¹⁴ a 5 × 10¹⁴ g/cm³', why: 'La gravedad aplastó electrones contra protones y los convirtió en neutrones. Los neutrones fluyen sin fricción: los saltos repentinos de giro de los púlsares serían este superfluido liberando giro.' },
+    { r: .917, n: 'Pasta nuclear', st: 'd', c: C.pasta, comp: 'Núcleos deformados en "ñoquis, espaguetis y lasañas"', T: '≈10⁸ K', rho: '≈10¹⁴ g/cm³', why: 'La atracción nuclear y la repulsión eléctrica compiten y los núcleos se estiran en tubos y láminas. Sería el material más resistente del universo.' },
+    { r: .975, n: 'Corteza interna', st: 'd', c: '#c7cfe6', comp: 'Red de núcleos bañada en neutrones libres', T: '≈10⁸ K', rho: '4 × 10¹¹ a 10¹⁴ g/cm³', why: 'Pasada cierta densidad los neutrones "gotean" fuera de los núcleos y forman un mar alrededor.' },
+    { r: 1, n: 'Corteza externa', st: 's', c: C.crustN, comp: 'Cristal de núcleos de hierro y más pesados + electrones', T: '≈10⁶ K en la superficie', rho: '10⁴ a 4 × 10¹¹ g/cm³', why: 'Un sólido cristalino unos centenares de metros de espesor. Encima, una atmósfera de centímetros donde se forma la luz que vemos.' },
+  ], src: ['Riley et al. 2019 y Miller et al. 2019, ApJL (NICER)', 'Chamel & Haensel 2008, Living Rev.'] });
+
+// ─── Exoplanetas tipo ───────────────────────────────────────────────────────
+add({ id: 'supertierra', n: 'Supertierra', g: 'Exoplanetas tipo', R: 9600, rho: 7.6, surf: 'rock2', look: [.55, .45, .38], typ: '≈5 masas terrestres, 1,5 radios terrestres',
+  how: 'Se miden masa (por el bamboleo de la estrella) y radio (por el tránsito). El interior sale de comparar con mezclas de hierro y roca a esas presiones, medidas en laboratorio con láseres.',
+  key: 'La presión central llega a decenas de millones de atmósferas: la roca adopta formas que en la Tierra casi no existen.',
+  L: [
+    { r: .55, n: 'Núcleo de hierro', st: 'l', c: C.feL, u: true, comp: 'Hierro y níquel', T: '≈7000 a 10 000 K', rho: '≈15 a 20 g/cm³', why: 'Si la composición es como la terrestre, un tercio de la masa.' },
+    { r: .985, n: 'Manto', st: 's', c: C.mantD, comp: 'Bridgmanita y posperovskita', T: '≈2000 a 7000 K', rho: '5 a 9 g/cm³', why: 'Más presión → minerales más compactos. Se discute si eso favorece o frena la tectónica de placas.' },
+    { r: 1, n: 'Corteza', st: 's', c: C.crust, comp: 'Roca', T: 'depende de la estrella', rho: '≈3 g/cm³', why: 'Con gravedad 2 veces la terrestre, las montañas serían más bajas.' },
+  ], src: ['Valencia et al. 2006, Icarus', 'Zeng et al. 2019, PNAS'] });
+
+add({ id: 'jupiter_caliente', n: 'Júpiter caliente', g: 'Exoplanetas tipo', R: 95000, rho: 0.5, surf: 'hotj', look: [.6, .2, .1], typ: '≈1 masa de Júpiter a 0,05 UA de su estrella', visible: true,
+  how: 'Tránsitos, velocidad radial y espectros de su atmósfera (JWST). El radio inflado es medible y es el gran misterio.',
+  key: 'Muchos son más grandes de lo que deberían: algo deposita calor en su interior (corrientes eléctricas en la atmósfera ionizada, mareas). Por fuera tiene un lado de día de más de 1500 K.',
+  L: [
+    { r: .1, n: 'Núcleo de elementos pesados', st: 'm', c: '#7a6a58', u: true, comp: 'Roca y hielos, quizá disueltos', T: '>20 000 K', rho: '?', why: 'Su tamaño es desconocido; se infiere de la densidad media.' },
+    { r: .75, n: 'Hidrógeno metálico', st: 'l', c: C.hMet, comp: 'Hidrógeno conductor', T: '≈10 000 K', rho: '≈1 g/cm³', why: 'Como en Júpiter, pero más caliente e inflado.' },
+    { r: .93, n: 'Envoltura convectiva', st: 'g', c: '#c08060', comp: 'Hidrógeno y helio', T: 'miles de K', rho: '≈0,1 g/cm³', why: 'El calor interno sale por convección.' },
+    { r: 1, n: 'Capa radiativa irradiada', st: 'g', c: '#ff7040', comp: 'Hidrógeno, helio, vapor de agua, metales', T: '≈1000 a 2500 K', rho: 'muy bajo', why: 'La luz de la estrella calienta tanto la parte de arriba que la convección se frena: una capa radiativa gruesa que atrapa el calor del interior.' },
+  ], src: ['Fortney & Nettelmann 2010; Thorngren & Fortney 2018'] });
+
+add({ id: 'mundo_oceano', n: 'Mundo océano', g: 'Exoplanetas tipo', R: 9500, rho: 4, surf: 'ocean', look: [.15, .35, .7], typ: '≈4 masas terrestres, 50 % agua',
+  how: 'Planetas con densidad entre la roca y el gas, como los de TRAPPIST-1 o Kepler-138d, podrían ser así. Los modelos usan el diagrama de fases del agua medido en laboratorio.',
+  key: 'Un océano de cientos de km sin costas, apoyado en un fondo de hielo caliente: el hielo VII, que solo existe a altísima presión.',
+  L: [
+    { r: .55, n: 'Núcleo de roca y hierro', st: 's', c: C.mant, comp: 'Silicatos y hierro', T: '≈3000 a 5000 K', rho: '≈8 g/cm³', why: 'La mitad de la masa.' },
+    { r: .9, n: 'Hielo VII', st: 's', c: C.iceHP, comp: 'Hielo de alta presión', T: '≈500 a 1000 K', rho: '≈1,6 g/cm³', why: 'Hielo sólido aunque está caliente, por la presión. Aisla al océano de la roca, lo que limitaría la química útil para la vida.' },
+    { r: .985, n: 'Océano profundo', st: 'l', c: C.water, comp: 'Agua', T: '≈300 a 500 K', rho: '≈1,1 g/cm³', why: 'Cientos de km de profundidad.' },
+    { r: 1, n: 'Atmósfera de vapor', st: 'g', c: '#bcd6ec', comp: 'Vapor de agua y gases', T: 'depende de la estrella', rho: 'baja', why: 'Si está cerca de su estrella puede ser una atmósfera de vapor caliente en vez de un océano.' },
+  ], src: ['Sotin et al. 2007, Icarus', 'Piaulet et al. 2023, Nature Astronomy'] });
+
+// ─── Agujero negro ──────────────────────────────────────────────────────────
+add({ id: 'agujero', n: 'Interior de un agujero negro (Kerr)', g: 'Agujero negro', R: 0, surf: 'bh', bh: true,
+  how: 'Es una solución exacta de las ecuaciones de Einstein (Kerr, 1963). Desde afuera se comprueba: la sombra de M87* y Sgr A*, y las ondas gravitacionales de fusiones. Del interior no puede salir ninguna señal: lo de adentro es teoría pura.',
+  key: 'Un agujero con giro tiene dos horizontes, una ergosfera afuera donde nada puede quedarse quieto, y una singularidad en forma de anillo, no un punto.',
+  L: [], src: ['Kerr 1963, PRL', 'Visser 2007, "The Kerr spacetime: a brief introduction"'] });
+
+root.ANATOMY = B;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Sección Anatomía: corte 3D de cada astro y corte meridional del agujero negro de Kerr.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const BODIES = window.ANATOMY;
+const ST = { s: 'Sólido', l: 'Líquido', g: 'Gas / fluido', p: 'Plasma', m: 'Mezcla', d: 'Materia degenerada' };
+const KIND = { s: 0, l: 1, g: 2, p: 3, m: 4, d: 5 };
+const SURF = { rock: 0, earth: 1, bands: 2, flat: 3, cloud: 4, star: 5, ice: 6, ns: 7, wd: 8, haze: 9, mars: 10, moon: 11, io: 12, comet: 13, metal: 14, rubble: 15, ice2: 16, ice3: 17, triton: 18, pluto: 19, charon: 20, ceres: 21, iapetus: 22, rock2: 23, hotj: 24, ocean: 25 };
+const A = { open: false, idx: BODIES.findIndex((b) => b.id === 'tierra'), sel: -1, scale: 'auto', yaw: 0.55, pitch: -0.32, spin: 0, dist: 3.2, auto: true, dirty: true,
+  bhA: 0.9, fps: 0, last: 0, t0: performance.now() };
+const cv = $('#anaC'), bhc = $('#anaBH');
+let gl = null, prog = null, U = {}, vao = null;
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uOff; uniform mat3 uRot; uniform float uDist, uTime, uBump, uCut, uSpin; uniform vec3 uAxes, uLook;
+uniform int uN, uSel, uSurf; uniform float uR[16]; uniform vec3 uC[16]; uniform float uK[16]; uniform float uU[16];
+out vec4 o;
+float h3(vec3 p){ p = fract(p*0.3183099+.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*n3(p); p*=2.03; a*=.5; } return s; }
+vec3 surface(vec3 p, vec3 n, float mu0, out float emis){
+  emis = 0.; vec3 c = uLook; float f = fbm(p*4.0);
+  if (uSurf==5){ float mu = mu0; emis=1.; float g = fbm(p*18.+uTime*.05);
+    return c*(0.55+0.45*pow(mu,0.5))*(0.85+0.3*g); }
+  if (uSurf==7){ emis=1.; return mix(vec3(.6,.75,1.), vec3(1.), fbm(p*10.)); }
+  if (uSurf==8){ emis=1.; return vec3(.88,.92,1.)*(0.9+0.1*f); }
+  if (uSurf==1){ float land = smoothstep(.52,.56,fbm(p*2.5+3.)); vec3 g = mix(vec3(.1,.25,.55), mix(vec3(.25,.45,.2), vec3(.55,.45,.3), fbm(p*7.)), land);
+    float ice = smoothstep(.82,.9,abs(p.y)); g = mix(g, vec3(.95), ice); float cl = smoothstep(.55,.75,fbm(p*3.+vec3(uTime*.01,0,0)));
+    return mix(g, vec3(1.), cl*.75); }
+  if (uSurf==2||uSurf==24){ float b = p.y*9.+fbm(p*vec3(2.,8.,2.))*2.5; float s = .5+.5*sin(b);
+    vec3 c2 = uSurf==24 ? vec3(.9,.45,.2) : c*vec3(.78,.7,.62); if(uSurf==24) emis=.35; return mix(c, c2, s)*(0.9+0.15*f); }
+  if (uSurf==3) return c*(0.92+0.12*fbm(vec3(p.x, p.y*6., p.z)));
+  if (uSurf==4||uSurf==9) return c*(0.85+0.25*fbm(p*vec3(2.,5.,2.)+uTime*.01));
+  if (uSurf==6||uSurf==16){ float cr = smoothstep(.02,.0,abs(fbm(p*5.)-.5)); return mix(c*(0.9+0.15*f), vec3(.55,.42,.35), cr*(uSurf==6?.8:.3)); }
+  if (uSurf==10){ float d = fbm(p*3.); return mix(vec3(.55,.25,.12), vec3(.8,.45,.25), d)*(0.8+0.3*fbm(p*12.)); }
+  if (uSurf==11||uSurf==0||uSurf==23){ float cra = smoothstep(.62,.66,fbm(p*9.)); return c*(0.7+0.45*f)*(1.-.25*cra); }
+  if (uSurf==12){ float sp = smoothstep(.6,.64,fbm(p*6.)); return mix(c*(0.85+0.25*f), vec3(.25,.12,.05), sp); }
+  if (uSurf==13||uSurf==15) return c*(0.6+0.8*fbm(p*10.));
+  if (uSurf==14) return c*(0.75+0.5*fbm(p*14.));
+  if (uSurf==17) return mix(c*0.8, vec3(.85), smoothstep(.66,.7,fbm(p*10.))*.6);
+  if (uSurf==18) return mix(vec3(.75,.65,.62), vec3(.92,.86,.82), fbm(p*6.));
+  if (uSurf==19){ float heart = smoothstep(.5,.3,length(p.xy-vec2(.35,-.1))); return mix(vec3(.55,.35,.22)*(0.8+0.4*f), vec3(.95,.9,.85), heart); }
+  if (uSurf==20) return mix(vec3(.55,.53,.52), vec3(.45,.22,.15), smoothstep(.75,.9,p.y))*(0.85+0.3*f);
+  if (uSurf==21) return c*(0.8+0.4*f) + vec3(1.)*smoothstep(.75,.78,fbm(p*12.))*.6;
+  if (uSurf==22) return mix(vec3(.12,.1,.08), vec3(.9,.88,.84), smoothstep(-.2,.2,p.x+0.3*fbm(p*3.)));
+  if (uSurf==25) return mix(vec3(.08,.25,.6), vec3(.9), smoothstep(.55,.75,fbm(p*3.+uTime*.01))*.7);
+  return c*(0.8+0.4*f);
+}
+vec3 layerCol(int i, vec3 p, float r, out float emis){
+  vec3 c = uC[i]; float k = uK[i]; emis = 0.;
+  float rin = i>0 ? uR[i-1] : 0., rout = uR[i], t = clamp((r-rin)/max(rout-rin,1e-4),0.,1.);
+  if (k<.5) c *= 0.82+0.32*fbm(p*26.);
+  else if (k<1.5) c *= 0.88+0.14*sin(r*70.+fbm(p*5.+uTime*.05)*7.);
+  else if (k<2.5) c *= mix(1.12, .88, t)*(0.95+0.08*fbm(p*8.));
+  else if (k<3.5){ c *= 0.9+0.25*fbm(p*12.+vec3(0.,uTime*.08,0.)); emis = 1.; }
+  else if (k<4.5) c = mix(c, c*0.55, step(.58, n3(p*48.)))*(0.9+0.15*fbm(p*9.));
+  else { c *= 0.92+0.1*sin(p.x*90.)*sin(p.y*90.)*sin(p.z*90.); emis = .6; }
+  return c;
+}
+void main(){
+  vec2 fc = gl_FragCoord.xy - uOff;
+  vec2 q = (2.*fc - uRes)/min(uRes.x, uRes.y);
+  vec3 ro = vec3(0.,0.,uDist), rd = normalize(vec3(q*0.55, -1.));
+  vec3 rob = uRot*ro, rdb = uRot*rd;
+  vec3 so = rob/uAxes, sd = rdb/uAxes;
+  float a = dot(sd,sd), b = dot(so,sd), c0 = dot(so,so)-1., D = b*b-a*c0;
+  vec3 bg = vec3(.02,.025,.04) + vec3(.03,.035,.05)*(1.-length(q)*.5);
+  if (D<0.) { o = vec4(bg,1.); return; }
+  float sq = sqrt(D), t0 = (-b-sq)/a, t1 = (-b+sq)/a;
+  if (t1<0.) { o = vec4(bg,1.); return; }
+  vec3 p = so + t0*sd; vec3 L = normalize(uRot*normalize(vec3(.5,.6,1.)));
+  bool cut = uCut>.5 && p.x>0. && p.z>0.;
+  if (!cut){
+    vec3 n = normalize(p/uAxes); n = normalize(n + uBump*(vec3(fbm(p*5.),fbm(p*5.+7.),fbm(p*5.+13.))-.5));
+    float emis; float mu0 = clamp(dot(n, normalize(-sd)), 0., 1.); float cs = cos(uSpin), ss = sin(uSpin); vec3 ps = vec3(cs*p.x+ss*p.z, p.y, -ss*p.x+cs*p.z); vec3 col = surface(ps, n, mu0, emis);
+    float dif = max(dot(n,L),0.);
+    vec3 lit = col*(0.18+0.95*dif);
+    col = mix(lit, col*(0.75+0.35*dif), emis);
+    o = vec4(col,1.); return;
+  }
+  float tx = sd.x<0. ? -so.x/sd.x : 1e9, tz = sd.z<0. ? -so.z/sd.z : 1e9;
+  float te = min(tx,tz);
+  if (te>=t1) { o = vec4(bg,1.); return; }
+  vec3 pc = so + te*sd; vec3 n = tx<tz ? vec3(1.,0.,0.) : vec3(0.,0.,1.);
+  float r = length(pc);
+  int li = uN-1; for (int i=0;i<16;i++){ if (i>=uN) break; if (r<=uR[i]) { li = i; break; } }
+  float emis; vec3 col = layerCol(li, pc, r, emis);
+  float fw = fwidth(r)*1.3;
+  for (int i=0;i<16;i++){ if (i>=uN-1) break; float d = abs(r-uR[i]);
+    float line = 1.-smoothstep(0., fw, d);
+    if (uU[i]>.5 || uU[i+1]>.5) { float ang = atan(tx<tz ? pc.z : pc.x, pc.y); line *= step(.5, fract(ang*18.)); }
+    col = mix(col, vec3(.05), line*.85); }
+  if (li==uSel){ col = col*1.25+vec3(.06); float dIn = li>0 ? r-uR[li-1] : 1., dOut = uR[li]-r;
+    float edge = 1.-smoothstep(0., fw*2.2, min(dIn,dOut)); col = mix(col, vec3(1.,.82,.45), edge); }
+  float dif = 0.55+0.45*max(dot(n,L),0.);
+  col = mix(col*dif, col, emis*.7);
+  float rim = smoothstep(.985,1.,r); col = mix(col, col*.6, rim);
+  o = vec4(col,1.);
+}`;
+
+function initGL() {
+  gl = cv.getContext('webgl2', { antialias: false, preserveDrawingBuffer: false });
+  if (!gl) return false;
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  for (const n of ['uRes', 'uOff', 'uRot', 'uDist', 'uTime', 'uBump', 'uCut', 'uSpin', 'uAxes', 'uLook', 'uN', 'uSel', 'uSurf', 'uR', 'uC', 'uK', 'uU']) U[n] = gl.getUniformLocation(prog, n);
+  vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  return true;
+}
+const body = () => BODIES[A.idx];
+const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+function scaleMode() { return A.scale === 'auto' ? (body().visible ? 'vis' : 'real') : A.scale; }
+function dispRadii(b) {
+  const L = b.L, real = L.map((l) => l.r);
+  if (scaleMode() === 'real') return real.map((r, i) => Math.max(r, (i + 1) * 0.004));
+  const th = L.map((l, i) => Math.max(l.r - (i ? L[i - 1].r : 0), 0));
+  const minT = Math.min(0.09, 0.5 / L.length);
+  const t2 = th.map((t) => Math.min(Math.max(t, minT), L.length > 2 ? 0.45 : 1)); const sum = t2.reduce((s, x) => s + x, 0);
+  let acc = 0; return t2.map((t) => (acc += t / sum));
+}
+function rotM() {
+  const cy = Math.cos(A.yaw), sy = Math.sin(A.yaw), cp = Math.cos(A.pitch), sp = Math.sin(A.pitch);
+  // cámara→cuerpo: primero inclinación (x), luego giro (y)
+  const Rx = [1, 0, 0, 0, cp, -sp, 0, sp, cp], Ry = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
+  const m = (a, b) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let s = 0; for (let k = 0; k < 3; k++) s += a[i * 3 + k] * b[k * 3 + j]; r.push(s); } return r; };
+  return m(Ry, Rx);
+}
+const mulV = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+function off(el) { // centro óptico corrido por el panel (escritorio: a la izquierda del panel; celular: arriba de la hoja)
+  el = el || cv; const dpr = el.clientWidth ? el.width / el.clientWidth : 1;
+  if (innerWidth >= 860) return [-(372 * dpr) / 2, 0];
+  const pn = $('#anaPanel'); const ph = pn.classList.contains('closed') ? 64 : Math.min(pn.offsetHeight, innerHeight * 0.5);
+  return [0, (ph * dpr) / 2 * 0.9];
+}
+function draw() {
+  const b = body();
+  if (b.bh) { drawBH(); return; }
+  const dpr = Math.min(devicePixelRatio || 1, innerWidth < 860 ? 1.5 : 1.75);
+  const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  gl.viewport(0, 0, W, H); gl.useProgram(prog); gl.bindVertexArray(vao);
+  const R = dispRadii(b), n = R.length;
+  const rr = new Float32Array(16), cc = new Float32Array(48), kk = new Float32Array(16), uu = new Float32Array(16);
+  for (let i = 0; i < n; i++) { rr[i] = R[i]; const c = hex(b.L[i].c); cc.set(c, i * 3); kk[i] = KIND[b.L[i].st]; uu[i] = b.L[i].u ? 1 : 0; }
+  const o2 = off();
+  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uOff, o2[0], o2[1]);
+  gl.uniformMatrix3fv(U.uRot, true, new Float32Array(rotM()));
+  gl.uniform1f(U.uDist, A.dist); gl.uniform1f(U.uTime, (performance.now() - A.t0) / 1000);
+  gl.uniform1f(U.uBump, b.bumpy || 0); gl.uniform1f(U.uCut, 1); gl.uniform1f(U.uSpin, A.spin);
+  const ax = axesOf(b); gl.uniform3f(U.uAxes, ax[0], ax[1], ax[2]);
+  gl.uniform3fv(U.uLook, b.look || [.6, .6, .6]);
+  gl.uniform1i(U.uN, n); gl.uniform1i(U.uSel, A.sel); gl.uniform1i(U.uSurf, SURF[b.surf] ?? 0);
+  gl.uniform1fv(U.uR, rr); gl.uniform3fv(U.uC, cc); gl.uniform1fv(U.uK, kk); gl.uniform1fv(U.uU, uu);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function axesOf(b) { const ax = b.axes || (b.obl ? [1, 1 - b.obl, 1] : [1, 1, 1]); return b.axes ? [ax[0], ax[2], ax[1]] : ax; }
+// misma geometría que el sombreador, para saber qué capa tocó el dedo
+function pick(cx, cy) {
+  const b = body(); if (b.bh) return pickBH(cx, cy);
+  const rect = cv.getBoundingClientRect(), dpr = cv.width / rect.width, o2 = off();
+  const fx = (cx - rect.left) * dpr - o2[0], fy = (rect.height - (cy - rect.top)) * dpr - o2[1];
+  const mn = Math.min(cv.width, cv.height), qx = (2 * fx - cv.width) / mn, qy = (2 * fy - cv.height) / mn;
+  const M = rotM(), ax = axesOf(b);
+  let rd = [qx * 0.55, qy * 0.55, -1]; const l = Math.hypot(...rd); rd = rd.map((x) => x / l);
+  const rob = mulV(M, [0, 0, A.dist]), rdb = mulV(M, rd);
+  const so = rob.map((x, i) => x / ax[i]), sd = rdb.map((x, i) => x / ax[i]);
+  const a = sd[0] ** 2 + sd[1] ** 2 + sd[2] ** 2, bb = so[0] * sd[0] + so[1] * sd[1] + so[2] * sd[2], c = so[0] ** 2 + so[1] ** 2 + so[2] ** 2 - 1, D = bb * bb - a * c;
+  if (D < 0) return -2;
+  const t0 = (-bb - Math.sqrt(D)) / a, t1 = (-bb + Math.sqrt(D)) / a; if (t1 < 0) return -2;
+  const p = so.map((x, i) => x + t0 * sd[i]);
+  if (!(p[0] > 0 && p[2] > 0)) return b.L.length - 1;
+  const tx = sd[0] < 0 ? -so[0] / sd[0] : 1e9, tz = sd[2] < 0 ? -so[2] / sd[2] : 1e9, te = Math.min(tx, tz);
+  if (te >= t1) return -2;
+  const pc = so.map((x, i) => x + te * sd[i]), r = Math.hypot(...pc), R = dispRadii(b);
+  for (let i = 0; i < R.length; i++) if (r <= R[i]) return i;
+  return R.length - 1;
+}
+
+// ─── Agujero negro: corte meridional exacto en coordenadas de Kerr-Schild ──
+function bhGeom(a) { const s = Math.sqrt(Math.max(0, 1 - a * a)); return { rp: 1 + s, rm: 1 - s }; }
+function bhR(x, z, a) { const R2 = x * x + z * z, d = R2 - a * a; return Math.sqrt((d + Math.sqrt(d * d + 4 * a * a * z * z)) / 2); }
+function bhRegion(x, z, a) {
+  const g = bhGeom(a), r = bhR(x, z, a), ct = r > 1e-9 ? z / r : 0, rE = 1 + Math.sqrt(Math.max(0, 1 - a * a * ct * ct));
+  if (r > rE + 1e-9) return -1; if (r > g.rp) return 0; if (r > g.rm) return 1; return 2;
+}
+const BHL = [
+  { n: 'Ergosfera', st: 'g', c: '#7a4fd1', why: 'Entre el horizonte y esta superficie el espacio mismo gira con el agujero (arrastre de marcos): nada puede quedarse quieto respecto de las estrellas, ni siquiera la luz. Pero todavía se puede salir. De acá se puede extraer energía del giro: el proceso de Penrose.' },
+  { n: 'Entre los dos horizontes', st: 'g', c: '#a8322a', why: 'Cruzado el horizonte externo, "r" deja de ser un lugar y pasa a comportarse como el tiempo: disminuye inevitablemente, como el tiempo avanza. Ninguna fuerza permite quedarse a una distancia fija.' },
+  { n: 'Dentro del horizonte interno', st: 'g', c: '#2a6f9e', why: 'Pasado el horizonte interno (o de Cauchy), r vuelve a ser una dirección del espacio: en la solución exacta se podría evitar la singularidad. Pero ese horizonte es inestable: la radiación que cae se acumula ahí con energía infinitamente amplificada ("inflación de masa"), así que en un agujero real esta región probablemente no existe tal cual.' },
+  { n: 'Anillo singular', st: 'd', c: '#ffffff', why: 'Donde la curvatura se vuelve infinita: un anillo de radio a·M en el plano ecuatorial, no un punto. La relatividad general deja de valer acá; hace falta una teoría cuántica de la gravedad.' },
+  { n: 'Disco r = 0', st: 'g', c: '#ffd27a', why: 'La superficie plana encerrada por el anillo. En la solución matemática, atravesarla lleva a una región con r negativo donde la gravedad repele y hay curvas cerradas en el tiempo. Casi seguro no es física: es donde la solución ideal deja de ser creíble.' },
+];
+function bhView() { const w = bhc.clientWidth, h = bhc.clientHeight, o2 = off(bhc), dpr = w ? bhc.width / w : 1; const sc = Math.min(innerWidth >= 860 ? w - 372 : w, h) / 5.2; return { w, h, cx: (innerWidth >= 860 ? (w - 372) / 2 : w / 2), cy: h / 2 - (o2[1] / Math.max(dpr, 1)), sc }; }
+function drawBH() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = bhc.clientWidth, h = bhc.clientHeight;
+  if (bhc.width !== Math.round(w * dpr)) { bhc.width = Math.round(w * dpr); bhc.height = Math.round(h * dpr); }
+  const g = bhc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const V = bhView(), a = A.bhA, G = bhGeom(a);
+  g.fillStyle = '#05060a'; g.fillRect(0, 0, w, h);
+  // relleno por píxel a media resolución
+  const step = 2, iw = Math.ceil(w / step), ih = Math.ceil(h / step), img = g.createImageData(iw, ih);
+  const cols = BHL.slice(0, 3).map((l) => hex(l.c));
+  for (let j = 0; j < ih; j++) for (let i = 0; i < iw; i++) {
+    const x = (i * step - V.cx) / V.sc, z = -(j * step - V.cy) / V.sc;
+    const reg = bhRegion(x, z, a), k = (j * iw + i) * 4;
+    if (reg < 0) { const gr = (Math.abs((x * 2) % 1) < 0.02 || Math.abs((z * 2) % 1) < 0.02) ? 18 : 8; img.data[k] = gr; img.data[k + 1] = gr; img.data[k + 2] = gr + 6; img.data[k + 3] = 255; continue; }
+    const c = cols[reg], sel = A.sel === reg ? 1.35 : 1;
+    img.data[k] = Math.min(255, c[0] * 200 * sel); img.data[k + 1] = Math.min(255, c[1] * 200 * sel); img.data[k + 2] = Math.min(255, c[2] * 200 * sel); img.data[k + 3] = 255;
+  }
+  const tmp = document.createElement('canvas'); tmp.width = iw; tmp.height = ih; tmp.getContext('2d').putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(tmp, 0, 0, iw * step, ih * step);
+  // contornos exactos
+  const P = (x, z) => [V.cx + x * V.sc, V.cy - z * V.sc];
+  const ell = (r, col, dash) => { g.strokeStyle = col; g.setLineDash(dash || []); g.lineWidth = 1.5; g.beginPath(); for (let t = 0; t <= 64; t++) { const th = t / 64 * 2 * Math.PI; const [px, py] = P(Math.sqrt(r * r + a * a) * Math.sin(th), r * Math.cos(th)); t ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.setLineDash([]); };
+  g.strokeStyle = '#c9a8ff'; g.lineWidth = 1.5; g.beginPath();
+  for (let t = 0; t <= 96; t++) { const th = t / 96 * 2 * Math.PI, ct = Math.cos(th), rE = 1 + Math.sqrt(1 - a * a * ct * ct); const [px, py] = P(Math.sqrt(rE * rE + a * a) * Math.sin(th), rE * ct); t ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+  ell(G.rp, '#ffb08a'); if (G.rm > 1e-3) ell(G.rm, '#8fd0ff', [5, 4]);
+  const [ax1, ay] = P(-a, 0), [ax2] = P(a, 0);
+  g.strokeStyle = A.sel === 4 ? '#fff' : '#ffd27a'; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax1, ay); g.lineTo(ax2, ay); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#fff'; for (const xx of [ax1, ax2]) { g.beginPath(); g.arc(xx, ay, A.sel === 3 ? 5 : 3.5, 0, 7); g.fill(); }
+  // eje de giro y etiquetas
+  g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(V.cx, V.cy - 2.9 * V.sc); g.lineTo(V.cx, V.cy + 2.9 * V.sc); g.stroke();
+  g.font = '12px system-ui, sans-serif'; g.fillStyle = '#e8e6e1';
+  const lab = (t, x, z, al) => { const [px, py] = P(x, z); g.textAlign = al || 'left'; g.fillText(t, px, py); };
+  lab('eje de giro', 0.08, 2.75);
+  lab('Ergosfera', Math.sqrt(4 + a * a) * 0.98 - 0.1, 0.55, 'right');
+  lab('Horizonte externo r₊', Math.sqrt(G.rp * G.rp + a * a) * 0.7 + 0.15, G.rp * 0.71 + 0.12);
+  if (G.rm > 0.05) lab('Horizonte interno r₋', -Math.sqrt(G.rm * G.rm + a * a) - 0.1, -0.35, 'right');
+  lab('Anillo singular', a + 0.08, -0.18);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.textAlign = 'left'; const yb = Math.min(V.cy + 2.45 * V.sc, h - 140); g.fillText('Corte que contiene el eje de giro (Kerr-Schild).', 12, yb); g.fillText('Cada cuadro mide 0,5 M. Tocá una región.', 12, yb + 16);
+}
+function pickBH(cx, cy) {
+  const rect = bhc.getBoundingClientRect(), V = bhView(), a = A.bhA;
+  const x = (cx - rect.left - V.cx) / V.sc, z = -(cy - rect.top - V.cy) / V.sc;
+  if (Math.abs(z) < 0.08 && Math.abs(Math.abs(x) - a) < 0.1 && a > 0.05) return 3;
+  if (Math.abs(z) < 0.06 && Math.abs(x) < a) return 4;
+  return bhRegion(x, z, a);
+}
+
+// ─── Panel ────────────────────────────────────────────────────────────────
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+function km(x) { if (x >= 1e6) return fmt(x / 1e6, 1) + ' millones de km'; if (x >= 100) return fmt(Math.round(x)) + ' km'; if (x >= 1) return fmt(x, 1) + ' km'; return fmt(x * 1000) + ' m'; }
+function sizeCompare(b) {
+  const RE = 6371, refs = [['la Tierra', RE], ['la Luna', 1737.4], ['el Sol', 695700], ['Júpiter', 69911]];
+  const pick = b.R > 200000 ? refs[2] : b.R > 20000 ? refs[3] : b.R > 1000 ? refs[0] : refs[1];
+  const k = b.R / pick[1];
+  const txt = k >= 1 ? `${fmt(k, k < 10 ? 2 : 0)} veces el radio de ${pick[0]}` : `${fmt(k * 100, k < 0.1 ? 2 : 0)} % del radio de ${pick[0]}`;
+  const big = Math.max(b.R, pick[1]), s1 = Math.max(2, 44 * b.R / big), s2 = Math.max(2, 44 * pick[1] / big);
+  return `<div class="cmp"><svg viewBox="0 0 120 100" width="120" height="100"><circle cx="${8 + s1}" cy="50" r="${s1}" fill="${b.L.length ? b.L[b.L.length - 1].c : '#888'}"/><circle cx="${112 - s2}" cy="50" r="${s2}" fill="none" stroke="#9a978f" stroke-dasharray="3 2"/></svg><div><b>${txt}</b><br><span class="note">Izquierda: ${b.n}. Derecha punteada: ${pick[0]}.</span></div></div>`;
+}
+function layerRange(b, i) {
+  const L = b.L, rin = (i ? L[i - 1].r : 0) * b.R, rout = L[i].r * b.R;
+  const d1 = b.R - rout, d2 = b.R - rin;
+  return d1 < 0.5 ? `desde la superficie hasta ${km(d2)} de profundidad` : `de ${km(d1)} a ${km(d2)} de profundidad`;
+}
+function bhRows() {
+  const a = A.bhA, G = bhGeom(a);
+  return `<div class="row"><span>Giro a</span><b>${a.toFixed(3)}</b></div>
+  <div class="row"><span>Horizonte externo r₊</span><b>${G.rp.toFixed(3)} M</b></div>
+  <div class="row"><span>Horizonte interno r₋</span><b>${G.rm.toFixed(3)} M</b></div>
+  <div class="row"><span>Ergosfera en el ecuador</span><b>2 M</b></div>
+  <div class="row"><span>Radio del anillo singular</span><b>${a.toFixed(3)} M</b></div>
+  <div class="ctl"><label>Giro <span id="anaSpinV">${a.toFixed(3)}</span></label><input id="anaSpin" type="range" min="0" max="0.999" step="0.001" value="${a}"></div>
+  <p class="note">M es la masa en unidades geométricas: para 10 masas solares, 1 M = 14,8 km. Sin giro (a = 0) los dos horizontes se vuelven uno, la ergosfera coincide con él y el anillo se achica a un punto.</p>`;
+}
+function layerCard(b, i) {
+  if (b.bh) { const l = BHL[i]; return `<div class="lcard"><h3><i style="background:${l.c}"></i>${l.n}</h3><p>${l.why}</p></div>`; }
+  const l = b.L[i];
+  return `<div class="lcard"><h3><i style="background:${l.c}"></i>${l.n}${l.u ? ' <em>incierto</em>' : ''}</h3>
+  <div class="row"><span>Dónde</span><b>${layerRange(b, i)}</b></div>
+  <div class="row"><span>De qué es</span><b>${l.comp}</b></div>
+  <div class="row"><span>Estado</span><b>${ST[l.st]}</b></div>
+  <div class="row"><span>Temperatura</span><b>${l.T}</b></div>
+  <div class="row"><span>Densidad</span><b>${l.rho}</b></div>
+  <p><b>Por qué está ahí y es así.</b> ${l.why}</p></div>`;
+}
+function panel() {
+  const b = body(), el = $('#anaBody');
+  let h = `<h2>${b.n}</h2><p class="note">${b.g}${b.typ ? ' · ' + b.typ : ''}</p>`;
+  if (b.bh) h += bhRows();
+  else {
+    h += `<div class="row"><span>Radio medio</span><b>${km(b.R)}</b></div>`;
+    if (b.M) h += `<div class="row"><span>Masa</span><b>${b.M}</b></div>`;
+    h += `<div class="row"><span>Densidad media</span><b>${b.rho >= 1000 ? b.rho.toExponential(0).replace('e+', ' × 10^') : fmt(b.rho, 2)} g/cm³</b><button class="q" data-q="anaRho">?</button></div>`;
+    if (b.moi) h += `<div class="row"><span>Factor de momento de inercia</span><b>${fmt(b.moi, 4)}</b><button class="q" data-q="anaMoi">?</button></div>`;
+  }
+  h += `<h4>Capas · tocá una</h4><div class="layers">`;
+  const LL = b.bh ? BHL : b.L;
+  for (let i = LL.length - 1; i >= 0; i--) { const l = LL[i];
+    h += `<button data-li="${i}" class="${A.sel === i ? 'on' : ''}"><i style="background:${l.c}"></i><span>${l.n}</span><small>${ST[l.st]}${l.u ? ' · incierto' : ''}</small></button>`; }
+  h += `</div><div id="anaSel">${A.sel >= 0 ? layerCard(b, A.sel) : '<p class="note">Tocá una capa en el corte o en la lista para ver de qué está hecha y por qué está ahí.</p>'}</div>`;
+  if (!b.bh && scaleMode() === 'vis') h += `<p class="warn">Capas agrandadas para que se vean: los grosores no están a escala. Tocá "Escala real" para verlos como son.</p>`;
+  h += `<h4>Cómo lo sabemos</h4><p>${b.how}</p><h4>La clave</h4><p>${b.key}</p>`;
+  if (!b.bh && b.R) h += `<h4>Tamaño</h4>${sizeCompare(b)}`;
+  h += `<h4>Fuentes</h4><ul class="src">${b.src.map((s) => `<li>${s}</li>`).join('')}</ul>`;
+  el.innerHTML = h;
+  $('#anaPick').textContent = b.n + ' ▾';
+  for (const x of document.querySelectorAll('#anaScale button')) x.classList.toggle('on', x.dataset.s === scaleMode());
+  $('#anaScale').hidden = !!b.bh; cv.hidden = !!b.bh; bhc.hidden = !b.bh;
+  const sp = $('#anaSpin'); if (sp) sp.addEventListener('input', (e) => { A.bhA = +e.target.value; $('#anaSpinV').textContent = A.bhA.toFixed(3); A.dirty = true; panelSoon(); });
+}
+let pT = 0; function panelSoon() { clearTimeout(pT); pT = setTimeout(() => { const y = $('#anaBody').scrollTop; panel(); $('#anaBody').scrollTop = y; }, 120); }
+function select(i, fromTap, ev) {
+  A.sel = i; A.dirty = true;
+  const b = body(), y = $('#anaBody').scrollTop; panel(); $('#anaBody').scrollTop = y;
+  const tag = $('#anaTag');
+  if (fromTap && i >= 0) { const l = (b.bh ? BHL : b.L)[i]; tag.textContent = l.n; tag.style.left = ev.clientX + 'px'; tag.style.top = ev.clientY + 'px'; tag.hidden = false; clearTimeout(tag._t); tag._t = setTimeout(() => (tag.hidden = true), 1800); }
+  if (fromTap && i >= 0) { const s = $('#anaSel'); if (s) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (innerWidth < 860) $('#anaPanel').classList.remove('closed'); }
+}
+function setBody(k) { A.idx = (k + BODIES.length) % BODIES.length; A.sel = -1; A.dirty = true; const b = body(); A.dist = b.axes ? 3.6 : 3.2; panel(); $('#anaBody').scrollTop = 0; $('#anaList').hidden = true; }
+function list() {
+  let h = '', g = '';
+  BODIES.forEach((b, i) => { if (b.g !== g) { if (g) h += '</div>'; g = b.g; h += `<h4>${g}</h4><div class="chips">`; } h += `<button data-bi="${i}" class="${i === A.idx ? 'on' : ''}">${b.n}</button>`; });
+  $('#anaListIn').innerHTML = h + '</div>';
+}
+
+// ─── Interacción ──────────────────────────────────────────────────────────
+let drag = null, pinch = null;
+const host = $('#ana');
+function onDown(e) {
+  if (e.target !== cv && e.target !== bhc) return;
+  if (e.pointerType === 'touch' && pinch) return;
+  drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId, t: performance.now() };
+}
+const pts = new Map();
+host.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); if (pts.size === 2) { const [p1, p2] = [...pts.values()]; pinch = { d: Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY), dist: A.dist }; drag = null; } else onDown(e); });
+host.addEventListener('pointermove', (e) => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
+  if (pinch && pts.size === 2) { const [p1, p2] = [...pts.values()]; const d = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY); A.dist = Math.min(8, Math.max(1.6, pinch.dist * pinch.d / Math.max(d, 1))); A.dirty = true; return; }
+  if (!drag || e.pointerId !== drag.id || body().bh) return;
+  A.yaw -= (e.clientX - drag.x) * 0.008; A.pitch = Math.max(-1.4, Math.min(1.4, A.pitch - (e.clientY - drag.y) * 0.008));
+  drag.x = e.clientX; drag.y = e.clientY; A.dirty = true;
+});
+const up = (e) => {
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  if (drag && e.pointerId === drag.id) { const moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0); if (moved < 8) { const i = pick(e.clientX, e.clientY); if (i >= 0) select(i, true, e); else if (i === -2 || i === -1) select(-1); } drag = null; }
+};
+host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+host.addEventListener('wheel', (e) => { if (e.target !== cv) return; e.preventDefault(); A.dist = Math.min(8, Math.max(1.6, A.dist * Math.exp(e.deltaY * 0.001))); A.dirty = true; }, { passive: false });
+$('#anaBody').addEventListener('click', (e) => { const b = e.target.closest('[data-li]'); if (b) select(+b.dataset.li); });
+$('#anaPick').addEventListener('click', () => { list(); $('#anaList').hidden = false; });
+$('#anaListClose').addEventListener('click', () => ($('#anaList').hidden = true));
+$('#anaListIn').addEventListener('click', (e) => { const b = e.target.closest('[data-bi]'); if (b) setBody(+b.dataset.bi); });
+$('#anaPrev').addEventListener('click', () => setBody(A.idx - 1));
+$('#anaNext').addEventListener('click', () => setBody(A.idx + 1));
+$('#anaSpinBtn').addEventListener('click', () => { A.auto = !A.auto; $('#anaSpinBtn').classList.toggle('on', A.auto); });
+$('#anaScale').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; A.scale = b.dataset.s; A.dirty = true; panel(); });
+$('#anaGrip').addEventListener('click', () => { $('#anaPanel').classList.toggle('closed'); A.dirty = true; });
+
+function loop(now) {
+  if (!A.open) return;
+  const dt = Math.min(0.1, (now - (A.last || now)) / 1000); A.last = now;
+  if (dt > 0) A.fps = A.fps * 0.9 + 0.1 / Math.max(dt, 1e-3);
+  const b = body();
+  const animated = !b.bh && (A.auto || b.L.some((l) => l.st === 'p' || l.st === 'l') || b.surf === 'star');
+  if (A.auto && !b.bh) { A.spin += dt * 0.25; A.dirty = true; }
+  if (A.dirty || animated) { try { draw(); } catch (err) { console.error(err); } A.dirty = false; }
+  requestAnimationFrame(loop);
+}
+function open() {
+  if (!gl && !initGL()) { $('#anaBody').innerHTML = '<p class="warn">Este navegador no tiene WebGL2.</p>'; }
+  A.open = true; window.ANA_OPEN = true; $('#ana').hidden = false; if (innerWidth < 860) $('#anaPanel').classList.add('closed');
+  panel(); A.dirty = true; A.last = 0; requestAnimationFrame(loop);
+}
+function close() { A.open = false; window.ANA_OPEN = false; $('#ana').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+addEventListener('resize', () => { A.dirty = true; });
+
+Object.assign(window.EXPL || {}, {
+  anaScale: ['Escala real o capas visibles', 'En muchos astros las capas exteriores son finísimas: la corteza terrestre es menos del 1 % del radio, y en una estrella de neutrones la corteza es 1 km de 12. "Escala real" respeta los grosores; "Capas visibles" les da a todas un grosor mínimo para poder tocarlas y verlas, pero deforma las proporciones.'],
+  anaMoi: ['Factor de momento de inercia', 'Mide cuán concentrada está la masa hacia el centro: C/(M·R²). Una esfera uniforme da 0,4; si hay un núcleo denso da menos. Se obtiene de cómo precesiona el eje del astro o de su forma achatada por el giro, sin tocarlo. Es la primera pista para saber si un astro tiene núcleo: la Tierra 0,331, la Luna 0,393, el Sol 0,07.'],
+  anaRho: ['Densidad media', 'Masa dividida por volumen. El agua es 1 g/cm³, la roca unos 3, el hierro casi 8. Si un cuerpo tiene 2 g/cm³, más o menos la mitad de su masa es hielo y la otra roca. La masa se mide por cómo el astro atrae a sondas o lunas; el volumen, por su tamaño.'],
+});
+window.ANATOMY_UI = { open, close, metrics: () => { const b = body(); const sel = A.sel >= 0 ? (b.bh ? BHL : b.L)[A.sel].n : '—';
+  return b.bh ? [['Astro', 'Agujero negro'], ['Giro a', A.bhA.toFixed(3)], ['r₊', bhGeom(A.bhA).rp.toFixed(3) + ' M'], ['Región', sel]]
+    : [['Astro', b.n], ['Radio', km(b.R)], ['Densidad', (b.rho >= 1000 ? b.rho.toExponential(0) : fmt(b.rho, 2)) + ' g/cm³'], ['Capa', sel], ['Cuadros/s', Math.round(A.fps)]]; },
+  _A: A, _pick: pick, _setBody: setBody, _bodies: BODIES };
+})();
+</script>
+<script>// Interfaz común: menú de secciones con vista previa, botón ☰ y cabina de métricas en vivo.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const svg = (b) => `<svg viewBox="0 0 120 80" aria-hidden="true">${b}</svg>`;
+const SECTIONS = [
+  { id: 'bh', t: 'Agujero negro', d: 'Un agujero negro con giro calculado en tiempo real con relatividad general. Orbitalo, volá alrededor o caé a través del horizonte.',
+    learn: ['Por qué la luz se curva y forma un anillo', 'Por qué un lado del disco brilla más', 'Qué ve alguien lejos cuando caés', 'Cómo lo ve un telescopio como el EHT'],
+    p: svg('<defs><radialGradient id="g1"><stop offset=".55" stop-color="#000"/><stop offset=".62" stop-color="#ffcf7a"/><stop offset=".8" stop-color="#ff7a2a" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="#05060a"/><ellipse cx="60" cy="42" rx="52" ry="9" fill="#ff8a3a" opacity=".55"/><circle cx="60" cy="40" r="26" fill="url(#g1)"/><circle cx="60" cy="40" r="15" fill="#000"/><path d="M14 42 Q60 58 106 42" stroke="#ffd08a" stroke-width="2" fill="none"/>') },
+  { id: 'ray', t: 'De dónde viene la luz', d: 'Tocá cualquier punto de la imagen del agujero negro y ves el camino exacto que hizo ese rayo de luz hasta tu ojo.',
+    learn: ['Imágenes múltiples de una misma estrella', 'Luz que da vueltas antes de escapar', 'Por qué la sombra es más grande que el horizonte'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="11" fill="#000" stroke="#ffb08a"/><path d="M8 20 C50 22 78 26 74 44 C70 60 44 56 46 40 C48 30 80 30 112 58" stroke="#6fb7ff" stroke-width="2" fill="none"/><circle cx="8" cy="20" r="3" fill="#fff"/>') },
+  { id: 'fun', t: 'Embudo del espacio', d: 'La forma real del espacio alrededor del agujero, en una rebanada: cuánto más largo es el camino hacia adentro de lo que dice la regla.',
+    learn: ['Qué significa que el espacio esté curvado', 'Distancias reales vs. radio', 'Dónde están la órbita estable mínima y la órbita de la luz'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><g fill="none" stroke="#f2b35b" stroke-width="1.2" opacity=".85"><ellipse cx="60" cy="18" rx="54" ry="9"/><ellipse cx="60" cy="30" rx="34" ry="6"/><ellipse cx="60" cy="42" rx="20" ry="3.6"/><ellipse cx="60" cy="54" rx="11" ry="2"/><path d="M6 18 C40 22 48 40 49 66 M114 18 C80 22 72 40 71 66"/></g>') },
+  { id: 'orb', t: 'Órbitas y Penrose', d: 'Lanzá partículas alrededor del agujero y mirá órbitas que se dan vuelta, que giran en remolino o que caen. Y cómo se le roba energía al giro.',
+    learn: ['Precesión y órbitas en remolino', 'La última órbita estable', 'Proceso de Penrose: sacar energía del giro'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="6" fill="#000" stroke="#ffb08a"/><g fill="none" stroke="#9fd0ff" stroke-width="1.1"><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(0 60 40)"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(40 60 40)" opacity=".7"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(80 60 40)" opacity=".5"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(120 60 40)" opacity=".3"/></g>') },
+  { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
+    learn: ['Espaguetización y radio de marea', 'Qué parte cae, qué escapa y qué queda en órbita', 'Por qué el destello decae como t^-5/3'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="34" cy="44" r="7" fill="#000" stroke="#ffb08a"/><path d="M42 40 C62 28 84 22 112 14" stroke="#ff9a5a" stroke-width="6" stroke-linecap="round" opacity=".55"/><path d="M42 40 C62 28 84 22 112 14" stroke="#ffd08a" stroke-width="2" fill="none"/><ellipse cx="34" cy="44" rx="16" ry="5" fill="none" stroke="#ff7a3a" opacity=".6"/>') },
+  { id: 'ana', t: 'Anatomía', d: 'El interior de 45 astros cortados como una fruta: planetas, lunas con océanos ocultos, estrellas, estrellas muertas, exoplanetas y el interior de un agujero negro.',
+    learn: ['De qué está hecha cada capa y por qué está ahí', 'Cómo se sabe lo que hay adentro sin entrar', 'Qué está confirmado y qué se discute'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="30" fill="#7c6a57"/><path d="M60 40 L60 10 A30 30 0 0 1 90 40 Z" fill="#05060a"/><path d="M60 40 L60 10 A30 30 0 0 1 90 40 Z" fill="none"/><g><path d="M60 40 L60 11 A29 29 0 0 1 89 40 Z" fill="#b5582f"/><path d="M60 40 L60 23 A17 17 0 0 1 77 40 Z" fill="#e98a3a"/><path d="M60 40 L60 34 A6 6 0 0 1 66 40 Z" fill="#c8ccd4"/></g>') },
+  { id: 'ns', t: 'Estrellas de neutrones', d: 'Desde la estrella que explota hasta el final: cómo se forma, cómo vive y qué le pasa. Próximamente.', soon: true,
+    learn: ['Supernova y nacimiento', 'Púlsares y magnetares', 'Qué hay en el centro'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><path d="M60 40 L20 6 M60 40 L100 74" stroke="#9fb4ff" stroke-width="3" opacity=".6"/><circle cx="60" cy="40" r="9" fill="#cfdcff"/>') },
+];
+const NAME = Object.fromEntries(SECTIONS.map((s) => [s.id, s.t]));
+const R = { cur: null, fps: 60, last: 0, cockOpen: innerWidth >= 1180 };
+
+function closeAll() {
+  if (window.LAB_OPEN) $('#labBack').click();
+  if (window.ORB_OPEN) $('#orbBack').click();
+  if (window.FUNNEL_OPEN) $('#funBack').click();
+  if (window.ANA_OPEN) window.ANATOMY_UI.close();
+  const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
+}
+function go(id, keepMenu) {
+  const s = SECTIONS.find((x) => x.id === id); if (!s || s.soon) return;
+  closeAll();
+  if (id === 'lab') $('#labOpen').click();
+  else if (id === 'orb') $('#toolOrb').click();
+  else if (id === 'fun') $('#toolFunnel').click();
+  else if (id === 'ana') window.ANATOMY_UI.open();
+  else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
+  R.cur = id; document.body.dataset.sec = id;
+  $('#secName').textContent = s.t;
+  try { history.replaceState(null, '', '#' + id); } catch (e) { /* sin historial en este contexto */ }
+  if (!keepMenu) menu(false);
+  cockpit();
+}
+function menu(show) {
+  $('#menu').hidden = !show;
+  if (show) { $('#menuClose').hidden = !R.cur; for (const c of document.querySelectorAll('#menuGrid [data-go]')) c.classList.toggle('cur', c.dataset.go === R.cur); }
+}
+function buildMenu() {
+  $('#menuGrid').innerHTML = SECTIONS.map((s) => `<button class="card${s.soon ? ' soon' : ''}" data-go="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}>
+    <div class="prev">${s.p}</div><div class="txt"><b>${s.t}${s.soon ? ' <em>próximamente</em>' : ''}</b><p>${s.d}</p><ul>${s.learn.map((l) => `<li>${l}</li>`).join('')}</ul></div></button>`).join('');
+}
+// métricas por sección; cada valor se lee del estado vivo de esa sección
+function rOfCam(a) { const sim = window.__sim; if (!sim) return null; const c = sim.camera(); if (!c) return null; const [x, y, z] = c.pos; const R2 = x * x + y * y + z * z, d = R2 - a * a; return Math.sqrt((d + Math.sqrt(d * d + 4 * a * a * z * z)) / 2); }
+function metrics() {
+  const fps = ['Cuadros/s', Math.round(R.fps)];
+  const sim = window.__sim, S = sim && sim.S;
+  if (R.cur === 'ana' && window.ANATOMY_UI) return window.ANATOMY_UI.metrics();
+  if ((R.cur === 'bh' || R.cur === 'ray') && S) {
+    const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
+    const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
+    return [['Masa', m + ' M☉'], ['Giro a', S.a.toFixed(3)], ['Modo', { orbit: 'Orbitar', fly: 'Volar', fall: 'Caer' }[S.mode]],
+      ['Tu distancia', r == null ? '—' : (r < rp ? 'dentro del horizonte' : r.toFixed(r < 10 ? 2 : 1) + ' M')], fps];
+  }
+  if (R.cur === 'lab') { const t = $('#labTime'); return [['Cuadro', t ? `${(+t.value) + 1} / ${(+t.max) + 1}` : '—'], ['Cálculo', $('#labProg') && !$('#labProg').hidden ? 'en curso' : 'listo'], fps]; }
+  if (R.cur === 'orb') return [['Partículas', document.querySelectorAll('#orbList .prow').length], ['Cayeron', [...document.querySelectorAll('#orbList .prow .hot')].length], ['Giro a', S ? S.a.toFixed(3) : '—'], fps];
+  if (R.cur === 'fun') return [['Giro a', S ? S.a.toFixed(3) : '—'], fps];
+  return [fps];
+}
+function cockpit() {
+  const m = metrics(), chip = $('#cockChip');
+  chip.innerHTML = `<span>${m[0][0]}</span><b>${m[0][1]}</b>`;
+  $('#cockCard').hidden = !R.cockOpen;
+  if (R.cockOpen) $('#cockCard').innerHTML = `<h5>Cabina · ${NAME[R.cur] || ''}</h5>` + m.map(([k, v]) => `<div class="crow"><span>${k}</span><b>${v}</b></div>`).join('');
+  chip.setAttribute('aria-expanded', R.cockOpen ? 'true' : 'false');
+  document.body.classList.toggle('cock', R.cockOpen);
+  const wide = innerWidth >= 860, edge = wide ? Math.ceil(chip.getBoundingClientRect().right) - 2 : 0;
+  if (edge !== R.edge) { R.edge = edge; document.documentElement.style.setProperty('--shellW', wide ? edge + 'px' : '0px'); }
+}
+function tick(now) { if (R.last) { const dt = (now - R.last) / 1000; if (dt > 0) R.fps = R.fps * 0.92 + 0.08 / dt; } R.last = now; requestAnimationFrame(tick); }
+requestAnimationFrame(tick);
+setInterval(() => { if (!document.hidden && R.cur) cockpit(); }, 400);
+
+buildMenu();
+$('#menuBtn').addEventListener('click', () => menu(true));
+$('#menuClose').addEventListener('click', () => menu(false));
+$('#menuGrid').addEventListener('click', (e) => { const c = e.target.closest('[data-go]'); if (!c) return; const s = SECTIONS.find((x) => x.id === c.dataset.go); if (s.soon) { const t = $('#toast'); t.textContent = 'La sección de estrellas de neutrones es la próxima etapa: todavía no está.'; t.hidden = false; setTimeout(() => (t.hidden = true), 2600); return; } go(s.id); });
+$('#cockChip').addEventListener('click', () => { R.cockOpen = !R.cockOpen; cockpit(); });
+// los botones viejos de las secciones también actualizan la interfaz común
+for (const [btn, id] of [['#labOpen', 'lab'], ['#toolOrb', 'orb'], ['#toolFunnel', 'fun']]) $(btn).addEventListener('click', () => { if (R.cur !== id) { R.cur = id; document.body.dataset.sec = id; $('#secName').textContent = NAME[id]; cockpit(); } });
+for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener('click', () => { if (R.cur !== 'bh') { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); } });
+
+const start = (location.hash || '').slice(1);
+if (NAME[start] && !SECTIONS.find((s) => s.id === start).soon) go(start); else { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); menu(true); }
+window.RAO = { go, menu, sections: SECTIONS, metrics };
 })();
 </script>
 </body>

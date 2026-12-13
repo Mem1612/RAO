@@ -7,7 +7,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('console', lambda m: errs.append(m.type + ': ' + m.text) if m.type in ('error',) else None)
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
-    pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(400)
+    pg.goto('file:///home/claude/dist/index.html#bh'); pg.wait_for_timeout(400)
     pg.evaluate(setup)
     t0 = time.time()
     while time.time() - t0 < run_s:

@@ -1,6 +1,6 @@
 import sys, json, time
 from playwright.sync_api import sync_playwright
-url = 'file:///home/claude/dist/index.html'
+url = 'file:///home/claude/dist/index.html#bh'
 W, H = int(sys.argv[1]), int(sys.argv[2]); name = sys.argv[3]; js = sys.argv[4] if len(sys.argv) > 4 else ''
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])

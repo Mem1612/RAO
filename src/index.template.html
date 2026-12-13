@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agujero negro de Kerr — simulador</title>
+<title>RAO — agujero negro, órbitas y anatomía de los astros</title>
 <meta name="claude:search" content="Simulador interactivo de un agujero negro con giro (métrica de Kerr) que traza la luz en tiempo real con WebGL. Se ajustan masa, giro y disco de acreción, y se puede orbitar, volar o caer a través del horizonte viendo la lente gravitacional sobre las estrellas. Incluye un panel de datos con explicaciones de horizonte, ergosfera, órbitas de la luz y dilatación del tiempo.">
 <style>/*CSS*/</style>
 </head>
@@ -49,6 +49,39 @@
   <div class="rayHead"><b>Lo que ve alguien lejos</b><button id="farClose" aria-label="Cerrar">×</button></div>
   <canvas id="farC"></canvas>
   <div id="farText"></div>
+</div>
+
+<div id="shell">
+  <button id="menuBtn" aria-label="Secciones">☰ <span id="secName">Agujero negro</span></button>
+  <button id="cockChip" aria-label="Cabina de métricas"></button>
+  <div id="cockCard" hidden></div>
+</div>
+
+<div id="menu" hidden>
+  <div id="menuIn">
+    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><button id="menuClose" aria-label="Cerrar menú">×</button></header>
+    <p class="note">Elegí qué explorar. Todo sigue la física real y cada número tiene un "?" que explica por qué es así.</p>
+    <div id="menuGrid"></div>
+  </div>
+</div>
+
+<div id="ana" hidden>
+  <canvas id="anaC"></canvas>
+  <canvas id="anaBH" hidden></canvas>
+  <div id="anaTop" class="secTop">
+    <button id="anaPrev" aria-label="Anterior">‹</button>
+    <button id="anaPick">Tierra ▾</button>
+    <button id="anaNext" aria-label="Siguiente">›</button>
+    <div class="seg" id="anaScale"><button data-s="real">Escala real</button><button data-s="vis">Capas visibles</button></div>
+    <button id="anaSpinBtn" class="on" aria-label="Hacer girar el astro">Girar</button>
+    <button class="q" data-q="anaScale" aria-label="Qué es">?</button>
+  </div>
+  <div id="anaTag" hidden></div>
+  <aside id="anaPanel">
+    <button id="anaGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="anaBody" class="pane"></div>
+  </aside>
+  <div id="anaList" hidden><div class="sheet"><div class="rayHead"><b>Elegí un astro</b><button id="anaListClose" aria-label="Cerrar">×</button></div><div id="anaListIn"></div></div></div>
 </div>
 
 <div id="toast" hidden></div>
@@ -186,5 +219,8 @@
 <script>/*LAB*/</script>
 <script>/*EXTRAS*/</script>
 <script>/*ORBITS*/</script>
+<script>/*ANADATA*/</script>
+<script>/*ANATOMY*/</script>
+<script>/*SHELL*/</script>
 </body>
 </html>
