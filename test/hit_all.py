@@ -70,6 +70,10 @@ with sync_playwright() as p:
     assert pg.evaluate("NS_UI._NS.surf") is True
     chk('#nsAna', True); pg.wait_for_timeout(500)
     assert pg.evaluate("window.ANA_OPEN && ANATOMY_UI._bodies[ANATOMY_UI._A.idx].id") == 'estrella_neutrones', 'el vínculo a anatomía falló'
+    chk('#menuBtn', True); chk('#menuAbout', True); pg.wait_for_timeout(500)
+    assert pg.evaluate("window.ABOUT_OPEN") is True, 'Acerca de no abrió'
+    if W < 1100: chk('#aboutTocBtn', True)
+    chk('#aboutToc [data-a=ns]', True)
     print('  errores de página:', errs[:5])
     print('RESULTADO', 'OK' if bad == 0 and not errs else f'{bad} problemas')
     br.close()

@@ -59,7 +59,7 @@
 
 <div id="menu" hidden>
   <div id="menuIn">
-    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><button id="menuClose" aria-label="Cerrar menú">×</button></header>
+    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
     <p class="note">Elegí qué explorar. Todo sigue la física real y cada número tiene un "?" que explica por qué es así.</p>
     <div id="menuGrid"></div>
   </div>
@@ -97,6 +97,12 @@
     <button id="nsGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="nsBody" class="pane"></div>
   </aside>
+</div>
+
+<div id="about" hidden>
+  <div id="aboutTop" class="secTop"><button id="aboutTocBtn">Índice ▾</button></div>
+  <nav id="aboutToc"></nav>
+  <article id="aboutBody"></article>
 </div>
 
 <div id="toast" hidden></div>
@@ -238,6 +244,7 @@
 <script>/*ANATOMY*/</script>
 <script>/*NSPHYS*/</script>
 <script>/*NEUTRON*/</script>
+<script>/*ABOUT*/</script>
 <script>/*SHELL*/</script>
 </body>
 </html>

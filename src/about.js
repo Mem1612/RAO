@@ -1,0 +1,265 @@
+// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+// ecuación en bloque y en línea: TeX para KaTeX y texto simple de respaldo
+const E = (tex, txt) => `<div class="eq" data-tex="${tex.replace(/"/g, '&quot;')}">${txt}</div>`;
+const m = (tex, txt) => `<span class="im" data-tex="${tex.replace(/"/g, '&quot;')}">${txt}</span>`;
+const L = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
+const box = (t, h) => `<div class="abox"><b>${t}</b>${h}</div>`;
+
+const S = [];
+S.push({ id: 'inicio', t: 'Cómo leer esto', h: `
+<p>RAO (<i>Research and Observe</i>) es un laboratorio de física para mirar y tocar: cada imagen sale de ecuaciones de la física, resueltas en tu dispositivo mientras lo usás. Este apartado explica <b>qué muestra cada sección</b>, <b>cómo está calculada</b> y <b>por qué las cosas son así</b>, empezando desde cero.</p>
+<p>Está ordenado de lo básico a lo específico:</p>
+<ol><li><b>Diccionario de álgebra y notación</b>: los símbolos y herramientas matemáticas que aparecen después.</li>
+<li><b>Física de base</b>: gravedad, relatividad, luz y calor.</li>
+<li><b>Una parte por sección</b> del simulador: qué ves, cómo funciona por dentro y sus ecuaciones.</li>
+<li><b>Cómo está hecho el programa</b> y cómo se verifica.</li>
+<li><b>Fuentes</b> con enlaces y lecturas gratuitas y legales para seguir.</li></ol>
+${box('Una advertencia honesta', '<p>Hay tres tipos de cosas acá. <b>Exactas</b>: la luz alrededor del agujero negro sigue la ecuación de Einstein sin atajos. <b>Medidas</b>: los interiores de la Tierra, la Luna o Marte vienen de datos de sismómetros y sondas. <b>Modelos o ilustraciones</b>: el gas del laboratorio de marea, los colores de las texturas o el interior de las lunas de Urano. Cada sección dice cuál es cuál.</p>')}` });
+
+S.push({ id: 'algebra', t: 'Diccionario de álgebra y notación', h: `
+<h3>Variables, constantes y unidades</h3>
+<p>Una <b>variable</b> es una letra que representa un número que puede cambiar (${m('r', 'r')}: una distancia, ${m('t', 't')}: un tiempo). Una <b>constante</b> no cambia: ${m('c', 'c')} es la velocidad de la luz (299 792 458 m/s), ${m('G', 'G')} es la constante de gravitación (6,674 × 10⁻¹¹ N·m²/kg²). ${m('M_\\odot', 'M☉')} es la masa del Sol (1,989 × 10³⁰ kg).</p>
+<h3>Notación científica</h3>
+<p>${m('3\\times10^{8}', '3 × 10⁸')} es 3 seguido de 8 ceros. ${m('10^{-3}', '10⁻³')} es 1/1000. Sirve para números enormes o diminutos: la densidad de una estrella de neutrones, ${m('5\\times10^{14}', '5 × 10¹⁴')} g/cm³.</p>
+<h3>Potencias y raíces</h3>
+<p>${m('x^2 = x\\cdot x', 'x² = x·x')}. ${m('\\sqrt{x}', '√x')} es el número que al cuadrado da x. Un exponente fraccionario es una raíz: ${m('x^{1/3}', 'x^(1/3)')} es la raíz cúbica, ${m('x^{3/2} = x\\sqrt{x}', 'x^(3/2) = x·√x')}. Aparecen en la ley de Kepler: el período de una órbita crece como ${m('r^{3/2}', 'r^(3/2)')}.</p>
+<h3>Exponencial y logaritmo</h3>
+<p>${m('e^{x}', 'eˣ')} (con e ≈ 2,718) crece o decrece "a ritmo proporcional a sí mismo": la luz de alguien que cae a un agujero negro se apaga como ${m('e^{-\\kappa t}', 'e^(−κt)')}. El logaritmo es la operación inversa: ${m('\\log_{10} 1000 = 3', 'log₁₀ 1000 = 3')}. Muchos deslizadores de RAO son <b>logarítmicos</b>: cada tramo igual multiplica el valor por lo mismo, porque las masas de agujeros negros van de 10 a 10¹⁰ soles.</p>
+<h3>Funciones y trigonometría</h3>
+<p>Una función asigna a cada entrada una salida: ${m('f(r)', 'f(r)')}. ${m('\\sin', 'sen')} y ${m('\\cos', 'cos')} dan las coordenadas de un punto en un círculo de radio 1 según el ángulo. Los ángulos se miden en <b>radianes</b>: una vuelta completa son ${m('2\\pi', '2π')} ≈ 6,283.</p>
+<h3>Vectores y producto punto</h3>
+<p>Un <b>vector</b> es una flecha con dirección y tamaño, escrito como lista de componentes: ${m('\\vec v = (v_x, v_y, v_z)', 'v = (vx, vy, vz)')}. Su largo es ${m('|\\vec v| = \\sqrt{v_x^2+v_y^2+v_z^2}', '|v| = √(vx² + vy² + vz²)')}. El <b>producto punto</b> ${m('\\vec a\\cdot\\vec b = a_xb_x + a_yb_y + a_zb_z', 'a·b = ax·bx + ay·by + az·bz')} mide cuánto apuntan en la misma dirección.</p>
+<h3>Matrices</h3>
+<p>Una tabla de números que transforma vectores: rotar la cámara es multiplicar cada dirección por una matriz de rotación.</p>
+<h3>Derivada: el ritmo de cambio</h3>
+<p>${m('\\frac{dx}{dt}', 'dx/dt')} es cuánto cambia x por cada pedacito de t: la velocidad es la derivada de la posición. Una <b>ecuación diferencial</b> da ese ritmo en vez del resultado: "la aceleración es tal fuerza dividida por la masa". Resolverla es reconstruir el camino paso a paso.</p>
+<h3>Integral: la suma de pedacitos</h3>
+<p>${m('\\int_a^b f(r)\\,dr', '∫ f(r) dr')} suma ${m('f', 'f')} por cada pedacito ${m('dr', 'dr')} entre a y b. Ejemplo: la distancia real dentro del espacio curvo es la integral del largo de cada tramo.</p>
+<h3>Integración numérica (Runge-Kutta 4)</h3>
+<p>La computadora no resuelve las ecuaciones "de un saque": avanza en pasos chicos ${m('h', 'h')}. El método de Runge-Kutta de orden 4 (RK4) prueba la pendiente cuatro veces dentro de cada paso y las promedia:</p>
+${E('k_1=f(y),\\;k_2=f\\!\\left(y+\\tfrac h2k_1\\right),\\;k_3=f\\!\\left(y+\\tfrac h2k_2\\right),\\;k_4=f(y+hk_3),\\quad y_{n+1}=y_n+\\tfrac h6(k_1+2k_2+2k_3+k_4)', 'k1 = f(y); k2 = f(y + h/2·k1); k3 = f(y + h/2·k2); k4 = f(y + h·k3); y(siguiente) = y + h/6·(k1 + 2k2 + 2k3 + k4)')}
+<p>El error baja como ${m('h^4', 'h⁴')}: con pasos la mitad de chicos, el error es 16 veces menor. RAO además achica el paso cerca del agujero negro (paso adaptativo).</p>
+<h3>Índices y la convención de Einstein</h3>
+<p>En relatividad las coordenadas se numeran: ${m('x^0=t,\\;x^1=x,\\;x^2=y,\\;x^3=z', 'x⁰ = t, x¹ = x, x² = y, x³ = z')}. Un índice repetido arriba y abajo significa "sumar sobre los cuatro valores": ${m('g_{\\mu\\nu}dx^{\\mu}dx^{\\nu}', 'g_μν dx^μ dx^ν')} son 16 términos sumados. Los índices de arriba y de abajo se convierten usando la métrica.</p>
+<h3>Unidades geométricas (G = c = 1)</h3>
+<p>En relatividad se elige medir distancias y tiempos con la misma regla, usando la masa del agujero como unidad. <b>1 M</b> de distancia es ${m('GM/c^2', 'GM/c²')} = 1,477 km por cada masa solar; <b>1 M</b> de tiempo es ${m('GM/c^3', 'GM/c³')} = 4,93 microsegundos por masa solar. Así un agujero de cualquier masa tiene "la misma forma", y basta escalar.</p>
+<h3>Temperatura y cuerpo negro</h3>
+<p>Se mide en <b>kelvin</b> (K): 0 K es el cero absoluto, 273 K es el agua congelándose. Todo cuerpo caliente brilla con un color que depende solo de su temperatura (radiación de cuerpo negro): rojo a 3000 K, blanco a 6000 K, azul a más de 10 000 K.</p>` });
+
+S.push({ id: 'base', t: 'Física de base', h: `
+<h3>Gravedad de Newton</h3>
+${E('F=\\frac{G\\,M\\,m}{r^2}', 'F = G·M·m / r²')}
+<p>La fuerza entre dos masas cae con el cuadrado de la distancia. De ahí sale la velocidad de una órbita circular, ${m('v=\\sqrt{GM/r}', 'v = √(GM/r)')}, y la de escape, ${m('v_{esc}=\\sqrt{2GM/r}', 'v_esc = √(2GM/r)')}. Si esa velocidad de escape llega a ${m('c', 'c')}, ni la luz sale: eso pasa en el <b>radio de Schwarzschild</b>, ${m('r_s=2GM/c^2', 'r_s = 2GM/c²')}.</p>
+<h3>Relatividad especial</h3>
+<p>Nada viaja más rápido que la luz, y el tiempo de algo que se mueve corre más lento: ${m('\\gamma = 1/\\sqrt{1-v^2/c^2}', 'γ = 1/√(1 − v²/c²)')} veces más lento.</p>
+<h3>Relatividad general: la gravedad es geometría</h3>
+<p>Einstein (1915) mostró que la masa curva el espacio-tiempo y que los cuerpos libres siguen los caminos "más rectos posibles" (<b>geodésicas</b>) en esa geometría curva. La geometría se describe con la <b>métrica</b>, que dice cuánto mide un pedacito de camino:</p>
+${E('ds^2 = g_{\\mu\\nu}\\,dx^{\\mu}dx^{\\nu}', 'ds² = g_μν dx^μ dx^ν')}
+<p>En el espacio vacío y plano, ${m('ds^2=-c^2dt^2+dx^2+dy^2+dz^2', 'ds² = −c²dt² + dx² + dy² + dz²')}. Alrededor de una masa sin giro (Schwarzschild, 1916):</p>
+${E('ds^2 = -\\Big(1-\\frac{2M}{r}\\Big)dt^2 + \\frac{dr^2}{1-2M/r} + r^2\\,(d\\theta^2+\\sin^2\\theta\\,d\\phi^2)', 'ds² = −(1 − 2M/r) dt² + dr²/(1 − 2M/r) + r² (dθ² + sen²θ dφ²)')}
+<p>El factor ${m('1-2M/r', '(1 − 2M/r)')} frente a ${m('dt^2', 'dt²')} es la dilatación gravitacional del tiempo: un reloj cerca de la masa marcha más lento. En ${m('r=2M', 'r = 2M')} se anula: es el horizonte.</p>
+<h3>Cómo se mueve la luz y la materia</h3>
+<p>RAO usa la forma <b>hamiltoniana</b>: cada rayo o partícula tiene posición ${m('x^{\\mu}', 'x^μ')} y momento ${m('p_{\\mu}', 'p_μ')}, y avanza según</p>
+${E('H=\\tfrac12 g^{\\mu\\nu}p_{\\mu}p_{\\nu},\\qquad \\frac{dx^{\\mu}}{d\\lambda}=\\frac{\\partial H}{\\partial p_{\\mu}},\\qquad \\frac{dp_{\\mu}}{d\\lambda}=-\\frac{\\partial H}{\\partial x^{\\mu}}', 'H = ½ g^μν p_μ p_ν;  dx^μ/dλ = ∂H/∂p_μ;  dp_μ/dλ = −∂H/∂x^μ')}
+<p>Para la luz ${m('H=0', 'H = 0')}; para una partícula con masa ${m('H=-\\tfrac12', 'H = −½')}. Si la métrica no depende del tiempo, ${m('p_t', 'p_t')} no cambia: es la <b>energía</b> (−E). Si no depende del ángulo alrededor del eje, ${m('p_\\phi', 'p_φ')} es el <b>momento angular</b> L.</p>
+<h3>Luz y calor</h3>
+<p>Ley de Planck: la intensidad de un cuerpo negro a temperatura T y frecuencia ν es</p>
+${E('B_\\nu(T)=\\frac{2h\\nu^3}{c^2}\\,\\frac{1}{e^{h\\nu/kT}-1}', 'B_ν(T) = (2hν³/c²) · 1/(e^(hν/kT) − 1)')}
+<p>La potencia total por superficie es ${m('\\sigma T^4', 'σT⁴')} (Stefan-Boltzmann), y el pico de color está en ${m('\\lambda_{max}=2898\\,\\mu\\text{m·K}/T', 'λ_max = 2898 µm·K / T')} (Wien).</p>
+<h3>Corrimientos de color</h3>
+<p>La luz cambia de frecuencia por dos razones: el movimiento de la fuente (Doppler) y trepar un pozo de gravedad (corrimiento gravitacional). Ambas se juntan en un único número, el <b>factor g</b>:</p>
+${E('g=\\frac{\\nu_{obs}}{\\nu_{em}}=\\frac{(p_\\mu u^\\mu)_{obs}}{(p_\\mu u^\\mu)_{em}}', 'g = ν_obs/ν_em = (p·u)_obs / (p·u)_em')}
+<p>donde ${m('u^\\mu', 'u^μ')} es la "velocidad en el espacio-tiempo" de quien emite y de quien mira. Un cuerpo negro de temperatura T visto con corrimiento g se ve como un cuerpo negro de temperatura ${m('gT', 'g·T')}, y su brillo se multiplica por ${m('g^4', 'g⁴')} (o ${m('g^3', 'g³')} por unidad de frecuencia).</p>` });
+
+S.push({ id: 'bh', t: 'Agujero negro', h: `
+<h3>Qué ves</h3>
+<p>Un agujero negro con giro, el disco de gas que lo rodea y el cielo estrellado de fondo deformado por la gravedad. Podés orbitarlo, volar libremente o caer hasta cruzar el horizonte. El panel muestra tus números en vivo: tu distancia, cuánto más lento corre tu reloj, la marea sobre tu cuerpo.</p>
+<h3>Cómo funciona por dentro</h3>
+<p>Para cada píxel de la pantalla se lanza un rayo de luz <b>hacia atrás</b> desde tu ojo y se sigue su camino curvo resolviendo las ecuaciones de Hamilton con RK4. El rayo termina de tres formas: cae al horizonte (negro), toca el disco (se calcula su color) o se escapa al cielo (se busca qué estrella hay en esa dirección). Esto corre en la placa de video del dispositivo, un programa pequeño (<i>shader</i>) por píxel.</p>
+<h3>La métrica de Kerr</h3>
+<p>Un agujero real gira. Roy Kerr encontró en 1963 la solución exacta. Con el parámetro de giro ${m('a=J/(Mc)', 'a = J/(Mc)')} entre 0 y M, RAO la escribe en coordenadas cartesianas de Kerr-Schild, que no tienen problemas en el horizonte:</p>
+${E('g_{\\mu\\nu}=\\eta_{\\mu\\nu}+f\\,l_\\mu l_\\nu,\\qquad f=\\frac{2Mr^3}{r^4+a^2z^2},\\qquad l_\\mu=\\Big(1,\\frac{rx+ay}{r^2+a^2},\\frac{ry-ax}{r^2+a^2},\\frac{z}{r}\\Big)', 'g_μν = η_μν + f·l_μ·l_ν;  f = 2Mr³/(r⁴ + a²z²);  l = (1, (rx + ay)/(r² + a²), (ry − ax)/(r² + a²), z/r)')}
+<p>donde r no es la distancia común sino la solución de ${m('r^4-(x^2+y^2+z^2-a^2)r^2-a^2z^2=0', 'r⁴ − (x² + y² + z² − a²)r² − a²z² = 0')}.</p>
+<h3>Los radios importantes</h3>
+${E('r_\\pm = M\\pm\\sqrt{M^2-a^2}', 'r± = M ± √(M² − a²)')}
+<p><b>Horizonte externo</b> ${m('r_+', 'r₊')}: la frontera de no retorno. <b>Horizonte interno</b> ${m('r_-', 'r₋')}. <b>Ergosfera</b>: ${m('r_E(\\theta)=M+\\sqrt{M^2-a^2\\cos^2\\theta}', 'r_E(θ) = M + √(M² − a²cos²θ)')}, donde nada puede quedarse quieto. <b>Órbita de la luz</b>, donde los fotones pueden dar vueltas:</p>
+${E('r_{ph}=2M\\Big\\{1+\\cos\\Big[\\tfrac23\\arccos\\Big(\\mp\\frac aM\\Big)\\Big]\\Big\\}', 'r_ph = 2M·{1 + cos[⅔·arccos(∓a/M)]}')}
+<p><b>Última órbita estable (ISCO)</b>, el borde interno del disco (Bardeen, Press y Teukolsky 1972):</p>
+${E('Z_1=1+\\sqrt[3]{1-a^2}\\big(\\sqrt[3]{1+a}+\\sqrt[3]{1-a}\\big),\\; Z_2=\\sqrt{3a^2+Z_1^2},\\; r_{isco}=M\\Big(3+Z_2\\mp\\sqrt{(3-Z_1)(3+Z_1+2Z_2)}\\Big)', 'Z1 = 1 + ∛(1 − a²)·(∛(1 + a) + ∛(1 − a));  Z2 = √(3a² + Z1²);  r_isco = M·(3 + Z2 ∓ √((3 − Z1)(3 + Z1 + 2Z2)))')}
+<p>El signo de arriba es para órbitas a favor del giro; el de abajo, en contra. Con a = 0 da 6M; con giro máximo a favor, casi 1M.</p>
+<h3>La sombra</h3>
+<p>La zona negra no es el horizonte: es el conjunto de direcciones cuyos rayos, seguidos hacia atrás, caen. Mide unas 2,6 veces el radio del horizonte (≈5,2 M de radio sin giro), porque la luz que pasa cerca de la órbita de los fotones termina cayendo. Para saber rápido si un rayo ya no tiene salida, RAO usa las cantidades que se conservan (energía E, momento angular L y la constante de Carter Q): si el "potencial radial" ${m('R(r)', 'R(r)')} es positivo todo el camino hasta el horizonte, el rayo cae.</p>
+<h3>El disco de acreción</h3>
+<p>Gas que gira y se va acercando. Cada anillo pierde energía por fricción y brilla. El flujo de calor por superficie, en el límite newtoniano, es</p>
+${E('F(r)=\\frac{3GM\\dot M}{8\\pi r^3}\\Big(1-\\sqrt{\\frac{r_{in}}{r}}\\Big)', 'F(r) = (3GMṀ / 8πr³)·(1 − √(r_in/r))')}
+<p>y RAO usa la versión relativista completa (Novikov-Thorne y Page-Thorne), integrada numéricamente. La temperatura de cada anillo sale de ${m('\\sigma T^4=F', 'σT⁴ = F')}. El lado que viene hacia vos se ve más brillante y azul (factor g mayor que 1) y el que se aleja, más rojo y tenue. ${m('\\dot M', 'Ṁ')} es el ritmo de caída de masa, expresado como fracción del límite de Eddington (cuando la presión de la luz frena la caída).</p>
+<h3>Observadores y cámara</h3>
+<p>Para "ver" hace falta decir quién mira. En órbita, la cámara es un observador que gira con el espacio arrastrado (ZAMO), que se mueve con velocidad angular ${m('\\Omega=-g_{t\\phi}/g_{\\phi\\phi}', 'Ω = −g_tφ/g_φφ')}. Su sistema de ejes (tétrada) se construye con Gram-Schmidt usando la métrica, así las direcciones de la pantalla son direcciones físicas medidas por esa persona. Al caer, la cámara sigue una geodésica con masa, y su reloj propio ${m('\\tau', 'τ')} es el que avanza en pantalla.</p>
+<h3>Lo que ve alguien lejos</h3>
+<p>Mientras caés, alguien lejos recibe tu luz con retraso y corrida al rojo. RAO calcula cuándo llega cada destello sumando el tiempo de viaje con la coordenada "tortuga":</p>
+${E('h(r)=\\frac{2r_+}{r_+-r_-}\\ln\\Big|\\frac r{r_+}-1\\Big|-\\frac{2r_-}{r_+-r_-}\\ln\\Big|\\frac r{r_-}-1\\Big|', 'h(r) = 2r₊/(r₊ − r₋)·ln|r/r₊ − 1| − 2r₋/(r₊ − r₋)·ln|r/r₋ − 1|')}
+<p>Cerca del horizonte la imagen se congela y se apaga exponencialmente, con el ritmo fijado por la <b>gravedad superficial</b> ${m('\\kappa=(r_+-r_-)/(2(r_+^2+a^2))', 'κ = (r₊ − r₋) / (2(r₊² + a²))')}: tu luz se debilita como ${m('e^{-\\kappa t}', 'e^(−κt)')}. Por eso nunca te ve cruzar.</p>
+<h3>Vista tipo EHT</h3>
+<p>El Event Horizon Telescope combina radiotelescopios de toda la Tierra. Su resolución es aproximadamente ${m('\\theta\\approx\\lambda/D', 'θ ≈ λ/D')}: con ${m('\\lambda', 'λ')} = 1,3 mm y D ≈ 12 700 km da ≈21 microsegundos de arco, la mitad del anillo de M87* (≈42). RAO calcula la emisión de un gas delgado que rodea al agujero, sumando a lo largo de cada rayo ${m('I=\\int g^3 j\\,dl', 'I = ∫ g³·j dl')}, y después la desenfoca con un haz del tamaño de esa resolución.</p>
+${box('Qué es exacto y qué no', '<p>Exacto: los caminos de la luz, los horizontes, los corrimientos y el reloj. Modelo: el disco es delgado e ideal (Novikov-Thorne), el gas de la vista EHT es una forma simple elegida para parecerse a los modelos publicados, y la turbulencia es decorativa.</p>')}` });
+
+S.push({ id: 'ray', t: 'De dónde viene la luz', h: `
+<p><b>Qué ves:</b> tocás un punto de la imagen y aparece el camino real que hizo ese rayo, visto desde arriba, con su destino (cielo, disco u horizonte), cuántas vueltas dio alrededor del agujero y lo más cerca que pasó.</p>
+<p><b>Cómo funciona:</b> el mismo cálculo del shader, pero hecho en JavaScript para ese único rayo y guardando cada punto. Las imágenes múltiples de una estrella son rayos que dieron media vuelta, una vuelta, una y media… alrededor de la órbita de los fotones: cada vuelta extra produce una copia más fina y cercana al borde de la sombra (el "anillo de fotones").</p>` });
+
+S.push({ id: 'fun', t: 'Embudo del espacio', h: `
+<p><b>Qué ves:</b> la forma de una rebanada del espacio (el plano del ecuador a tiempo fijo) dibujada como si fuera una superficie en 3D. Es la imagen clásica del "embudo", pero calculada con exactitud.</p>
+<p><b>Cómo funciona:</b> se busca una superficie de revolución cuyas distancias coincidan con las de la métrica. Para Schwarzschild sale la parábola de Flamm, ${m('z(r)=\\sqrt{8M(r-2M)}', 'z(r) = √(8M(r − 2M))')}. Para Kerr, con ${m('\\Delta=r^2-2Mr+a^2', 'Δ = r² − 2Mr + a²')} y el radio de circunferencia ${m('R^2=r^2+a^2+2Ma^2/r', 'R² = r² + a² + 2Ma²/r')}:</p>
+${E('\\frac{dz}{dr}=\\sqrt{\\frac{r^2}{\\Delta}-\\Big(\\frac{dR}{dr}\\Big)^2}', 'dz/dr = √(r²/Δ − (dR/dr)²)')}
+<p>La <b>distancia real</b> entre dos radios es ${m('\\int\\sqrt{g_{rr}}\\,dr', '∫ √g_rr dr')}: siempre es mayor que la resta de los radios. Ese "camino más largo que lo que dice la regla" es la curvatura del espacio.</p>
+${box('Ojo con la analogía', '<p>El embudo muestra solo el espacio, no el tiempo, y la dirección "hacia abajo" no existe en la realidad: es un truco para dibujar distancias.</p>')}` });
+
+S.push({ id: 'orb', t: 'Órbitas y Penrose', h: `
+<h3>Órbitas</h3>
+<p><b>Qué ves:</b> partículas lanzadas alrededor del agujero. A diferencia de Newton, las órbitas no se cierran: el punto más cercano avanza (precesión), a veces dan varias vueltas cerca antes de alejarse (remolino o <i>zoom-whirl</i>) y por debajo de la última órbita estable caen.</p>
+<p><b>Cómo funciona:</b> cada partícula sigue una geodésica con masa (${m('H=-\\tfrac12', 'H = −½')}), integrada con RK4. Se conservan la energía E, el momento angular L y la constante de Carter Q (que mide cuánto sale del plano). La velocidad de lanzamiento se mide en unidades de la velocidad circular local, calculada por un observador ZAMO. Para órbitas circulares (BPT 1972):</p>
+${E('E=\\frac{r^{3/2}-2Mr^{1/2}\\pm aM^{1/2}}{r^{3/4}\\sqrt{r^{3/2}-3Mr^{1/2}\\pm 2aM^{1/2}}}', 'E = (r^(3/2) − 2M·r^(1/2) ± a·M^(1/2)) / (r^(3/4)·√(r^(3/2) − 3M·r^(1/2) ± 2a·M^(1/2)))')}
+<h3>Proceso de Penrose</h3>
+<p>Dentro de la ergosfera existen trayectorias con <b>energía negativa</b> vistas desde lejos. Si una partícula se parte en dos ahí y un pedazo cae con energía negativa, el otro sale con más energía de la que tenía la original: ${m('E_{sale}=E_{entra}-E_{cae}>E_{entra}', 'E_sale = E_entra − E_cae > E_entra')}. La energía extra sale del giro del agujero, que se frena. RAO busca una separación concreta que funcione, y te muestra cada energía.</p>` });
+
+S.push({ id: 'lab', t: 'Laboratorio de marea', h: `
+<p><b>Qué ves:</b> un planeta o una estrella que pasa cerca de un agujero negro, se estira (espaguetización), se rompe y, si activás el gas, forma un disco que brilla y una curva de luz.</p>
+<h3>La marea</h3>
+<p>La gravedad tira más fuerte del lado cercano que del lejano. La diferencia sobre un cuerpo de tamaño d a distancia r es aproximadamente ${m('\\Delta a\\approx 2GMd/r^3', 'Δa ≈ 2GM·d/r³')}. El cuerpo se rompe cuando esa diferencia supera su propia gravedad, en el <b>radio de marea</b>:</p>
+${E('r_t\\approx R_*\\Big(\\frac{M_{BH}}{M_*}\\Big)^{1/3}', 'r_t ≈ R*·(M_BH/M*)^(1/3)')}
+<p>Como ${m('r_t', 'r_t')} crece más lento que el horizonte (proporcional a M), para agujeros de más de ≈10⁸ masas solares una estrella como el Sol cruza el horizonte entera: no hay espaguetización visible (límite de Hills).</p>
+<h3>Cómo funciona</h3>
+<p>El cuerpo se divide en cientos de partículas. Cada una sigue su geodésica de Kerr, y además se atraen entre sí (autogravedad newtoniana) y se empujan con resortes cuando se tocan, medidos en el sistema del cuerpo. Mientras la marea es débil, el cuerpo se mueve rígido (más rápido de calcular); cuando importa, cada partícula avanza con su propio paso. Todo se precalcula en un hilo aparte (<i>Web Worker</i>) y después se reproduce.</p>
+<h3>Gas y curva de luz</h3>
+<p>Un modelo ilustrativo: los chorros que vuelven chocan (se frena la velocidad radial conservando el momento angular), la energía perdida se vuelve luz, y cuando la órbita es casi circular el gas pasa al disco. La materia que vuelve lo hace a un ritmo ${m('\\dot M\\propto t^{-5/3}', 'Ṁ ∝ t^(−5/3)')} (Rees 1988; Phinney 1989), porque las energías quedan repartidas casi en partes iguales y el tiempo de regreso crece como ${m('E^{-3/2}', 'E^(−3/2)')}.</p>
+${box('Qué es exacto y qué no', '<p>Las órbitas de cada pedazo son exactas en Kerr. La autogravedad es newtoniana, la elasticidad es una aproximación y la química del gas es solo un modelo por temperatura.</p>')}` });
+
+S.push({ id: 'ana', t: 'Anatomía', h: `
+<p><b>Qué ves:</b> 46 astros cortados en cuña con sus capas internas: planetas, lunas, estrellas, estrellas muertas, exoplanetas tipo, cuerpos pequeños y el interior de un agujero negro.</p>
+<h3>¿Cómo se sabe qué hay adentro sin entrar?</h3>
+<p><b>1. Densidad media.</b> ${m('\\bar\\rho=M\\big/\\tfrac43\\pi R^3', 'ρ = M / (4/3·πR³)')}. La masa se mide por cómo el astro atrae a sondas o lunas; el volumen, por su tamaño. El agua da 1 g/cm³, la roca unos 3, el hierro casi 8.</p>
+<p><b>2. Momento de inercia.</b> Dice cuán concentrada está la masa: ${m('C/(MR^2)', 'C/(M·R²)')} vale 0,4 para una esfera uniforme y menos si hay un núcleo denso. Para un núcleo de radio relativo x y densidad ${m('\\rho_c', 'ρc')} dentro de un manto de densidad ${m('\\rho_m', 'ρm')}:</p>
+${E('\\frac{C}{MR^2}=0{,}4\\,\\frac{\\rho_c x^5+\\rho_m(1-x^5)}{\\rho_c x^3+\\rho_m(1-x^3)}', 'C/(MR²) = 0,4·(ρc·x⁵ + ρm·(1 − x⁵)) / (ρc·x³ + ρm·(1 − x³))')}
+<p>Con dos datos (densidad media y momento de inercia) se despejan el tamaño y la densidad del núcleo. Se mide por cómo precesiona el eje o por el achatamiento que produce el giro.</p>
+<p><b>3. Sismología.</b> Las ondas P (compresión) cruzan sólidos y líquidos; las ondas S (corte) solo sólidos. La "sombra" de ondas S reveló el núcleo líquido de la Tierra; InSight hizo lo mismo en Marte. En el Sol, las ondas de sonido atrapadas (heliosismología) dan la velocidad del sonido a cada profundidad.</p>
+<p><b>4. Mareas y libración.</b> Cuánto se deforma un astro con las mareas (número de Love ${m('k_2', 'k₂')}) o cuánto se bambolea su corteza delata capas líquidas: así se encontraron los océanos de Encélado y Mimas.</p>
+<p><b>5. Inducción magnética.</b> Un océano salado conduce electricidad y responde al campo cambiante del planeta: así se detectó el de Europa.</p>
+<p><b>6. Equilibrio hidrostático.</b> Cada capa sostiene el peso de las de arriba: ${m('dP/dr=-\\rho\\,g', 'dP/dr = −ρ·g')}. Eso da presiones y, con lo que se sabe de los materiales en laboratorio, qué fase tienen (sólido, líquido, metálico).</p>
+<h3>Cómo está dibujado</h3>
+<p>Un shader traza un rayo por píxel contra una esfera (o elipsoide, para astros achatados o alargados) a la que se le quitó una cuña. En la cara del corte, el radio de cada punto dice en qué capa está, y cada estado (sólido, líquido, gas, plasma, materia degenerada) tiene su textura. "Capas visibles" agranda las capas finas para poder tocarlas, deformando las proporciones. El interior del agujero negro es un corte exacto en coordenadas de Kerr-Schild calculado píxel por píxel.</p>` });
+
+S.push({ id: 'ns', t: 'Estrellas de neutrones', h: `
+<p><b>Qué ves:</b> la vida entera de una estrella de neutrones en seis fases, cuatro finales posibles y la vista parado en su superficie.</p>
+<h3>Cuánto mide: la ecuación de Tolman-Oppenheimer-Volkoff</h3>
+<p>El equilibrio de una estrella relativista es una versión de ${m('dP/dr=-\\rho g', 'dP/dr = −ρg')} corregida por la relatividad:</p>
+${E('\\frac{dP}{dr}=-\\frac{G\\big(\\rho+P/c^2\\big)\\big(m+4\\pi r^3P/c^2\\big)}{r^2\\big(1-2Gm/(rc^2)\\big)}', 'dP/dr = −G·(ρ + P/c²)·(m + 4πr³P/c²) / (r²·(1 − 2Gm/(rc²)))')}
+<p>Para resolverla hace falta saber cómo responde la presión a la densidad: la <b>ecuación de estado</b>, que a estas densidades nadie conoce. Cada modelo da una curva masa-radio y una masa máxima. RAO usa tres curvas típicas (blanda, intermedia, rígida) que aproximan familias publicadas; las observaciones (púlsares de más de 2 masas solares, radios de NICER) descartan las más blandas.</p>
+<h3>Frenado de un púlsar</h3>
+<p>Un imán que gira irradia energía. Para un dipolo, la relación entre período P, su ritmo de cambio ${m('\\dot P', 'Ṗ')} y el campo B en el ecuador es</p>
+${E('B\\approx3{,}2\\times10^{19}\\sqrt{P\\dot P}\\;\\text{G}\\quad\\Rightarrow\\quad P(t)=\\sqrt{P_0^2+2\\,(B/3{,}2\\times10^{19})^2\\,t}', 'B ≈ 3,2 × 10¹⁹·√(P·Ṗ) G  ⇒  P(t) = √(P₀² + 2·(B / 3,2 × 10¹⁹)²·t)')}
+<p>La <b>edad característica</b> es ${m('\\tau_c=P/(2\\dot P)', 'τc = P/(2Ṗ)')}, la energía que pierde ${m('\\dot E=4\\pi^2I\\dot P/P^3', 'Ė = 4π²·I·Ṗ/P³')} (I es el momento de inercia) y el <b>cilindro de luz</b> ${m('R_{lc}=cP/2\\pi', 'R_lc = cP/2π')}. Con B = 3,8 × 10¹² G y un período inicial de 19 ms, a los 970 años sale el Cangrejo: 33,7 ms y Ṗ ≈ 4,2 × 10⁻¹³ (los tests de RAO lo verifican).</p>
+<h3>Ver más de media estrella</h3>
+<p>La luz que sale tangente a la superficie se curva hacia la estrella. Beloborodov (2002) dio una fórmula muy precisa entre el ángulo de salida ${m('\\alpha', 'α')} y la posición ${m('\\psi', 'ψ')} en la estrella:</p>
+${E('1-\\cos\\alpha=(1-\\cos\\psi)\\Big(1-\\frac{r_s}{R}\\Big)', '1 − cos α = (1 − cos ψ)·(1 − r_s/R)')}
+<p>Con ${m('r_s/R\\approx0{,}34', 'r_s/R ≈ 0,34')} se ve ≈77 % de la superficie. En la vista de superficie, RAO integra cada rayo con la ecuación de órbita de la luz en Schwarzschild (ecuación de Binet, con ${m('u=1/r', 'u = 1/r')}):</p>
+${E('\\frac{d^2u}{d\\phi^2}+u=\\frac{3GM}{c^2}\\,u^2', 'd²u/dφ² + u = (3GM/c²)·u²')}
+<h3>Ondas gravitacionales del choque</h3>
+<p>Dos estrellas en órbita pierden energía en ondas gravitacionales y se acercan. La frecuencia de la onda a ${m('\\tau', 'τ')} segundos del choque depende solo de la <b>masa de chirp</b> ${m('\\mathcal M=(m_1m_2)^{3/5}/(m_1+m_2)^{1/5}', 'Mc = (m1·m2)^(3/5) / (m1 + m2)^(1/5)')}:</p>
+${E('f(\\tau)=\\frac1\\pi\\Big(\\frac{5}{256\\,\\tau}\\Big)^{3/8}\\Big(\\frac{G\\mathcal M}{c^3}\\Big)^{-5/8}', 'f(τ) = (1/π)·(5 / (256·τ))^(3/8)·(G·Mc/c³)^(−5/8)')}
+<p>Para GW170817 (${m('\\mathcal M', 'Mc')} = 1,188 M☉) da 24 Hz a 100 s del choque, como midieron LIGO y Virgo. La separación sale de Kepler: ${m('a^3=GM_{tot}/\\omega^2', 'a³ = G·M_total/ω²')} con la frecuencia orbital igual a la mitad de la de la onda.</p>
+<h3>Lo que es modelo</h3>
+<p>Las fases de colapso y supernova son ilustraciones con tiempos y escalas reales; la curva de enfriamiento es una aproximación de los modelos estándar; los saltos de giro usan el tamaño típico de Vela.</p>` });
+
+S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
+<p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
+
+S.push({ id: 'tecnica', t: 'Cómo está hecho el programa', h: `
+<p><b>WebGL2 y shaders.</b> Las imágenes se calculan en la placa de video con pequeños programas que corren una vez por píxel, en paralelo. Por eso un celular puede trazar cientos de miles de rayos curvos por cuadro.</p>
+<p><b>Render a demanda.</b> El agujero negro se dibuja a baja resolución mientras movés la cámara y se refina por bloques cuando te quedás quieto: fluido al moverse y nítido al mirar.</p>
+<p><b>Hilos aparte.</b> Lo pesado (el laboratorio de marea) se calcula en un <i>Web Worker</i>, sin congelar la pantalla, con límite de tiempo y botón para cancelar.</p>
+<p><b>Verificación.</b> Cada parte de la física tiene pruebas automáticas contra valores conocidos: el radio del horizonte y de la sombra, la parábola de Flamm, la última órbita estable, el período actual del Cangrejo, la frecuencia de GW170817, entre otros. La interfaz se prueba con toques reales simulados en tamaños de celular y de computadora.</p>` });
+
+S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
+<h3>Para aprender desde cero (gratis y legal)</h3>
+<ul class="src2">
+<li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
+<li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
+<li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Agujero negro, órbitas y discos</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.1103/PhysRevLett.11.237', 'Kerr 1963, Physical Review Letters')} — la solución con giro.</li>
+<li>${L('https://doi.org/10.1086/151796', 'Bardeen, Press y Teukolsky 1972, ApJ')} — órbitas circulares, ISCO, observadores ZAMO.</li>
+<li>${L('https://doi.org/10.1086/152990', 'Page y Thorne 1974, ApJ')} — brillo del disco relativista.</li>
+<li>${L('https://ui.adsabs.harvard.edu/abs/1979A%26A....75..228L', 'Luminet 1979, A&A')} — primera imagen calculada de un agujero con disco.</li>
+<li>${L('https://doi.org/10.1038/physci229177a0', 'Penrose y Floyd 1971, Nature')} — sacar energía del giro.</li>
+<li>${L('https://doi.org/10.3847/2041-8213/ab0ec7', 'Event Horizon Telescope 2019, ApJL')} — la imagen de M87*.</li>
+<li>${L('https://doi.org/10.1038/333523a0', 'Rees 1988, Nature')} — destrucción de estrellas por marea.</li>
+</ul>
+<h3>Anatomía</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.1016/0031-9201(81)90046-7', 'Dziewonski y Anderson 1981 (PREM)')} — modelo de referencia de la Tierra.</li>
+<li>${L('https://doi.org/10.1038/s41586-023-05935-7', 'Briaud et al. 2023, Nature')} — núcleo sólido de la Luna.</li>
+<li>${L('https://doi.org/10.1038/s41586-025-09361-9', 'Bi et al. 2025, Nature')} — núcleo interno sólido de Marte.</li>
+<li>${L('https://doi.org/10.1029/2018GL081135', 'Genova et al. 2019, GRL')} — núcleo de Mercurio.</li>
+<li>${L('https://arxiv.org/abs/2103.01504', 'Margot et al. 2021')} — momento de inercia de Venus.</li>
+<li>${L('https://doi.org/10.3847/PSJ/ac7ec8', 'Militzer et al. 2022, PSJ')} — núcleo diluido de Júpiter.</li>
+<li>${L('https://arxiv.org/abs/2104.13385', 'Mankovich y Fuller 2021')} — núcleo difuso de Saturno por sus anillos.</li>
+<li>${L('https://doi.org/10.1038/s41586-024-08442-5', 'Park et al. 2025, Nature')} — Ío sin océano de magma.</li>
+<li>${L('https://escholarship.org/uc/item/3r5327vw', 'Petricca et al. 2025, Nature')} — Titán sin océano global.</li>
+<li>${L('https://ui.adsabs.harvard.edu/abs/2016GeoRL..43.5653C', 'Čadek et al. 2016, GRL')} — océano y corteza de Encélado.</li>
+<li>${L('https://eos.org/articles/thats-no-moon-its-an-ocean-world', 'Eos 2024 sobre Lainey et al.')} — océano joven de Mimas.</li>
+<li>${L('https://arxiv.org/abs/1908.07284', 'Zannoni et al. 2020')} — interior de Dione.</li>
+<li>${L('https://pmc.ncbi.nlm.nih.gov/articles/PMC10078161', 'Castillo-Rogez et al. 2023')} — lunas de Urano.</li>
+<li>${L('https://doi.org/10.1126/sciadv.adi9201', 'Nimmo y Brown 2023, Science Advances')} — interior de Eris.</li>
+<li>${L('https://ui.adsabs.harvard.edu/abs/2016Natur.537..515P/abstract', 'Park et al. 2016, Nature')} — Ceres.</li>
+<li>${L('https://pmc.ncbi.nlm.nih.gov/articles/PMC7375145', 'Elkins-Tanton et al. 2020')} — Psique.</li>
+<li>${L('https://pmc.ncbi.nlm.nih.gov/articles/PMC7544499', 'Scheeres et al. 2020, Science Advances')} — Bennu.</li>
+<li>${L('https://doi.org/10.1126/science.272.5266.1286', 'Christensen-Dalsgaard et al. 1996, Science')} — interior del Sol por heliosismología.</li>
+</ul>
+<h3>Estrellas de neutrones</h3>
+<ul class="src2">
+<li>${L('https://arxiv.org/abs/1805.00837', 'Un paseo corto por la física de las estrellas de neutrones (arXiv)')} — capas, corteza y núcleo.</li>
+<li>${L('https://arxiv.org/abs/2401.14930', 'Mediciones de estrellas de neutrones en la era multimensajero (arXiv)')} — NICER, masas y radios.</li>
+<li>${L('https://arxiv.org/abs/2207.05124', 'Romani et al. 2022')} — PSR J0952−0607, 2,35 M☉.</li>
+<li>${L('https://doi.org/10.1086/339511', 'Beloborodov 2002, ApJL')} — curvatura de la luz cerca de la estrella.</li>
+<li>${L('https://doi.org/10.1086/431543', 'Lattimer y Schutz 2005, ApJ')} — momento de inercia.</li>
+<li>${L('https://arxiv.org/abs/1710.05832', 'LIGO y Virgo 2017, GW170817')} — el choque de dos estrellas de neutrones.</li>
+<li>${L('https://ui.adsabs.harvard.edu/abs/2017Natur.551...80K', 'Kasen et al. 2017, Nature')} — la kilonova y sus elementos.</li>
+<li>${L('https://arxiv.org/abs/1710.05875', 'Côté et al. 2018')} — cuánto oro y europio fabricó.</li>
+<li>${L('https://arxiv.org/abs/astro-ph/0503030', 'Palmer et al. 2005, Nature')} — la ráfaga gigante de SGR 1806−20.</li>
+<li>${L('https://www.aanda.org/articles/aa/abs/2021/03/aa39044-20/aa39044-20.html', 'Espinoza et al. 2021, A&A')} — saltos de giro del púlsar de Vela.</li>
+</ul>
+<p class="note">Los enlaces llevan al artículo o a su resumen. Muchos se pueden leer completos y gratis en arXiv.</p>` });
+
+// ─── Interfaz ─────────────────────────────────────────────────────────────
+let built = false;
+function build() {
+  $('#aboutToc').innerHTML = S.map((s, i) => `<button data-a="${s.id}">${i ? i + '. ' : ''}${s.t}</button>`).join('');
+  $('#aboutBody').innerHTML = S.map((s, i) => `<section id="ab-${s.id}"><h2>${i ? i + '. ' : ''}${s.t}</h2>${s.h}</section>`).join('');
+  built = true; renderMath();
+}
+let katexTry = false;
+function renderMath() {
+  if (window.katex) {
+    for (const el of document.querySelectorAll('#aboutBody [data-tex]')) { if (el.dataset.done) continue; try { window.katex.render(el.dataset.tex, el, { displayMode: el.classList.contains('eq'), throwOnError: false, output: 'html' }); el.dataset.done = 1; } catch (e) { /* queda el texto simple */ } }
+    return;
+  }
+  if (katexTry) return; katexTry = true;
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'katex.min.css'; document.head.appendChild(l);
+  const s = document.createElement('script'); s.src = base + 'katex.min.js'; s.onload = renderMath; s.onerror = () => { const n = document.createElement('p'); n.className = 'note offnote'; n.textContent = 'Sin conexión para dibujar las fórmulas: se muestran como texto simple.'; $('#aboutBody').prepend(n); }; document.head.appendChild(s);
+}
+function open(target) {
+  if (!built) build();
+  window.ABOUT_OPEN = true; $('#about').hidden = false;
+  if (target) { const el = $('#ab-' + target); if (el) el.scrollIntoView(); }
+}
+function close() { window.ABOUT_OPEN = false; $('#about').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+$('#aboutToc').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; $('#ab-' + b.dataset.a).scrollIntoView({ behavior: 'smooth' }); if (innerWidth < 860) $('#aboutToc').classList.remove('open'); });
+$('#aboutTocBtn').addEventListener('click', () => $('#aboutToc').classList.toggle('open'));
+window.ABOUT_UI = { open, close, sections: S, metrics: () => { const st = $('#aboutBody').scrollTop, secs = [...document.querySelectorAll('#aboutBody section')]; let cur = secs[0]; for (const s of secs) if (s.offsetTop - 80 <= st) cur = s; return [['Leyendo', cur ? cur.querySelector('h2').textContent : '—'], ['Fórmulas', window.katex ? 'dibujadas' : 'texto simple']]; } };
+})();

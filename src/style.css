@@ -287,3 +287,31 @@ table.kn { width: 100%; border-collapse: collapse; font-size: 12px; } table.kn t
 }
 #nsTop { left: calc(8px + var(--shellW)); }
 #nsEnd[hidden] { display: none !important; }
+
+/* ── Acerca de ── */
+#menuIn header .mh { display: flex; gap: 8px; align-items: center; }
+#menuAbout { font-size: 14px; }
+#about { position: fixed; inset: 0; z-index: 7; background: #07080d; }
+#about[hidden] { display: none; }
+#aboutTop { position: absolute; z-index: 3; right: 10px; top: max(10px, env(safe-area-inset-top)); left: calc(8px + var(--shellW)); display: flex; justify-content: flex-end; }
+#aboutTop button { background: var(--panel); }
+#aboutBody { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(max(10px, env(safe-area-inset-top)) + 96px) 18px 60px; line-height: 1.6; font-size: 15px; }
+#aboutBody section { max-width: 760px; margin: 0 auto 40px; }
+#aboutBody h2 { color: var(--acc); font-size: 22px; margin: 0 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+#aboutBody h3 { font-size: 16px; margin: 20px 0 6px; }
+#aboutBody p, #aboutBody li { color: #dcdad4; }
+#aboutBody a { color: #8fd0ff; }
+#aboutBody .eq { margin: 10px 0; padding: 10px 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font-family: "Cambria Math", "STIX Two Math", serif; font-size: 15px; }
+#aboutBody .im { font-family: "Cambria Math", "STIX Two Math", serif; white-space: nowrap; }
+#aboutBody .abox { margin: 14px 0; padding: 10px 14px; border-left: 3px solid var(--acc); background: rgba(242,179,91,.07); border-radius: 0 10px 10px 0; }
+#aboutBody .abox p { margin: 4px 0; }
+.src2 li { margin: 4px 0; font-size: 14px; }
+#aboutToc { position: absolute; z-index: 4; display: none; flex-direction: column; gap: 2px; background: #10121a; border: 1px solid var(--line); border-radius: 14px; padding: 8px; max-height: 70vh; overflow-y: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 50px); width: min(320px, calc(100vw - 20px)); }
+#aboutToc.open { display: flex; }
+#aboutToc button { text-align: left; border: 0; background: transparent; padding: 8px 10px; }
+#aboutToc button:hover { background: rgba(255,255,255,.06); }
+#aboutNote { position: absolute; bottom: 8px; left: 12px; z-index: 3; }
+@media (min-width: 1100px) { #aboutToc { display: flex; left: 12px; top: 64px; right: auto; width: 250px; max-height: calc(100vh - 80px); } #aboutTocBtn { display: none; } #aboutBody { left: 270px; padding-top: 24px; } }
+@media (max-width: 859px) { #aboutBody { padding-top: calc(max(10px, env(safe-area-inset-top)) + 100px); } #aboutTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); } #aboutToc { top: calc(max(10px, env(safe-area-inset-top)) + 90px); } }
+@media (min-width: 1180px) { body.cock #aboutToc { top: 200px; max-height: calc(100vh - 216px); } }
+#aboutBody .offnote { max-width: 760px; margin: 0 auto 12px; }

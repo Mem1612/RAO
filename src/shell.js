@@ -25,6 +25,9 @@ const SECTIONS = [
   { id: 'ns', t: 'Estrellas de neutrones', d: 'Toda su vida en 3D: la supergigante que colapsa, la supernova, el púlsar y cuatro finales posibles. Y pararte en su superficie con la luz curvada.',
     learn: ['Por qué gira tan rápido y se frena', 'Púlsares que se escuchan, saltos de giro y magnetares', 'El choque de GW170817: ondas gravitacionales y oro', 'Cuándo colapsa en un agujero negro'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><path d="M60 40 L20 6 M60 40 L100 74" stroke="#9fb4ff" stroke-width="3" opacity=".6"/><circle cx="60" cy="40" r="9" fill="#cfdcff"/>') },
+  { id: 'about', t: 'Acerca de', d: 'Cómo funciona y qué explica cada sección, desde lo básico: diccionario de álgebra, física de base, ecuaciones paso a paso y fuentes con enlaces.',
+    learn: ['Qué es exacto, qué está medido y qué es modelo', 'Cada ecuación explicada símbolo por símbolo', 'Lecturas gratuitas para seguir'],
+    p: svg('<rect width="120" height="80" fill="#05060a"/><text x="60" y="36" text-anchor="middle" font-family="serif" font-size="17" fill="#f2b35b" font-style="italic">ds² = g dx dx</text><text x="60" y="58" text-anchor="middle" font-family="serif" font-size="12" fill="#9a978f">r± = M ± √(M² − a²)</text>') },
 ];
 const NAME = Object.fromEntries(SECTIONS.map((s) => [s.id, s.t]));
 const R = { cur: null, fps: 60, last: 0, cockOpen: innerWidth >= 1180 };
@@ -35,6 +38,7 @@ function closeAll() {
   if (window.FUNNEL_OPEN) $('#funBack').click();
   if (window.ANA_OPEN) window.ANATOMY_UI.close();
   if (window.NS_OPEN) window.NS_UI.close();
+  if (window.ABOUT_OPEN) window.ABOUT_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -45,6 +49,7 @@ function go(id, keepMenu) {
   else if (id === 'fun') $('#toolFunnel').click();
   else if (id === 'ana') window.ANATOMY_UI.open();
   else if (id === 'ns') window.NS_UI.open();
+  else if (id === 'about') window.ABOUT_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id;
   $('#secName').textContent = s.t;
@@ -67,6 +72,7 @@ function metrics() {
   const sim = window.__sim, S = sim && sim.S;
   if (R.cur === 'ana' && window.ANATOMY_UI) return window.ANATOMY_UI.metrics();
   if (R.cur === 'ns' && window.NS_UI) return window.NS_UI.metrics();
+  if (R.cur === 'about' && window.ABOUT_UI) return window.ABOUT_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
@@ -95,6 +101,7 @@ setInterval(() => { if (!document.hidden && R.cur) cockpit(); }, 400);
 buildMenu();
 $('#menuBtn').addEventListener('click', () => menu(true));
 $('#menuClose').addEventListener('click', () => menu(false));
+$('#menuAbout').addEventListener('click', () => go('about'));
 $('#menuGrid').addEventListener('click', (e) => { const c = e.target.closest('[data-go]'); if (!c) return; const s = SECTIONS.find((x) => x.id === c.dataset.go); if (s.soon) { const t = $('#toast'); t.textContent = 'La sección de estrellas de neutrones es la próxima etapa: todavía no está.'; t.hidden = false; setTimeout(() => (t.hidden = true), 2600); return; } go(s.id); });
 $('#cockChip').addEventListener('click', () => { R.cockOpen = !R.cockOpen; cockpit(); });
 // los botones viejos de las secciones también actualizan la interfaz común
