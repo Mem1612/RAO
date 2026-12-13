@@ -313,6 +313,14 @@ ${E('r^*=r+2M\\ln\\!\\left(\\frac{r}{2M}-1\\right)', 'r* = r + 2M·ln(r/2M − 1
 <p>que se va a ${m('-\\infty', '−∞')} en el horizonte: los pulsos emitidos cada vez más cerca tardan cada vez más en salir, sin límite. Para una caída desde muy lejos, el estiramiento de cada pulso visto desde muy lejos es exactamente ${m('1+z=1/(1-\\sqrt{2M/r})', '1 + z = 1/(1 − √(2M/r))')}, y al final crece como ${m('e^{t/4M}', 'e^(t/4M)')}: cada ${m('4GM/c^3', '4GM/c³')} de tiempo de la nave, la luz llega ${m('e', 'e')} veces más estirada. Para 10 masas solares eso es 0,2 milisegundos: la imagen se apaga casi al instante.</p>
 ${box('Qué es exacto y qué no', '<p>La caída, los tiempos de llegada y el corrimiento son los exactos de Schwarzschild (sin giro). Se dibuja todo sobre una línea y la posición de los pulsos en vuelo usa las coordenadas de Schwarzschild. Un agujero con giro cambiaría los números, no la idea.</p>')}` });
 
+S.push({ id: 'comparar', t: 'Comparador lado a lado', h: `
+<p><b>Qué ves:</b> dos astros dibujados a la misma escala, apoyados en la misma línea, y sus números en una tabla. Si uno es tan chico que no se vería, aparece en una lupa con el aumento indicado.</p>
+<h3>Las cuentas</h3>
+<p>Con la masa ${m('M', 'M')} y el radio ${m('R', 'R')} de cada astro (de los datos de Anatomía):</p>
+${E('\\bar\\rho=\\frac{M}{\\tfrac43\\pi R^3},\\qquad g=\\frac{GM}{R^2},\\qquad v_{esc}=\\sqrt{\\frac{2GM}{R}}', 'ρ = M/((4/3)πR³), g = GM/R², v_esc = √(2GM/R)')}
+<p>Tu peso es lo que marcaría una balanza: ${m('70\\,\\text{kg}\\times g/9{,}81', '70 kg × g/9,81')}. Cuántos de uno entran en el otro es el cociente de volúmenes, ${m('(R_1/R_2)^3', '(R₁/R₂)³')}, sin contar los huecos que quedarían entre esferas.</p>
+${box('Qué es exacto y qué no', '<p>Los radios son medios (los planetas que giran rápido son achatados). Para los tipos de estrella (enana roja, gigante, enana blanca, estrella de neutrones) se usan valores típicos. La velocidad de escape es la de Newton: para una estrella de neutrones la relatividad general la cambia bastante.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p><b>Recorridos guiados:</b> desde el inicio o el botón "Recorridos" del menú, una tarjeta te lleva paso a paso por varias secciones: abre cada una, prepara la situación (una masa, una fecha, un caso real) y explica qué mirar. Podés achicarla, volver atrás o salir cuando quieras.</p>
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });

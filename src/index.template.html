@@ -63,7 +63,7 @@
     <header class="homeHero">
       <h1 class="logo" aria-label="RAO"><span>R</span><span>A</span><canvas id="homeO" aria-hidden="true"></canvas></h1>
       <h2 class="homeTitle">Research and Observe</h2>
-      <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es: agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
+      <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es: agujeros negros, ondas gravitacionales, la vida de las estrellas, el tiempo relativo, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
       <div class="homeCTA">
         <button id="homeGo" class="primary"><b>Empezar a explorar</b><small>Todas las secciones, con qué vas a aprender en cada una</small></button>
         <button id="homeLast" class="ghost" hidden><b></b><small>Volver a donde estabas</small></button>
@@ -178,6 +178,15 @@
   <aside id="prbPanel">
     <button id="prbGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="prbBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="cmp" hidden>
+  <canvas id="cmpC"></canvas>
+  <div id="cmpBar"><button id="cmpPlay">▶</button><input id="cmpSlider" type="range" min="0" max="1000" value="0"><span id="cmpTimeL"></span><select id="cmpSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="cmpPanel">
+    <button id="cmpGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="cmpBody" class="pane"></div>
   </aside>
 </div>
 
@@ -359,6 +368,7 @@
 <script>/*KNUI*/</script>
 <script>/*PROBEPHYS*/</script>
 <script>/*PROBE*/</script>
+<script>/*COMPARE*/</script>
 <script>/*ABOUT*/</script>
 <script>/*HOMEBH*/</script>
 <script>/*SHELL*/</script>

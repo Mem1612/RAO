@@ -593,3 +593,34 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #tourListIn button, #homeTours button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(16, 18, 27, .85); border: 1px solid var(--line); }
 #tourListIn small, #homeTours small { color: var(--dim); font-size: 12px; } #homeTours span { font-size: 12px; color: var(--acc); margin-top: 2px; }
 @media (min-width: 700px) { #homeTours { grid-template-columns: repeat(2, 1fr); } }
+
+/* Comparador lado a lado */
+#cmp { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#cmpC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#cmpTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#cmpTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#cmpTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#cmpTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#cmpTop > button { background: var(--panel); padding: 6px 10px; }
+#cmpTop > button.on { background: var(--acc); color: #1a1206; }
+#cmpBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#cmpBar input { flex: 1; min-width: 60px; }
+#cmpBar select { width: auto; padding: 4px 6px; }
+#cmpTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cmpPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#cmpBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #cmpPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #cmpGrip { display: none; } #cmpTop { right: 384px; } #cmpBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #cmpTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #cmpPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #cmpPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #cmpGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #cmpGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #cmpBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#cmp[hidden] { display: none; }
+#cmpBody .chips button.on, #cmpBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#cmpBody .ctl label b { color: var(--acc); font-weight: 600; }
+#cmpBar { display: none !important; }
+.cmpT td:first-child { color: var(--dim); } .cmpT td { font-variant-numeric: tabular-nums; } #cmpBody select { width: 100%; }

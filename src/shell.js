@@ -34,6 +34,9 @@ const SECTIONS = [
   { id: 'sonda', t: 'Sonda con láser', d: 'Una nave suelta una sonda hacia un agujero negro y la sonda manda un pulso de láser verde a intervalos fijos. Mirá desde la nave cómo los pulsos llegan cada vez más rojos y separados, y desde la sonda cómo cruza el horizonte sin notar nada.',
     learn: ['Por qué nunca se ve algo cruzar el horizonte', 'Qué es el corrimiento al rojo gravitatorio', 'Cuánto tarda en caer según cada reloj'],
     p: svg('<rect width="120" height="80" fill="#05060b"/><circle cx="18" cy="40" r="10" fill="#000" stroke="#ffd2a0"/><circle cx="44" cy="40" r="3" fill="#7dff8a"/><rect x="58" y="37" width="2" height="6" fill="#7dff8a"/><rect x="72" y="37" width="2" height="6" fill="#d8e83a"/><rect x="88" y="37" width="2" height="6" fill="#ff8a3a"/><path d="M108 40 l-10 -6 v12z" fill="#9fc2ff"/>') },
+  { id: 'comparar', t: 'Comparador lado a lado', d: 'Elegí dos astros cualesquiera (planetas, lunas, estrellas, enanas blancas, estrellas de neutrones) y comparalos a escala real: tamaño, masa, densidad, gravedad, tu peso y velocidad de escape.',
+    learn: ['Qué tan chica es la Tierra al lado del Sol', 'Por qué una estrella de neutrones aplasta todo', 'Cuántas Tierras entran en Júpiter'],
+    p: svg('<rect width="120" height="80" fill="#05060b"/><circle cx="46" cy="44" r="28" fill="#d9b98a"/><circle cx="90" cy="66" r="6" fill="#4d8fe0"/><line x1="10" y1="72" x2="110" y2="72" stroke="#ffffff33"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -73,6 +76,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.CMP_OPEN) window.CMP_UI.close();
   if (window.PRB_OPEN) window.PRB_UI.close();
   if (window.KN_OPEN) window.KN_UI.close();
   if (window.CLK_OPEN) window.CLK_UI.close();
@@ -92,6 +96,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'comparar') window.CMP_UI.open();
   else if (id === 'sonda') window.PRB_UI.open();
   else if (id === 'carga') window.KN_UI.open();
   else if (id === 'relojes') window.CLK_UI.open();
@@ -124,6 +129,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'comparar' && window.CMP_UI) return window.CMP_UI.metrics();
   if (R.cur === 'sonda' && window.PRB_UI) return window.PRB_UI.metrics();
   if (R.cur === 'carga' && window.KN_UI) return window.KN_UI.metrics();
   if (R.cur === 'relojes' && window.CLK_UI) return window.CLK_UI.metrics();
@@ -166,7 +172,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { sonda: 'Lo que se ve al caer', carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { comparar: 'Dos astros a escala', sonda: 'Lo que se ve al caer', carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }

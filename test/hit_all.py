@@ -121,6 +121,11 @@ with sync_playwright() as p:
     if W < 860: chk('#prbGrip', True)
     chk('#prbBody [data-v2=sonda]', True); chk('#prbBody [data-m="4300000"]', True); chk('#prbR'); chk('#prbBody [data-v2=nave]', True)
     if W < 860: chk('#prbGrip', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=comparar]', True); pg.wait_for_timeout(600)
+    assert pg.evaluate('window.CMP_OPEN') is True, 'el comparador no abrió'
+    for s in ['#cmpA', '#cmpB']: chk(s)
+    chk('#cmpBody [data-p="2"]', True); chk('#cmpBody [data-a=swap]', True)
+    if W < 860: chk('#cmpGrip', True); chk('#cmpGrip', True)
     chk('#menuBtn', True); chk('#menuTours', True); chk('#tourListIn [data-tour=tiempo]', True); pg.wait_for_timeout(700)
     assert pg.is_visible('#tour'), 'el recorrido no arrancó con un toque real'
     for _ in range(2): chk('#tourNext', True); pg.wait_for_timeout(500)

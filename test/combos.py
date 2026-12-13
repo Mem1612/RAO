@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN, carga: !!window.KN_OPEN, sonda: !!window.PRB_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN, carga: !!window.KN_OPEN, sonda: !!window.PRB_OPEN, comparar: !!window.CMP_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -54,7 +54,10 @@ with sync_playwright() as p:
                 fails.append('no se pudo ir a %s por el sandbox: %s' % (sec, pg.evaluate("(()=>{const b=document.querySelector('#sbBody [data-a=exfun]'); const r=b&&b.getBoundingClientRect(); const P=document.querySelector('#sbPanel'); return {sec:document.body.dataset.sec, sbHidden:document.querySelector('#sb').hidden, cls:document.querySelector('#sb').className, panel:P.className, pr:[P.getBoundingClientRect().top,P.offsetHeight,P.scrollTop], r:r&&[r.x,r.y,r.width,r.height], disp:b&&getComputedStyle(b).display, menu:document.querySelector('#menu').hidden, solar:SB_UI._SB.solar, anc:(()=>{let e=b,o=[];while(e){const c=getComputedStyle(e);if(c.display==='none'||e.hidden)o.push(e.id||e.className||e.tagName);e=e.parentElement}return o})(), html:document.querySelector('#sbBody').innerHTML.slice(0,200)}})()")))
             pg.wait_for_timeout(250); return
         if via_menu:
-            pg.click('#menuBtn'); pg.wait_for_timeout(120); pg.click(f'#menuGrid [data-go={sec}]')
+            if pg.is_visible('#tourList'): pg.click('#tourListClose'); pg.wait_for_timeout(100)
+            if pg.is_visible('#home'): pg.click('#homeGo'); pg.wait_for_timeout(150)
+            if not pg.is_visible('#menu'): pg.click('#menuBtn'); pg.wait_for_timeout(120)
+            pg.click(f'#menuGrid [data-go={sec}]')
         else: pg.evaluate(f"RAO.go('{sec}')")
         pg.wait_for_timeout(250)
 
@@ -101,7 +104,7 @@ with sync_playwright() as p:
             else: pg.mouse.click(x, y)
             pg.wait_for_timeout(120); check(f'{sec} toque')
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'carga', 'sonda', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'carga', 'sonda', 'comparar', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -417,6 +420,21 @@ with sync_playwright() as p:
         if pg.evaluate("document.querySelectorAll('#homeTours [data-tour]').length") != len(ids): fails.append('faltan recorridos en el inicio')
         click('#homeTours [data-tour=gravedad]', 900); check('recorrido desde el inicio', render=True)
         if pg.evaluate("document.body.dataset.sec") != 'sb' or pg.is_visible('#home'): fails.append('el recorrido desde el inicio no abrió el sandbox')
+    if part == 'comparar':
+        sweep('comparar', 'cmp', rounds=1)
+        go('comparar'); openpanel('#cmpPanel')
+        bad = pg.evaluate("[...document.querySelectorAll('#cmpA option')].map(o => { const p = CMP_UI._props(CMP_UI._find(o.value)); return isFinite(p.M) && p.M > 0 && isFinite(p.g) && isFinite(p.v) ? null : o.value; }).filter(Boolean)")
+        if bad: fails.append(f'astros sin datos válidos: {bad}')
+        ids = pg.evaluate("[...document.querySelectorAll('#cmpA option')].map(o => o.value)")
+        for i in range(0, len(ids), 3):
+            pg.select_option('#cmpA', ids[i]); pg.select_option('#cmpB', ids[(i * 7 + 5) % len(ids)]); pg.wait_for_timeout(150)
+            t = pg.inner_text('#cmpBody')
+            if 'NaN' in t or 'undefined' in t or 'Infinity' in t: fails.append(f'comparar {ids[i]}: datos raros')
+            check(f'comparar {ids[i]}', render=(i % 15 == 0))
+        g = pg.evaluate("CMP_UI._props(CMP_UI._find('tierra')).g")
+        if abs(g - 9.81) > 0.05: fails.append(f'gravedad de la Tierra {g}')
+        click('#cmpBody [data-a=swap]'); click('#cmpBody [data-a=anaA]', 500)
+        if pg.evaluate("document.body.dataset.sec") != 'ana': fails.append('Ver por dentro no abrió Anatomía')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')

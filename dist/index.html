@@ -600,6 +600,37 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #tourListIn button, #homeTours button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(16, 18, 27, .85); border: 1px solid var(--line); }
 #tourListIn small, #homeTours small { color: var(--dim); font-size: 12px; } #homeTours span { font-size: 12px; color: var(--acc); margin-top: 2px; }
 @media (min-width: 700px) { #homeTours { grid-template-columns: repeat(2, 1fr); } }
+
+/* Comparador lado a lado */
+#cmp { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#cmpC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#cmpTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#cmpTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#cmpTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#cmpTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#cmpTop > button { background: var(--panel); padding: 6px 10px; }
+#cmpTop > button.on { background: var(--acc); color: #1a1206; }
+#cmpBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#cmpBar input { flex: 1; min-width: 60px; }
+#cmpBar select { width: auto; padding: 4px 6px; }
+#cmpTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cmpPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#cmpBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #cmpPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #cmpGrip { display: none; } #cmpTop { right: 384px; } #cmpBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #cmpTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #cmpPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #cmpPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #cmpGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #cmpGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #cmpBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#cmp[hidden] { display: none; }
+#cmpBody .chips button.on, #cmpBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#cmpBody .ctl label b { color: var(--acc); font-weight: 600; }
+#cmpBar { display: none !important; }
+.cmpT td:first-child { color: var(--dim); } .cmpT td { font-variant-numeric: tabular-nums; } #cmpBody select { width: 100%; }
 </style>
 </head>
 <body>
@@ -658,7 +689,7 @@ button { transition: background .15s, border-color .15s, color .15s; }
     <header class="homeHero">
       <h1 class="logo" aria-label="RAO"><span>R</span><span>A</span><canvas id="homeO" aria-hidden="true"></canvas></h1>
       <h2 class="homeTitle">Research and Observe</h2>
-      <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es: agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
+      <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es: agujeros negros, ondas gravitacionales, la vida de las estrellas, el tiempo relativo, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
       <div class="homeCTA">
         <button id="homeGo" class="primary"><b>Empezar a explorar</b><small>Todas las secciones, con qué vas a aprender en cada una</small></button>
         <button id="homeLast" class="ghost" hidden><b></b><small>Volver a donde estabas</small></button>
@@ -773,6 +804,15 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <aside id="prbPanel">
     <button id="prbGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="prbBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="cmp" hidden>
+  <canvas id="cmpC"></canvas>
+  <div id="cmpBar"><button id="cmpPlay">▶</button><input id="cmpSlider" type="range" min="0" max="1000" value="0"><span id="cmpTimeL"></span><select id="cmpSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="cmpPanel">
+    <button id="cmpGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="cmpBody" class="pane"></div>
   </aside>
 </div>
 
@@ -7066,6 +7106,84 @@ Object.assign(window.EXPL || {}, {
 window.PRB_UI = { set: (o) => { const re = o.R0 !== undefined && o.R0 !== PR.R0; Object.assign(PR, o); if (re || !F) setup(); if (PR.open) { panel(); syncPlay(); } }, open, close, metrics: () => [['Vista', PR.view === 'nave' ? 'Desde la nave' : 'Desde la sonda'], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(PR.fps)]], _PR: PR, _setup: setup };
 })();
 </script>
+<script>// Sección "Comparador lado a lado": dos astros a escala real con sus números, usando los datos de Anatomía.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const sci = (x, d = 2) => { if (!isFinite(x) || x === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(x))); if (e >= -2 && e < 6) return fmt(x, e < 0 ? 3 : e < 2 ? 2 : 0); const sup = String(e).replace(/-/g, '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); return `${fmt(x / 10 ** e, d)} × 10${sup}`; };
+const G = 6.674e-11;
+const CM = { open: false, A: 'tierra', B: 'luna', fps: 60, last: 0 };
+const cv = $('#cmpC'), g = cv.getContext('2d');
+// masa: del texto de Anatomía si está ("5,97 × 10²⁴ kg"), si no de la densidad media y el radio
+function massOf(b) { if (typeof b.M === 'string') { const m = b.M.replace(/\s/g, '').match(/^([\d,]+)×10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)kg/); if (m) { const e = m[2].replace(/⁻/g, '-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)); return parseFloat(m[1].replace(',', '.')) * Math.pow(10, +e); } }
+  if (typeof b.typ === 'string') { const t = b.typ.replace('≈', ''), u = t.match(/^([\d,]+)\s*mas(?:a|as)\s+(solar(?:es)?|terrestres?|de Júpiter)/); if (u) return parseFloat(u[1].replace(',', '.')) * (u[2].startsWith('solar') ? 1.989e30 : u[2].startsWith('terrestre') ? 5.972e24 : 1.898e27); }
+  return b.rho ? 4 / 3 * Math.PI * Math.pow(b.R * 1e3, 3) * b.rho * 1000 : NaN; }
+const bodies = () => (window.ANATOMY_UI ? window.ANATOMY_UI._bodies : []).filter((b) => !b.bh && b.R > 0 && (b.rho || typeof b.M === 'string'));
+const find = (id) => bodies().find((b) => b.id === id);
+function props(b) { const M = massOf(b), R = b.R * 1e3; return { M, R, rho: M / (4 / 3 * Math.PI * R ** 3) / 1000, g: G * M / R / R, v: Math.sqrt(2 * G * M / R) }; }
+const col = (b) => `rgb(${(b.look || [0.6, 0.6, 0.6]).map((c) => Math.round(c * 255))})`;
+
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05060b'; g.fillRect(0, 0, W, H);
+  const A = find(CM.A), B = find(CM.B); if (!A || !B) return;
+  const wide = innerWidth >= 860, top = (wide ? 60 : 104) * dpr, pn = $('#cmpPanel').getBoundingClientRect(), bot = wide ? H - 20 * dpr : Math.min(H - 20 * dpr, pn.top * dpr - 12 * dpr), aw = wide ? W - 384 * dpr : W;
+  const big = A.R >= B.R ? A : B, small = big === A ? B : A, hgt = bot - top - 40 * dpr, Rb = Math.min(hgt / 2, aw * 0.3), k = Rb / big.R, rs = small.R * k;
+  const cyB = top + 20 * dpr + hgt / 2, cxB = aw * 0.38, cxS = cxB + Rb + Math.max(rs, 2 * dpr) + 30 * dpr;
+  sphere(cxB, cyB, Rb, big, dpr); label(big, cxB, cyB + Rb + 14 * dpr, dpr);
+  if (rs >= 1.5 * dpr) { sphere(cxS, cyB + Rb - rs, rs, small, dpr); label(small, cxS, cyB + Rb + 14 * dpr, dpr); }
+  else { // demasiado chico para verlo: un punto y una lupa
+    g.fillStyle = col(small); g.beginPath(); g.arc(cxS, cyB + Rb - 1.5 * dpr, 1.5 * dpr, 0, 7); g.fill();
+    const L = 42 * dpr, lx = Math.min(aw - L - 14 * dpr, cxS + 40 * dpr), ly = top + 30 * dpr + L; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(cxS, cyB + Rb - 3 * dpr); g.lineTo(lx, ly + L); g.stroke();
+    g.fillStyle = 'rgba(12,14,22,.9)'; g.beginPath(); g.arc(lx, ly, L + 6 * dpr, 0, 7); g.fill(); g.stroke(); sphere(lx, ly, L * 0.8, small, dpr);
+    g.fillStyle = 'rgba(230,232,240,.8)'; g.font = `${10 * dpr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(`${small.n}, agrandado ×${sci(L * 0.8 / Math.max(rs, 1e-9), 1)}`, lx, ly + L + 10 * dpr); }
+  g.fillStyle = 'rgba(230,232,240,.6)'; g.font = `${11 * dpr}px system-ui`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('A escala real (los dos apoyados en la misma línea)', 14 * dpr, top);
+}
+function sphere(x, y, r, b, dpr) { const c = b.look || [0.6, 0.6, 0.6], gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.05, x, y, r);
+  gr.addColorStop(0, `rgb(${c.map((v) => Math.min(255, Math.round(v * 255 + 50)))})`); gr.addColorStop(1, `rgb(${c.map((v) => Math.round(v * 255 * 0.45))})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (b.surf === 'star' || b.surf === 'ns') { g.save(); g.globalCompositeOperation = 'lighter'; const gl = g.createRadialGradient(x, y, r * 0.9, x, y, r * 1.5); gl.addColorStop(0, `rgba(${c.map((v) => Math.round(v * 255))},.35)`); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 1.5, 0, 7); g.fill(); g.restore(); } }
+function label(b, x, y, dpr) { g.fillStyle = '#e9ecf5'; g.font = `600 ${12 * dpr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(b.n, x, y); }
+
+function loop(now) { if (!CM.open) return; const dt = Math.min(0.1, (now - (CM.last || now)) / 1000); CM.last = now; if (dt > 0) CM.fps = CM.fps * 0.9 + 0.1 / Math.max(dt, 1e-3);
+  try { draw(); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
+const opts = (sel) => { let h = '', grp = ''; for (const b of bodies()) { if (b.g !== grp) { if (grp) h += '</optgroup>'; grp = b.g; h += `<optgroup label="${grp}">`; } h += `<option value="${b.id}"${b.id === sel ? ' selected' : ''}>${b.n}</option>`; } return h + '</optgroup>'; };
+const PRE = [['Tierra y Luna', 'tierra', 'luna'], ['Tierra y Júpiter', 'jupiter', 'tierra'], ['Sol y Júpiter', 'sol', 'jupiter'], ['Enana blanca y Tierra', 'enana_blanca', 'tierra'], ['Estrella de neutrones y Luna', 'luna', 'estrella_neutrones'], ['Gigante roja y Sol', 'gigante_roja', 'sol']];
+function panel() {
+  const h = `<p>Elegí dos astros y comparalos a escala real, con sus números lado a lado.</p>
+    <div class="chips" id="cmpPre">${PRE.map(([n, a, b], i) => `<button data-p="${i}">${n}</button>`).join('')}</div>
+    <div class="ctl"><label>Astro A</label><select id="cmpA">${opts(CM.A)}</select></div>
+    <div class="ctl"><label>Astro B</label><select id="cmpB">${opts(CM.B)}</select></div>
+    <div class="chips"><button data-a="swap">⇄ Intercambiar</button><button data-a="anaA">Ver A por dentro</button><button data-a="anaB">Ver B por dentro</button></div>
+    <table class="kn cmpT"><thead><tr><th></th><th id="cmpHA"></th><th id="cmpHB"></th></tr></thead><tbody id="cmpRows"></tbody></table>
+    <h4>Comparación</h4><div id="cmpCmp"></div>
+    <p class="note" id="cmpRel"></p><p class="note">Masas de los datos de Anatomía (o de su masa típica, para los tipos de estrella); si un astro no la trae, sale de su radio y su densidad media. La gravedad y la velocidad de escape son las de la superficie (para las estrellas, la de la fotosfera).</p>`;
+  const el = $('#cmpBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y; live();
+}
+function live() {
+  const A = find(CM.A), B = find(CM.B); if (!A || !B) return; const a = props(A), b = props(B);
+  $('#cmpHA').textContent = A.n; $('#cmpHB').textContent = B.n;
+  const R = [['Radio', (p) => sci(p.R / 1e3, 3) + ' km'], ['Masa', (p) => sci(p.M, 3) + ' kg'], ['Densidad media', (p) => sci(p.rho, 2) + ' g/cm³'], ['Gravedad en la superficie', (p) => sci(p.g, 2) + ' m/s²'], ['Tu peso (70 kg en la Tierra)', (p) => sci(70 * p.g / 9.81, 2) + ' kg'], ['Velocidad de escape', (p) => sci(p.v / 1e3, 2) + ' km/s']];
+  $('#cmpRows').innerHTML = R.map(([n, f]) => `<tr><td>${n}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('');
+  const big = a.R >= b.R, BI = big ? A : B, SM = big ? B : A, pb = big ? a : b, ps = big ? b : a, vr = Math.pow(pb.R / ps.R, 3);
+  $('#cmpCmp').innerHTML = `<div class="row"><span>${BI.n} es más grande en radio</span><b>${sci(pb.R / ps.R, 2)} veces</b></div>
+    <div class="row"><span>Cuántos ${SM.n} entran en ${BI.n}</span><b>${sci(vr, 2)}</b></div>
+    <div class="row"><span>${a.M >= b.M ? A.n : B.n} tiene más masa</span><b>${sci(Math.max(a.M, b.M) / Math.min(a.M, b.M), 2)} veces</b></div>
+    <div class="row"><span>${a.g >= b.g ? A.n : B.n} tiene más gravedad</span><b>${sci(Math.max(a.g, b.g) / Math.min(a.g, b.g), 2)} veces</b></div>`;
+  const fast = [a, b].some((p) => p.v > 3e7); $('#cmpRel').textContent = fast ? 'Ojo: una velocidad de escape de más de un décimo de la luz se calcula acá con Newton; la relatividad general la corrige (para una estrella de neutrones, un 20 % o más) y en la sección de Neutrones está con la fórmula completa.' : '';
+}
+$('#cmpBody').addEventListener('change', (e) => { if (e.target.id === 'cmpA') CM.A = e.target.value; else if (e.target.id === 'cmpB') CM.B = e.target.value; else return; live(); });
+$('#cmpBody').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p !== undefined) { const p = PRE[+b.dataset.p]; CM.A = p[1]; CM.B = p[2]; panel(); return; }
+  if (b.dataset.a === 'swap') { [CM.A, CM.B] = [CM.B, CM.A]; panel(); return; }
+  if (b.dataset.a === 'anaA' || b.dataset.a === 'anaB') { const id = b.dataset.a === 'anaA' ? CM.A : CM.B; window.RAO.go('ana'); const U = window.ANATOMY_UI; U._setBody(U._bodies.findIndex((x) => x.id === id)); } });
+$('#cmpGrip').addEventListener('click', () => $('#cmpPanel').classList.toggle('closed'));
+function open() { CM.open = true; window.CMP_OPEN = true; $('#cmp').hidden = false; if (innerWidth < 860) $('#cmpPanel').classList.remove('closed'); panel(); CM.last = 0; requestAnimationFrame(loop); }
+function close() { CM.open = false; window.CMP_OPEN = false; $('#cmp').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+window.CMP_UI = { open, close, metrics: () => { const A = find(CM.A), B = find(CM.B); return [['A', A ? A.n : '—'], ['B', B ? B.n : '—'], ['Cuadros/s', Math.round(CM.fps)]]; }, set: (o) => { Object.assign(CM, o); if (CM.open) panel(); }, _CM: CM, _massOf: massOf, _props: props, _find: find };
+})();
+</script>
 <script>// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
 (function () {
 'use strict';
@@ -7381,6 +7499,14 @@ ${E('r^*=r+2M\\ln\\!\\left(\\frac{r}{2M}-1\\right)', 'r* = r + 2M·ln(r/2M − 1
 <p>que se va a ${m('-\\infty', '−∞')} en el horizonte: los pulsos emitidos cada vez más cerca tardan cada vez más en salir, sin límite. Para una caída desde muy lejos, el estiramiento de cada pulso visto desde muy lejos es exactamente ${m('1+z=1/(1-\\sqrt{2M/r})', '1 + z = 1/(1 − √(2M/r))')}, y al final crece como ${m('e^{t/4M}', 'e^(t/4M)')}: cada ${m('4GM/c^3', '4GM/c³')} de tiempo de la nave, la luz llega ${m('e', 'e')} veces más estirada. Para 10 masas solares eso es 0,2 milisegundos: la imagen se apaga casi al instante.</p>
 ${box('Qué es exacto y qué no', '<p>La caída, los tiempos de llegada y el corrimiento son los exactos de Schwarzschild (sin giro). Se dibuja todo sobre una línea y la posición de los pulsos en vuelo usa las coordenadas de Schwarzschild. Un agujero con giro cambiaría los números, no la idea.</p>')}` });
 
+S.push({ id: 'comparar', t: 'Comparador lado a lado', h: `
+<p><b>Qué ves:</b> dos astros dibujados a la misma escala, apoyados en la misma línea, y sus números en una tabla. Si uno es tan chico que no se vería, aparece en una lupa con el aumento indicado.</p>
+<h3>Las cuentas</h3>
+<p>Con la masa ${m('M', 'M')} y el radio ${m('R', 'R')} de cada astro (de los datos de Anatomía):</p>
+${E('\\bar\\rho=\\frac{M}{\\tfrac43\\pi R^3},\\qquad g=\\frac{GM}{R^2},\\qquad v_{esc}=\\sqrt{\\frac{2GM}{R}}', 'ρ = M/((4/3)πR³), g = GM/R², v_esc = √(2GM/R)')}
+<p>Tu peso es lo que marcaría una balanza: ${m('70\\,\\text{kg}\\times g/9{,}81', '70 kg × g/9,81')}. Cuántos de uno entran en el otro es el cociente de volúmenes, ${m('(R_1/R_2)^3', '(R₁/R₂)³')}, sin contar los huecos que quedarían entre esferas.</p>
+${box('Qué es exacto y qué no', '<p>Los radios son medios (los planetas que giran rápido son achatados). Para los tipos de estrella (enana roja, gigante, enana blanca, estrella de neutrones) se usan valores típicos. La velocidad de escape es la de Newton: para una estrella de neutrones la relatividad general la cambia bastante.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p><b>Recorridos guiados:</b> desde el inicio o el botón "Recorridos" del menú, una tarjeta te lleva paso a paso por varias secciones: abre cada una, prepara la situación (una masa, una fecha, un caso real) y explica qué mirar. Podés achicarla, volver atrás o salir cuando quieras.</p>
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
@@ -7620,6 +7746,9 @@ const SECTIONS = [
   { id: 'sonda', t: 'Sonda con láser', d: 'Una nave suelta una sonda hacia un agujero negro y la sonda manda un pulso de láser verde a intervalos fijos. Mirá desde la nave cómo los pulsos llegan cada vez más rojos y separados, y desde la sonda cómo cruza el horizonte sin notar nada.',
     learn: ['Por qué nunca se ve algo cruzar el horizonte', 'Qué es el corrimiento al rojo gravitatorio', 'Cuánto tarda en caer según cada reloj'],
     p: svg('<rect width="120" height="80" fill="#05060b"/><circle cx="18" cy="40" r="10" fill="#000" stroke="#ffd2a0"/><circle cx="44" cy="40" r="3" fill="#7dff8a"/><rect x="58" y="37" width="2" height="6" fill="#7dff8a"/><rect x="72" y="37" width="2" height="6" fill="#d8e83a"/><rect x="88" y="37" width="2" height="6" fill="#ff8a3a"/><path d="M108 40 l-10 -6 v12z" fill="#9fc2ff"/>') },
+  { id: 'comparar', t: 'Comparador lado a lado', d: 'Elegí dos astros cualesquiera (planetas, lunas, estrellas, enanas blancas, estrellas de neutrones) y comparalos a escala real: tamaño, masa, densidad, gravedad, tu peso y velocidad de escape.',
+    learn: ['Qué tan chica es la Tierra al lado del Sol', 'Por qué una estrella de neutrones aplasta todo', 'Cuántas Tierras entran en Júpiter'],
+    p: svg('<rect width="120" height="80" fill="#05060b"/><circle cx="46" cy="44" r="28" fill="#d9b98a"/><circle cx="90" cy="66" r="6" fill="#4d8fe0"/><line x1="10" y1="72" x2="110" y2="72" stroke="#ffffff33"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -7659,6 +7788,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.CMP_OPEN) window.CMP_UI.close();
   if (window.PRB_OPEN) window.PRB_UI.close();
   if (window.KN_OPEN) window.KN_UI.close();
   if (window.CLK_OPEN) window.CLK_UI.close();
@@ -7678,6 +7808,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'comparar') window.CMP_UI.open();
   else if (id === 'sonda') window.PRB_UI.open();
   else if (id === 'carga') window.KN_UI.open();
   else if (id === 'relojes') window.CLK_UI.open();
@@ -7710,6 +7841,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'comparar' && window.CMP_UI) return window.CMP_UI.metrics();
   if (R.cur === 'sonda' && window.PRB_UI) return window.PRB_UI.metrics();
   if (R.cur === 'carga' && window.KN_UI) return window.KN_UI.metrics();
   if (R.cur === 'relojes' && window.CLK_UI) return window.CLK_UI.metrics();
@@ -7752,7 +7884,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { sonda: 'Lo que se ve al caer', carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { comparar: 'Dos astros a escala', sonda: 'Lo que se ve al caer', carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }
