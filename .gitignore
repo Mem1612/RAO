@@ -1,4 +1,5 @@
 *.pyc
+.npm/
 RAO-backup.bundle
 RAO-pwa.zip
 node_modules/
