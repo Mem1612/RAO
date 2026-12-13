@@ -56,6 +56,20 @@ with sync_playwright() as p:
         pg.evaluate(f"RAO.go('{sec}')"); pg.wait_for_timeout(500)
         if mobile and sec != 'fun': pg.evaluate("for (const g of ['#labPanel','#orbPanel']) { const e=document.querySelector(g); if (e) e.classList.remove('closed'); }"); pg.wait_for_timeout(300)
         for s in sels: chk(s)
+    pg.evaluate("RAO.go('ns')"); pg.wait_for_timeout(700)
+    for s in ['#menuBtn', '#nsPhases [data-p=\"0\"]', '#nsSurf', '#nsPlay', '#nsTime', '#nsSpeed']: chk(s)
+    chk('#nsPhases [data-p=\"5\"]', True)
+    assert pg.evaluate("NS_UI._NS.ph") == 5, 'no cambió a la fase final con un toque'
+    chk('#nsEnd [data-end=choque]', True)
+    assert pg.evaluate("NS_UI._NS.end") == 'choque'
+    if W < 860: chk('#nsGrip', True)
+    chk('#nsM'); chk('#nsEos [data-e=rigida]', True); chk('#nsChirpSnd')
+    assert pg.evaluate("NS_UI._NS.eos") == 'rigida'
+    chk('#nsEnd [data-end=enfriar]', True); chk('#nsGlitch', True); chk('#nsSnd')
+    chk('#nsSurf', True); pg.wait_for_timeout(300)
+    assert pg.evaluate("NS_UI._NS.surf") is True
+    chk('#nsAna', True); pg.wait_for_timeout(500)
+    assert pg.evaluate("window.ANA_OPEN && ANATOMY_UI._bodies[ANATOMY_UI._A.idx].id") == 'estrella_neutrones', 'el vínculo a anatomía falló'
     print('  errores de página:', errs[:5])
     print('RESULTADO', 'OK' if bad == 0 and not errs else f'{bad} problemas')
     br.close()

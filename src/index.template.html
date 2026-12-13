@@ -84,6 +84,21 @@
   <div id="anaList" hidden><div class="sheet"><div class="rayHead"><b>Elegí un astro</b><button id="anaListClose" aria-label="Cerrar">×</button></div><div id="anaListIn"></div></div></div>
 </div>
 
+<div id="ns" hidden>
+  <canvas id="nsC"></canvas>
+  <canvas id="nsO"></canvas>
+  <div id="nsTop" class="secTop">
+    <div class="seg scroll" id="nsPhases"><button data-p="0">1 Supergigante</button><button data-p="1">2 Colapso</button><button data-p="2">3 Supernova</button><button data-p="3">4 Recién nacida</button><button data-p="4">5 Púlsar</button><button data-p="5">6 Final</button></div>
+    <div class="seg scroll" id="nsEnd" hidden><button data-end="enfriar">Enfriarse</button><button data-end="magnetar">Magnetar</button><button data-end="choque">Choque</button><button data-end="tragar">Tragar materia</button></div>
+    <button id="nsSurf">Superficie</button>
+  </div>
+  <div id="nsBar"><button id="nsPlay">❚❚</button><input id="nsTime" type="range" min="0" max="1000" value="300"><span id="nsTimeL"></span><select id="nsSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="nsPanel">
+    <button id="nsGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="nsBody" class="pane"></div>
+  </aside>
+</div>
+
 <div id="toast" hidden></div>
 
 <aside id="panel">
@@ -221,6 +236,8 @@
 <script>/*ORBITS*/</script>
 <script>/*ANADATA*/</script>
 <script>/*ANATOMY*/</script>
+<script>/*NSPHYS*/</script>
+<script>/*NEUTRON*/</script>
 <script>/*SHELL*/</script>
 </body>
 </html>

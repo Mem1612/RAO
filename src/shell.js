@@ -22,8 +22,8 @@ const SECTIONS = [
   { id: 'ana', t: 'Anatomía', d: 'El interior de 45 astros cortados como una fruta: planetas, lunas con océanos ocultos, estrellas, estrellas muertas, exoplanetas y el interior de un agujero negro.',
     learn: ['De qué está hecha cada capa y por qué está ahí', 'Cómo se sabe lo que hay adentro sin entrar', 'Qué está confirmado y qué se discute'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="30" fill="#7c6a57"/><path d="M60 40 L60 10 A30 30 0 0 1 90 40 Z" fill="#05060a"/><path d="M60 40 L60 10 A30 30 0 0 1 90 40 Z" fill="none"/><g><path d="M60 40 L60 11 A29 29 0 0 1 89 40 Z" fill="#b5582f"/><path d="M60 40 L60 23 A17 17 0 0 1 77 40 Z" fill="#e98a3a"/><path d="M60 40 L60 34 A6 6 0 0 1 66 40 Z" fill="#c8ccd4"/></g>') },
-  { id: 'ns', t: 'Estrellas de neutrones', d: 'Desde la estrella que explota hasta el final: cómo se forma, cómo vive y qué le pasa. Próximamente.', soon: true,
-    learn: ['Supernova y nacimiento', 'Púlsares y magnetares', 'Qué hay en el centro'],
+  { id: 'ns', t: 'Estrellas de neutrones', d: 'Toda su vida en 3D: la supergigante que colapsa, la supernova, el púlsar y cuatro finales posibles. Y pararte en su superficie con la luz curvada.',
+    learn: ['Por qué gira tan rápido y se frena', 'Púlsares que se escuchan, saltos de giro y magnetares', 'El choque de GW170817: ondas gravitacionales y oro', 'Cuándo colapsa en un agujero negro'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><path d="M60 40 L20 6 M60 40 L100 74" stroke="#9fb4ff" stroke-width="3" opacity=".6"/><circle cx="60" cy="40" r="9" fill="#cfdcff"/>') },
 ];
 const NAME = Object.fromEntries(SECTIONS.map((s) => [s.id, s.t]));
@@ -34,6 +34,7 @@ function closeAll() {
   if (window.ORB_OPEN) $('#orbBack').click();
   if (window.FUNNEL_OPEN) $('#funBack').click();
   if (window.ANA_OPEN) window.ANATOMY_UI.close();
+  if (window.NS_OPEN) window.NS_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -43,6 +44,7 @@ function go(id, keepMenu) {
   else if (id === 'orb') $('#toolOrb').click();
   else if (id === 'fun') $('#toolFunnel').click();
   else if (id === 'ana') window.ANATOMY_UI.open();
+  else if (id === 'ns') window.NS_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id;
   $('#secName').textContent = s.t;
@@ -64,6 +66,7 @@ function metrics() {
   const fps = ['Cuadros/s', Math.round(R.fps)];
   const sim = window.__sim, S = sim && sim.S;
   if (R.cur === 'ana' && window.ANATOMY_UI) return window.ANATOMY_UI.metrics();
+  if (R.cur === 'ns' && window.NS_UI) return window.NS_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
