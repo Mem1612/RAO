@@ -57,9 +57,21 @@
   <div id="cockCard" hidden></div>
 </div>
 
+<div id="home" hidden>
+  <canvas id="homeC"></canvas>
+  <div id="homeIn">
+    <h1>RAO</h1>
+    <p class="homeSub">Research and Observe</p>
+    <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es. Agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
+    <div class="homeBtns"><button id="homeGo" class="primary">Empezar a explorar</button><button id="homeLast" hidden></button></div>
+    <ul class="homeFacts"><li><b>Física de verdad</b><span>Relatividad general, Newton, sismología: cada número sale de una ecuación o de una medición publicada.</span></li><li><b>Todo explicado</b><span>Cada dato tiene un "?" que dice por qué es así, y "Acerca de" muestra las fórmulas y las fuentes.</span></li><li><b>Liviano</b><span>Anda en el celular y en la PC; la calidad se ajusta sola a tu equipo.</span></li></ul>
+    <p class="homeFoot"><button id="homeAbout" class="link">Cómo funciona y fuentes</button></p>
+  </div>
+</div>
+
 <div id="menu" hidden>
   <div id="menuIn">
-    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><label class="qsel">Calidad <select id="menuQ"><option value="auto">Automática</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select></label><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
+    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><label class="qsel">Calidad <select id="menuQ"><option value="auto">Automática</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select></label><button id="menuHome">Inicio</button><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
     <p class="note">Elegí qué explorar. Todo sigue la física real y cada número tiene un "?" que explica por qué es así.</p>
     <div id="menuGrid"></div>
   </div>
@@ -97,6 +109,16 @@
   <aside id="nsPanel">
     <button id="nsGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="nsBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="geo" hidden>
+  <canvas id="geoC"></canvas>
+  <div id="geoTop" class="secTop"><div class="seg"><button data-m="bajar" class="on">Bajar</button><button data-m="sismo">Sismo</button><button data-m="tunel">Túnel</button></div></div>
+  <div id="geoBar"><button id="geoPlay">▶</button><input id="geoSlider" type="range" min="0" max="1000" value="0"><span id="geoTimeL"></span><select id="geoSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="geoPanel">
+    <button id="geoGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="geoBody" class="pane"></div>
   </aside>
 </div>
 
@@ -262,10 +284,12 @@
 <script>/*ANADATA*/</script>
 <script>/*ANATOMY*/</script>
 <script>/*EPHEM*/</script>
+<script>/*GEOPHYS*/</script>
 <script>/*GRAVPHYS*/</script>
 <script>/*SANDBOX*/</script>
 <script>/*NSPHYS*/</script>
 <script>/*NEUTRON*/</script>
+<script>/*GEO*/</script>
 <script>/*ABOUT*/</script>
 <script>/*SHELL*/</script>
 </body>

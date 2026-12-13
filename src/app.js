@@ -65,6 +65,7 @@ function makeTarget() {
   return { tex, fb, w: 0, h: 0 };
 }
 function sizeTarget(t, w, h) {
+  if (!(w >= 1 && h >= 1 && w <= 16384 && h <= 16384)) { console.warn('tamaño de imagen inválido', w, h); return; } // una textura de 0 o NaN deja el dibujo roto
   if (t.w === w && t.h === h) return;
   t.w = w; t.h = h;
   gl.bindTexture(gl.TEXTURE_2D, t.tex);
@@ -100,8 +101,9 @@ function resize() {
 window.addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('La placa de video se reinició (el sistema cortó el dibujo por tardar demasiado). Recargá la página; si se repite, bajá la Calidad en la pestaña Vista y contámelo.', 60000); });
 
+const QCAP = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6, ultra: 3.6e6 };
 function highSize() {
-  const cap = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6, ultra: 3.6e6 }[S.quality];
+  const cap = QCAP[S.quality] || QCAP.alta;
   const W = canvas.width, H = canvas.height, s = Math.min(1, Math.sqrt(cap / (W * H)));
   return [Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s))];
 }
@@ -600,7 +602,7 @@ $('#ehtRes').addEventListener('change', (e) => { S.ehtRes = +e.target.value; mar
 $('#ehtM87').addEventListener('click', () => { if (S.mode !== 'orbit') setMode('orbit'); S.orbit.el = 73 * Math.PI / 180; S.orbit.R = 80; S.orbit.az = Math.PI * 1.5; syncDist(); const f = $('#fov'); f.value = 16; f.dispatchEvent(new Event('input')); const e = $('#eht'); if (!e.checked) { e.checked = true; e.dispatchEvent(new Event('input')); } markDirty(); });
 bind('dist', (v) => { S.orbit.R = Math.pow(10, v); zoom(1); }, (v) => fmt(Math.pow(10, v), Math.pow(10, v) < 10 ? 1 : 0) + ' M');
 $('#quality').value = S.quality;
-$('#quality').addEventListener('change', (e) => { S.quality = e.target.value; markDirty(); });
+$('#quality').addEventListener('change', (e) => { if (!QCAP[e.target.value]) { e.target.value = S.quality; return; } S.quality = e.target.value; markDirty(); });
 function updateDataSoon() { if (curCam) updateData(curCam); }
 function syncDist() { const d = $('#dist'); d.value = Math.log10(S.orbit.R); $('#distV').textContent = fmt(S.orbit.R, S.orbit.R < 10 ? 1 : 0) + ' M'; }
 function applyPreset(b) {

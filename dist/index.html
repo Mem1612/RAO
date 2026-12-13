@@ -369,6 +369,58 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #sb.solar .solo { display: inline-block; }
 #sb.solar #sbPick, #sb.solar #sbAdd, #sb.solar #sbZones, #sb.solar #sbTrails, #sb.solar #sbSpeed, #sb.solar #sbReset { display: none; }
 #sb.solar { background: #0c0e14; }
+
+/* Viaje al centro de la Tierra */
+#geo { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#geoC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#geoTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#geoTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#geoTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#geoTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#geoTop > button { background: var(--panel); padding: 6px 10px; }
+#geoTop > button.on { background: var(--acc); color: #1a1206; }
+#geoBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#geoBar input { flex: 1; min-width: 60px; }
+#geoBar select { width: auto; padding: 4px 6px; }
+#geoTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#geoPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#geoBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #geoPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #geoGrip { display: none; } #geoTop { right: 384px; } #geoBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #geoTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #geoPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #geoPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #geoGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #geoGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #geoBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#geoTop { left: calc(8px + var(--shellW)); }
+#geoChart { width: 100%; height: 140px; display: block; border-radius: 10px; margin-top: 6px; }
+#geoCh button.on, #geoBody .chips button.on { background: var(--acc); color: #1a1206; }
+#geoTop .seg button.on { background: var(--acc); color: #1a1206; }
+#geoBody small { color: var(--dim); }
+#geo[hidden] { display: none; }
+
+/* Página de inicio */
+#home { position: fixed; inset: 0; z-index: 11; background: #030409; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#home[hidden] { display: none; }
+#homeC { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#homeIn { position: relative; max-width: 640px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 32px; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; box-sizing: border-box; }
+#homeIn h1 { font-size: clamp(56px, 14vw, 96px); letter-spacing: .12em; margin: 0; color: var(--acc); line-height: 1; text-shadow: 0 0 30px rgba(242, 179, 91, .35); }
+.homeSub { margin: 6px 0 14px; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; color: var(--dim); }
+.homePitch { font-size: 16px; line-height: 1.55; margin: 0 0 18px; color: #e6e8f0; }
+.homeBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.homeBtns button { padding: 12px 18px; font-size: 15px; border-radius: 12px; }
+.homeBtns button.primary { background: var(--acc); color: #1a1206; font-weight: 600; }
+.homeBtns button[hidden] { display: none; }
+.homeFacts { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.homeFacts li { background: rgba(14, 16, 24, .72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(6px); }
+.homeFacts b { display: block; font-size: 13px; color: var(--acc); margin-bottom: 2px; }
+.homeFacts span { font-size: 13px; line-height: 1.45; color: #cfd3de; }
+.homeFoot { margin: 6px 0 0; } .homeFoot .link { background: none; border: 0; padding: 4px 0; color: var(--dim); text-decoration: underline; font-size: 13px; }
+@media (min-width: 860px) { #homeIn { justify-content: center; margin-left: 6vw; } .homeFacts { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 859px) { #homeIn { padding-top: max(300px, calc(env(safe-area-inset-top) + 300px)); } }
 </style>
 </head>
 <body>
@@ -421,9 +473,21 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <div id="cockCard" hidden></div>
 </div>
 
+<div id="home" hidden>
+  <canvas id="homeC"></canvas>
+  <div id="homeIn">
+    <h1>RAO</h1>
+    <p class="homeSub">Research and Observe</p>
+    <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es. Agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
+    <div class="homeBtns"><button id="homeGo" class="primary">Empezar a explorar</button><button id="homeLast" hidden></button></div>
+    <ul class="homeFacts"><li><b>Física de verdad</b><span>Relatividad general, Newton, sismología: cada número sale de una ecuación o de una medición publicada.</span></li><li><b>Todo explicado</b><span>Cada dato tiene un "?" que dice por qué es así, y "Acerca de" muestra las fórmulas y las fuentes.</span></li><li><b>Liviano</b><span>Anda en el celular y en la PC; la calidad se ajusta sola a tu equipo.</span></li></ul>
+    <p class="homeFoot"><button id="homeAbout" class="link">Cómo funciona y fuentes</button></p>
+  </div>
+</div>
+
 <div id="menu" hidden>
   <div id="menuIn">
-    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><label class="qsel">Calidad <select id="menuQ"><option value="auto">Automática</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select></label><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
+    <header><div><b>RAO</b> <span class="note">Research and Observe</span></div><div class="mh"><label class="qsel">Calidad <select id="menuQ"><option value="auto">Automática</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="ultra">Ultra</option></select></label><button id="menuHome">Inicio</button><button id="menuAbout">Acerca de</button><button id="menuClose" aria-label="Cerrar menú">×</button></div></header>
     <p class="note">Elegí qué explorar. Todo sigue la física real y cada número tiene un "?" que explica por qué es así.</p>
     <div id="menuGrid"></div>
   </div>
@@ -461,6 +525,16 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <aside id="nsPanel">
     <button id="nsGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="nsBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="geo" hidden>
+  <canvas id="geoC"></canvas>
+  <div id="geoTop" class="secTop"><div class="seg"><button data-m="bajar" class="on">Bajar</button><button data-m="sismo">Sismo</button><button data-m="tunel">Túnel</button></div></div>
+  <div id="geoBar"><button id="geoPlay">▶</button><input id="geoSlider" type="range" min="0" max="1000" value="0"><span id="geoTimeL"></span><select id="geoSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="geoPanel">
+    <button id="geoGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="geoBody" class="pane"></div>
   </aside>
 </div>
 
@@ -1952,6 +2026,7 @@ function makeTarget() {
   return { tex, fb, w: 0, h: 0 };
 }
 function sizeTarget(t, w, h) {
+  if (!(w >= 1 && h >= 1 && w <= 16384 && h <= 16384)) { console.warn('tamaño de imagen inválido', w, h); return; } // una textura de 0 o NaN deja el dibujo roto
   if (t.w === w && t.h === h) return;
   t.w = w; t.h = h;
   gl.bindTexture(gl.TEXTURE_2D, t.tex);
@@ -1987,8 +2062,9 @@ function resize() {
 window.addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('La placa de video se reinició (el sistema cortó el dibujo por tardar demasiado). Recargá la página; si se repite, bajá la Calidad en la pestaña Vista y contámelo.', 60000); });
 
+const QCAP = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6, ultra: 3.6e6 };
 function highSize() {
-  const cap = { baja: 0.45e6, media: 1.0e6, alta: 2.2e6, ultra: 3.6e6 }[S.quality];
+  const cap = QCAP[S.quality] || QCAP.alta;
   const W = canvas.width, H = canvas.height, s = Math.min(1, Math.sqrt(cap / (W * H)));
   return [Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s))];
 }
@@ -2487,7 +2563,7 @@ $('#ehtRes').addEventListener('change', (e) => { S.ehtRes = +e.target.value; mar
 $('#ehtM87').addEventListener('click', () => { if (S.mode !== 'orbit') setMode('orbit'); S.orbit.el = 73 * Math.PI / 180; S.orbit.R = 80; S.orbit.az = Math.PI * 1.5; syncDist(); const f = $('#fov'); f.value = 16; f.dispatchEvent(new Event('input')); const e = $('#eht'); if (!e.checked) { e.checked = true; e.dispatchEvent(new Event('input')); } markDirty(); });
 bind('dist', (v) => { S.orbit.R = Math.pow(10, v); zoom(1); }, (v) => fmt(Math.pow(10, v), Math.pow(10, v) < 10 ? 1 : 0) + ' M');
 $('#quality').value = S.quality;
-$('#quality').addEventListener('change', (e) => { S.quality = e.target.value; markDirty(); });
+$('#quality').addEventListener('change', (e) => { if (!QCAP[e.target.value]) { e.target.value = S.quality; return; } S.quality = e.target.value; markDirty(); });
 function updateDataSoon() { if (curCam) updateData(curCam); }
 function syncDist() { const d = $('#dist'); d.value = Math.log10(S.orbit.R); $('#distV').textContent = fmt(S.orbit.R, S.orbit.R < 10 ? 1 : 0) + ' M'; }
 function applyPreset(b) {
@@ -4353,6 +4429,81 @@ const api = { EL, jd, helio, moonGeo, all, lon, D };
 if (typeof module !== 'undefined') module.exports = api; else root.Ephem = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>// Interior de la Tierra según PREM (Dziewonski y Anderson 1981, versión isótropa):
+// densidad y velocidades sísmicas como polinomios en x = r/6371 por capa.
+// Gravedad y presión se integran a partir de la densidad (equilibrio hidrostático).
+// La temperatura NO está en PREM: es un perfil aproximado armado con valores publicados.
+(function (root) {
+'use strict';
+const RE = 6371, G = 6.674e-11;
+// [r_abajo, r_arriba, nombre, ρ (g/cm³), Vp (km/s), Vs (km/s), estado]
+const L = [
+  [0, 1221.5, 'Núcleo interno', [13.0885, 0, -8.8381], [11.2622, 0, -6.3640], [3.6678, 0, -4.4475], 'sólido'],
+  [1221.5, 3480, 'Núcleo externo', [12.5815, -1.2638, -3.6426, -5.5281], [11.0487, -4.0362, 4.8023, -13.5732], [0], 'líquido'],
+  [3480, 3630, 'Capa D″', [7.9565, -6.4761, 5.5283, -3.0807], [15.3891, -5.3181, 5.5242, -2.5514], [6.9254, 1.4672, -2.0834, 0.9783], 'sólido'],
+  [3630, 5600, 'Manto inferior', [7.9565, -6.4761, 5.5283, -3.0807], [24.9520, -40.4673, 51.4832, -26.6419], [11.1671, -13.7818, 17.4575, -9.2777], 'sólido'],
+  [5600, 5701, 'Manto inferior (base de la zona de transición)', [7.9565, -6.4761, 5.5283, -3.0807], [29.2766, -23.6027, 5.5242, -2.5514], [22.3459, -17.2473, -2.0834, 0.9783], 'sólido'],
+  [5701, 5771, 'Zona de transición', [5.3197, -1.4836], [19.0957, -9.8672], [9.9839, -4.9324], 'sólido'],
+  [5771, 5971, 'Zona de transición', [11.2494, -8.0298], [39.7027, -32.6166], [22.3512, -18.5856], 'sólido'],
+  [5971, 6151, 'Manto superior', [7.1089, -3.8045], [20.3926, -12.2569], [8.9496, -4.4597], 'sólido'],
+  [6151, 6346.6, 'Manto superior (astenosfera y litosfera)', [2.6910, 0.6924], [4.1875, 3.9382], [2.1519, 2.3481], 'sólido'],
+  [6346.6, 6356, 'Corteza inferior', [2.900], [6.800], [3.900], 'sólido'],
+  [6356, 6368, 'Corteza superior', [2.600], [5.800], [3.200], 'sólido'],
+  [6368, 6371, 'Océano', [1.020], [1.450], [0], 'líquido'],
+];
+const poly = (c, x) => { let s = 0; for (let i = c.length - 1; i >= 0; i--) s = s * x + c[i]; return s; };
+// below: en un salto, tomar la capa de abajo (r justo por debajo de la frontera)
+function layerAt(r, below) { for (let i = 0; i < L.length; i++) { const l = L[i]; if (r < l[1] || (r === l[1] && below) || i === L.length - 1) return i; } return L.length - 1; }
+function at(r, below) { const i = layerAt(r, below), l = L[i], x = r / RE; return { i, name: l[2], rho: poly(l[3], x), vp: poly(l[4], x), vs: poly(l[5], x), state: l[6] }; }
+
+// tabla integrada: masa encerrada, gravedad y presión cada 1 km (de afuera hacia adentro para la presión)
+const N = 6371 * 2, dr = RE / N, TM = new Float64Array(N + 1), TG = new Float64Array(N + 1), TP = new Float64Array(N + 1);
+let I = 0;
+(function build() {
+  let M = 0;
+  for (let k = 0; k < N; k++) { // Simpson por tramo, en metros y kg/m³
+    const r0 = k * dr, r1 = r0 + dr, rm = r0 + dr / 2, f = (r) => 4 * Math.PI * (r * 1e3) ** 2 * at(r, r === r1 ? true : false).rho * 1000;
+    const dM = (f(r0 + 1e-9) + 4 * f(rm) + f(r1 - 1e-9)) / 6 * dr * 1e3; M += dM; TM[k + 1] = M;
+    const fi = (r) => (8 / 3) * Math.PI * (r * 1e3) ** 4 * at(r).rho * 1000; I += (fi(r0 + 1e-9) + 4 * fi(rm) + fi(r1 - 1e-9)) / 6 * dr * 1e3;
+  }
+  for (let k = 1; k <= N; k++) TG[k] = G * TM[k] / (k * dr * 1e3) ** 2;
+  TP[N] = 0; for (let k = N; k > 0; k--) { const g0 = TG[k], g1 = TG[k - 1], rm = (k - 0.5) * dr; TP[k - 1] = TP[k] + at(rm).rho * 1000 * (g0 + g1) / 2 * dr * 1e3; }
+})();
+const lerp = (T, r) => { const u = Math.max(0, Math.min(N, r / dr)), k = Math.min(N - 1, Math.floor(u)), f = u - k; return T[k] + (T[k + 1] - T[k]) * f; };
+const mass = (r) => lerp(TM, r), grav = (r) => lerp(TG, r), pres = (r) => lerp(TP, r); // kg, m/s², Pa
+
+// Temperatura aproximada (K) por profundidad: nodos de geotermas publicadas; error de cientos de grados en lo profundo
+const TT = [[0, 288], [35, 800], [100, 1600], [410, 1800], [660, 1900], [2700, 2600], [2891, 4000], [5150, 6000], [6371, 6100]];
+function temp(depth) { for (let i = 1; i < TT.length; i++) if (depth <= TT[i][0]) { const a = TT[i - 1], b = TT[i]; return a[1] + (b[1] - a[1]) * (depth - a[0]) / (b[0] - a[0]); } return TT[TT.length - 1][1]; }
+
+function sample(depth) { const r = RE - depth, a = at(r); return Object.assign(a, { r, depth, g: grav(r), P: pres(r), T: temp(depth), M: mass(r) }); }
+
+// Rayos sísmicos: en un medio con capas esféricas se conserva p = r·sen(i)/v (Snell). Se avanza por el camino.
+// Devuelve la lista de puntos [r, θ] y el ángulo de llegada a la superficie (o null si no vuelve).
+function ray(takeoff, wave, ds = 4) {
+  const vel = (r, below) => { const a = at(r, below); return wave === 'S' ? a.vs : a.vp; };
+  let t = 0, r = RE - 10, th = 0, v = vel(r), p = r * Math.sin(takeoff) / v, down = true; const pts = [[r, th, 0]]; let last = 0;
+  for (let k = 0; k < 60000; k++) {
+    const v1 = vel(r), s = Math.min(1, p * v1 / r);
+    if (v1 <= 0) return { pts, end: null, stop: r }; // la onda S no entra al líquido
+    const h = Math.max(0.005, Math.min(ds, r * 0.03) * Math.max(0.08, Math.sqrt(1 - s * s))); // pasos más finos cerca del centro, donde el ángulo cambia rápido
+    let rn = r + (down ? -1 : 1) * Math.sqrt(1 - s * s) * h; th += s * h / r; t += h / v1;
+    if (down) { const vn = vel(Math.max(rn, 0.1)); if (vn > 0 && p * vn / Math.max(rn, 0.1) >= 1) { down = false; rn = r; } else if (vn <= 0) { pts.push([rn, th, t]); return { pts, end: null, stop: rn }; } }
+    r = rn; if (k - last > 4 || r < 200) { pts.push([r, th, t]); last = k; }
+    if (!down && r >= RE - 10) { pts.push([r, th, t]); return { pts, end: th, t, minR: Math.min(...pts.map((q) => q[0])) }; }
+  }
+  return { pts, end: null };
+}
+
+// Túnel a través de la Tierra: se suelta en reposo en la superficie y cae por el centro (sin rozamiento)
+function tunnel() { let x = RE * 1e3 - 1, v = 0, t = 0; const h = 0.5;
+  while (x > 0) { const a = grav(x / 1e3); v += a * h; x -= v * h; t += h; }
+  return { half: t, vmax: v }; }
+
+const api = { RE, G, L, at, layerAt, sample, mass, grav, pres, temp, ray, tunnel, TT, I: () => I };
+if (typeof module !== 'undefined') module.exports = api; else root.GeoPhys = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script>// Motor del sandbox de gravedad. Unidades: UA, años, masas solares (G = 4π²).
 // Newton entre todos los pares + corrección post-newtoniana (1PN, partícula de prueba en Schwarzschild)
 // cerca de agujeros negros, horizonte, choques con la ley de Leinhardt y Stewart (2012) y disrupción por marea.
@@ -5485,6 +5636,239 @@ Object.assign(window.EXPL || {}, {
 window.NS_UI = { open, close, metrics: () => { const ph = phase(); return [['Fase', ph.id === 'fin' ? ending().n : ph.n], ['Tiempo', timeLabel()], ['Masa', fmt(NS.M, 2) + ' M☉'], ['Radio', fmt(NS.d.R, 1) + ' km'], ['Cuadros/s', Math.round(NS.fps)]]; }, _NS: NS, _panel: panel };
 })();
 </script>
+<script>// Sección "Viaje al centro de la Tierra": bajar capa por capa con los datos de PREM,
+// ver cómo viajan las ondas de un sismo (y por qué sabemos que el núcleo externo es líquido)
+// y caer por un túnel que atraviesa el planeta.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const P = window.GeoPhys, RE = P.RE;
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const mmss = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'; };
+const GEO = { open: false, mode: 'bajar', depth: 0, play: false, speed: 1, zoom: true, tab: 'ahora', chart: 'rho', fps: 60, last: 0,
+  qT: 0, waves: { P: true, S: true }, rays: null, tun: { t: 0, x: RE * 1e3, v: 0, done: false }, tunHalf: P.tunnel().half };
+const cv = $('#geoC'), g = cv.getContext('2d');
+
+// ─── Textos de cada capa ───────────────────────────────────────────────────
+const INFO = [
+  ['Océano', 'Agua salada. Las ondas S no la cruzan porque un líquido no resiste que lo deformen de costado.'],
+  ['Corteza', 'Roca liviana (granito en los continentes, basalto bajo los océanos). Tiene de 5 a 70 km: en proporción es más fina que la cáscara de una manzana. El pozo más profundo que se hizo, el de Kola (Rusia), llegó a 12,3 km.'],
+  ['Manto superior', 'Roca sólida (peridotita, rica en olivino) muy caliente que igual fluye unos centímetros por año, como un glaciar. Ese movimiento lento arrastra las placas tectónicas. Desde los ~70-100 km la roca está cerca de fundirse y es más blanda: la astenosfera.'],
+  ['Zona de transición', 'Entre 410 y 660 km la presión reordena los átomos del olivino en estructuras más compactas. Esos cambios de fase hacen saltar la densidad y la velocidad de las ondas: por eso aparecen como escalones en los gráficos.'],
+  ['Manto inferior', 'La capa más grande de la Tierra: casi la mitad de su volumen. Roca (bridgmanita) sólida a más de 2000 °C, porque la presión no la deja fundirse.'],
+  ['Capa D″', 'Los últimos ~200 km del manto, justo encima del núcleo. Es irregular: tiene manchas donde las ondas se frenan mucho, quizás roca parcialmente fundida, y de ahí podrían nacer las plumas que alimentan volcanes como Hawái.'],
+  ['Núcleo externo', 'Hierro y níquel líquidos, con algo de elementos livianos. Este metal fundido se mueve y genera el campo magnético de la Tierra (la geodinamo). Lo sabemos líquido porque las ondas S no lo atraviesan.'],
+  ['Núcleo interno', 'Una bola de hierro sólido del tamaño de 70 % de la Luna, tan caliente como la superficie del Sol. Es sólido a pesar del calor porque la presión, 3,3 a 3,6 millones de atmósferas, sube la temperatura a la que el hierro se funde. Crece despacio a medida que el núcleo se enfría.'],
+];
+const info = (name) => { for (const [k, t] of INFO) if (name.startsWith(k)) return [k, t]; return [name, '']; };
+// color de cada capa (aproximado al calor y al material, solo para distinguirlas)
+const COLS = [[1221.5, '#fff1b8', '#ffd36a'], [3480, '#ffb347', '#e86a1c'], [3630, '#a8341e', '#8a2a1a'], [5701, '#b6441f', '#8f3418'], [5971, '#c2582a', '#a8471f'], [6346.6, '#a86a3a', '#c4783c'], [6368, '#7b6a5a', '#9a8670'], [6371, '#2a5f9a', '#2a5f9a']];
+
+// ─── Dibujo ─────────────────────────────────────────────────────────────────
+let V = { cx: 0, cy: 0, k: 1, fx: 0, fy: 0 };
+const toS = (x, y) => [V.cx + (x - V.fx) * V.k, V.cy - (y - V.fy) * V.k]; // y hacia arriba, km
+function layout(W, H, dpr) {
+  const wide = innerWidth >= 860, aw = wide ? W - 384 * dpr : W; let ah = H, top = 0;
+  { const b = $('#geoBar').getBoundingClientRect(); top = (wide ? 50 : 100) * dpr; ah = Math.max(160 * dpr, b.top * dpr - top - 8 * dpr); } // el hueco entre la barra de arriba y la de abajo
+  V.cx = aw / 2; V.cy = top + ah / 2; const R = Math.min(aw, ah) * 0.45; V.k0 = R / RE;
+  if (GEO.mode === 'bajar' && GEO.zoom) { const span = Math.max(120, GEO.depth * 1.15 + 120); const z = Math.min(60, Math.max(1, RE / span)); V.k = V.k0 * z;
+    V.fx = 0; V.fy = z > 1.05 ? RE - GEO.depth : 0; V.fy = V.fy * Math.min(1, (z - 1) / 2); }
+  else { V.k = V.k0; V.fx = 0; V.fy = 0; }
+}
+function disc(r, a, b) { const [x, y] = toS(0, 0), R = r * V.k; if (R < 0.5) return; const gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
+function circle(r, col, w, dash) { const [x, y] = toS(0, 0); g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); g.arc(x, y, r * V.k, 0, 7); g.stroke(); g.setLineDash([]); }
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.RAOQ ? window.RAOQ.scale() : 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  layout(W, H, dpr); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#07080c'; g.fillRect(0, 0, W, H);
+  for (let i = COLS.length - 1; i >= 0; i--) disc(COLS[i][0], COLS[i][1], COLS[i][2]);
+  for (const r of [1221.5, 3480, 3630, 5701, 5971, 6151, 6346.6]) circle(r, 'rgba(0,0,0,.35)', 1);
+  g.font = `${12 * dpr}px system-ui, sans-serif`; g.textBaseline = 'middle';
+  if (GEO.mode === 'bajar') drawDescent(dpr, W, H); else if (GEO.mode === 'sismo') drawQuake(dpr); else drawTunnel(dpr);
+}
+function label(t, x, y, col, dpr, align) { g.textAlign = align || 'left'; g.fillStyle = 'rgba(0,0,0,.55)'; const w = g.measureText(t).width; const ox = align === 'right' ? -w - 4 : align === 'center' ? -w / 2 - 4 : -4; g.fillRect(x + ox, y - 9 * dpr, w + 8, 18 * dpr); g.fillStyle = col; g.fillText(t, x, y); g.textAlign = 'left'; }
+function drawDescent(dpr, W, H) {
+  const yM = RE - GEO.depth, [mx, my] = toS(0, yM), [sx, sy] = toS(0, RE);
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5 * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(sx, sy); g.lineTo(mx, my); g.stroke(); g.setLineDash([]);
+  if (GEO.zoom && V.k / V.k0 > 8) { const [kx, ky] = toS(0, RE - 12.262); g.fillStyle = '#9fd0ff'; g.fillRect(kx - 3 * dpr, Math.min(sy, ky), 6 * dpr, Math.abs(ky - sy)); label('Pozo de Kola, 12,3 km: lo más hondo que se excavó', kx - 10 * dpr, ky + 16 * dpr, '#9fd0ff', dpr, 'right'); }
+  const gl = g.createRadialGradient(mx, my, 0, mx, my, 16 * dpr); gl.addColorStop(0, 'rgba(255,255,255,.95)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(mx, my, 16 * dpr, 0, 7); g.fill();
+  g.fillStyle = '#f2b35b'; g.beginPath(); g.arc(mx, my, 5 * dpr, 0, 7); g.fill();
+  const s = P.sample(GEO.depth); label(`${fmt(GEO.depth)} km · ${info(s.name)[0]}`, mx + 14 * dpr, my, '#ffe2b0', dpr);
+  if (!GEO.zoom || V.k / V.k0 < 1.5) { // nombres de las capas
+    const names = [[6371 - 20, 'Corteza'], [6371 - 300, 'Manto superior'], [6371 - 1800, 'Manto inferior'], [3480 - 1100, 'Núcleo externo (líquido)'], [500, 'Núcleo interno']];
+    for (const [r, t] of names) { const [x, y] = pol(r, 0.5); label(t, x, y, 'rgba(255,255,255,.9)', dpr); }
+  }
+}
+function ensureRays() {
+  if (GEO.rays) return; const R = { P: [], S: [] };
+  for (const w of ['P', 'S']) for (let k = 1; k <= 50; k++) { const a = P.ray(k / 50 * Math.PI / 2 * 0.998, w, 14); R[w].push(a); }
+  GEO.rays = R; const F = { P: [], S: [] }; for (const w of ['P', 'S']) for (let k = 1; k <= 240; k++) F[w].push(P.ray(k / 240 * Math.PI / 2 * 0.999, w, 8)); GEO.qMax = Math.max(...R.P.map((a) => a.pts[a.pts.length - 1][2]), ...R.S.map((a) => a.pts[a.pts.length - 1][2]));
+  // sombra: hasta dónde llega directa la P por el manto y desde dónde vuelve a llegar por el núcleo
+  const dir = F.P.filter((a) => a.end && a.minR > 3480).map((a) => a.end), core = F.P.filter((a) => a.end && a.minR <= 3480 && a.minR > 1230).map((a) => a.end);
+  GEO.shadow = [Math.max(...dir), Math.min(...core)]; GEO.sMax = Math.max(...F.S.filter((a) => a.end).map((a) => a.end));
+}
+const pol = (r, th) => toS(r * Math.sin(th), r * Math.cos(th));
+function drawQuake(dpr) {
+  ensureRays(); const t = GEO.qT;
+  // zonas de sombra sobre la superficie
+  const arc = (a0, a1, col, w) => { for (const sg of [1, -1]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let k = 0; k <= 40; k++) { const th = sg * (a0 + (a1 - a0) * k / 40), [x, y] = pol(RE + 90, th); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); } };
+  if (GEO.waves.S) arc(GEO.sMax, Math.PI, 'rgba(110,170,255,.55)', 5 * dpr);
+  if (GEO.waves.P) arc(GEO.shadow[0], GEO.shadow[1], 'rgba(255,120,80,.85)', 8 * dpr);
+  for (const w of ['S', 'P']) { if (!GEO.waves[w]) continue; const col = w === 'P' ? [255, 170, 90] : [120, 180, 255];
+    for (const a of GEO.rays[w]) for (const sg of [1, -1]) {
+      g.lineWidth = 1.2 * dpr; g.strokeStyle = `rgba(${col},.16)`; g.beginPath(); a.pts.forEach((q, i) => { const [x, y] = pol(q[0], sg * q[1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+      g.strokeStyle = `rgba(${col},.85)`; g.beginPath(); let head = null;
+      for (let i = 0; i < a.pts.length; i++) { const q = a.pts[i]; if (q[2] > t) { if (i) { const p0 = a.pts[i - 1], f = (t - p0[2]) / (q[2] - p0[2]); head = pol(p0[0] + (q[0] - p0[0]) * f, sg * (p0[1] + (q[1] - p0[1]) * f)); g.lineTo(head[0], head[1]); } break; }
+        const [x, y] = pol(q[0], sg * q[1]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke(); if (head) { g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(head[0], head[1], 2.2 * dpr, 0, 7); g.fill(); }
+      else if (a.end === null && a.stop && t >= a.pts[a.pts.length - 1][2]) { const q = a.pts[a.pts.length - 1], [x, y] = pol(q[0], sg * q[1]); g.fillStyle = `rgba(${col},.9)`; g.beginPath(); g.arc(x, y, 2.5 * dpr, 0, 7); g.fill(); }
+    } }
+  const [ex, ey] = pol(RE, 0); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, 6 * dpr, 0, 7); g.fill(); label('Sismo', ex, ey - 18 * dpr, '#fff', dpr, 'center');
+  if (GEO.waves.P) { const m = (GEO.shadow[0] + GEO.shadow[1]) / 2, [x, y] = pol(RE * 0.62, -m); label(`Sombra de la onda P: ${fmt(GEO.shadow[0] * 180 / Math.PI)}° a ${fmt(GEO.shadow[1] * 180 / Math.PI)}°`, x, y, '#ff9a7a', dpr, 'center'); }
+  if (GEO.waves.S) { const [x, y] = pol(RE + 500, Math.PI); label(`Las ondas S no llegan más allá de ${fmt(GEO.sMax * 180 / Math.PI)}°`, x, y + 6 * dpr, '#9cc4ff', dpr, 'center'); }
+}
+function drawTunnel(dpr) {
+  const [ax, ay] = toS(0, RE), [bx, by] = toS(0, -RE); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 8 * dpr; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1 * dpr; g.stroke();
+  const [x, y] = toS(0, GEO.tun.x / 1e3); g.fillStyle = '#f2b35b'; g.beginPath(); g.arc(x, y, 7 * dpr, 0, 7); g.fill();
+  label(`${fmt(Math.abs(GEO.tun.v) / 1000, 2)} km/s`, x + 14 * dpr, y, '#ffe2b0', dpr);
+  // fantasma: una Tierra de densidad pareja (oscilador armónico)
+  const w = Math.sqrt(P.G * P.mass(RE) / (RE * 1e3) ** 3), xs = RE * Math.cos(w * GEO.tun.t), [gx, gy] = toS(0, xs);
+  g.strokeStyle = 'rgba(160,200,255,.9)'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(gx, gy, 7 * dpr, 0, 7); g.stroke();
+  label('Tierra de densidad pareja', gx - 14 * dpr, gy, '#a9c8ff', dpr, 'right');
+}
+
+// ─── Simulación ─────────────────────────────────────────────────────────────
+function tunStep(dt) { const T = GEO.tun; let h = 0.25, left = dt;
+  while (left > 0) { const s = Math.min(h, left), a = -Math.sign(T.x) * P.grav(Math.abs(T.x) / 1e3); T.v += a * s; T.x += T.v * s; T.t += s; left -= s; }
+  if (T.t >= 2 * GEO.tunHalf) { T.t = 2 * GEO.tunHalf; T.x = -RE * 1e3; T.v = 0; GEO.play = false; syncPlay(); toast('Llegaste a la antípoda en ' + mmss(2 * GEO.tunHalf) + ', quieto: si nadie te agarra, volvés a caer.'); } }
+function tunSet(t) { const T = GEO.tun; T.t = 0; T.x = RE * 1e3 - 1; T.v = 0; tunStep(Math.min(t, 2 * GEO.tunHalf)); }
+function loop(now) {
+  if (!GEO.open) return;
+  const dt = Math.min(0.1, (now - (GEO.last || now)) / 1000); GEO.last = now; if (dt > 0) GEO.fps = GEO.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(GEO.fps);
+  if (GEO.play) {
+    if (GEO.mode === 'bajar') { GEO.depth = Math.min(RE, GEO.depth + dt * GEO.speed * RE / 60 * Math.max(0.04, Math.min(1, (GEO.depth + 30) / 900))); if (GEO.depth >= RE) { GEO.play = false; syncPlay(); toast('Llegaste al centro: 364 GPa, unos 6000 °C, y no pesás nada.'); } }
+    else if (GEO.mode === 'sismo') { ensureRays(); GEO.qT += dt * GEO.speed * 60; if (GEO.qT >= GEO.qMax) { GEO.qT = GEO.qMax; GEO.play = false; syncPlay(); } }
+    else tunStep(dt * GEO.speed * 60);
+  }
+  bar();
+  if (innerWidth < 860) { const pn = $('#geoPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, b = $('#geoBar'); if (b._b !== bb) { b._b = bb; b.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#geoBar').style.bottom) $('#geoBar').style.bottom = '';
+  if ((GEO._pt = (GEO._pt || 0) + dt) > 0.25) { GEO._pt = 0; live(); }
+  try { draw(); } catch (e) { console.error(e); }
+  requestAnimationFrame(loop);
+}
+
+// ─── Barra inferior ─────────────────────────────────────────────────────────
+function bar() { const s = $('#geoSlider'), L = $('#geoTimeL');
+  if (GEO.mode === 'bajar') { if (!s._drag) s.value = Math.round(GEO.depth / RE * 1000); L.textContent = fmt(GEO.depth) + ' km'; }
+  else if (GEO.mode === 'sismo') { ensureRays(); if (!s._drag) s.value = Math.round(GEO.qT / GEO.qMax * 1000); L.textContent = mmss(GEO.qT); }
+  else { if (!s._drag) s.value = Math.round(GEO.tun.t / (2 * GEO.tunHalf) * 1000); L.textContent = mmss(GEO.tun.t); } }
+function syncPlay() { $('#geoPlay').textContent = GEO.play ? '❚❚' : '▶'; }
+
+// ─── Panel ──────────────────────────────────────────────────────────────────
+const row = (k, l, q) => `<div class="row"><span>${l}</span><b data-v="${k}">—</b>${q ? `<button class="q" data-q="${q}">?</button>` : ''}</div>`;
+const CH = { rho: ['Densidad', 'g/cm³', (s) => s.rho], P: ['Presión', 'GPa', (s) => s.P / 1e9], T: ['Temperatura', '°C', (s) => s.T - 273], g: ['Gravedad', 'm/s²', (s) => s.g], v: ['Ondas', 'km/s', (s) => s.vp] };
+function panel() {
+  let h = '';
+  if (GEO.mode === 'bajar') {
+    h += `<div class="tabs sbtabs">${[['ahora', 'Acá'], ['capas', 'Capas']].map(([k, n]) => `<button data-tab="${k}" class="${GEO.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    if (GEO.tab === 'ahora') h += `<div class="nsNow"><h3 id="geoLayer">—</h3><p id="geoTxt"></p></div>
+      ${row('d', 'Profundidad', '')}${row('rho', 'Densidad', 'geoRho')}${row('P', 'Presión', 'geoP')}${row('T', 'Temperatura', 'geoT')}${row('g', 'Gravedad', 'geoG')}${row('w', 'Tu peso (si pesás 70 kg)', 'geoPeso')}${row('vp', 'Onda P', 'geoVp')}${row('vs', 'Onda S', 'geoVs')}${row('st', 'Estado', 'geoState')}${row('m', 'Masa de la Tierra que queda debajo', 'geoM')}
+      <h4>Cómo cambia con la profundidad</h4><div class="chips" id="geoCh">${Object.keys(CH).map((k) => `<button data-ch="${k}" class="${GEO.chart === k ? 'on' : ''}">${CH[k][0]}</button>`).join('')}</div>
+      <canvas id="geoChart"></canvas><p class="note" id="geoChNote"></p>
+      <div class="chips"><button data-a="zoom" class="${GEO.zoom ? 'on' : ''}">Seguir con la lupa</button></div>`;
+    else h += `<p class="note">Tocá una capa para ir a ella.</p>` + [['Corteza', 0], ['Manto superior', 40], ['Zona de transición', 410], ['Manto inferior', 670], ['Capa D″', 2741], ['Núcleo externo', 2891], ['Núcleo interno', 5150]].map(([n, d]) => `<div class="row"><span><b>${n}</b><br><small>desde ${fmt(d)} km</small></span><button data-go="${d}">Ir</button></div><p class="note">${info(n)[1]}</p>`).join('');
+  } else if (GEO.mode === 'sismo') {
+    h += `<p>Un sismo sacude toda la Tierra. Sus ondas viajan por adentro y se doblan al cambiar de velocidad, como la luz al entrar al agua. <b>Mirando dónde llegan y dónde no</b>, los sismólogos dibujaron el interior sin poder ir.</p>
+      <div class="chips"><button data-w="P" class="${GEO.waves.P ? 'on' : ''}">Ondas P (empujan)</button><button data-w="S" class="${GEO.waves.S ? 'on' : ''}">Ondas S (sacuden de costado)</button></div>
+      ${row('qt', 'Tiempo desde el sismo', '')}${row('qp', 'Onda P más lejana llegando', 'geoQ')}
+      <h4>Qué se descubrió así</h4>
+      <p><b>1906, el núcleo:</b> Oldham ve que las ondas que pasan por el centro llegan tarde: ahí adentro hay algo más lento.</p>
+      <p><b>1914, su tamaño:</b> Gutenberg mide la <b>zona de sombra</b> de las ondas P (en rojo): a unos 104° a 140° del sismo casi no llegan, porque al entrar al núcleo se doblan hacia adentro. Con eso ubica su borde a unos 2900 km de profundidad. En el dibujo la sombra empieza antes (≈${GEO.shadow ? fmt(GEO.shadow[0] * 180 / Math.PI) : 97}°) porque no están las ondas que se doblan rodeando el borde del núcleo (difracción).</p>
+      <p><b>1926, es líquido:</b> Jeffreys muestra que las ondas S (azules) no lo cruzan nunca. Un líquido no resiste que lo deformen de costado, así que no puede llevar esa sacudida.</p>
+      <p><b>1936, el núcleo interno:</b> Inge Lehmann nota ondas P débiles dentro de la zona de sombra. Las explica con un núcleo interno sólido y más rápido que las desvía.</p>
+      <p class="note">Simplificado: se dibujan solo las ondas que atraviesan cada capa; las reflexiones, las conversiones P↔S y las que rozan el núcleo (que se meten un poco en la sombra) no están.</p>`;
+  } else {
+    h += `<p>Un túnel recto que pasa por el centro, sin aire ni rozamiento. Te soltás en la superficie y caés.</p>
+      ${row('tt', 'Tiempo', '')}${row('tv', 'Velocidad', '')}${row('td', 'Distancia al centro', '')}${row('tg', 'Gravedad ahí', 'geoG')}
+      <h4>Resultado</h4>${row('tx', 'Hasta la antípoda', 'geoTunel')}${row('tu', 'Si la Tierra fuera pareja', 'geoTunel')}${row('tm', 'Velocidad máxima (en el centro)', '')}
+      <p>Al bajar, la gravedad primero <b>sube</b>: el núcleo, muy denso, sigue debajo tuyo mientras dejás atrás roca liviana. Recién en el núcleo empieza a caer, hasta cero en el centro. Por eso el viaje real es más corto que con una Tierra pareja.</p>
+      <p class="note">Un túnel recto entre dos ciudades cualesquiera, sin pasar por el centro, tarda casi lo mismo si la Tierra fuera pareja: unos 42 minutos sin importar la distancia.</p>`;
+  }
+  h += `<h4>Fuentes</h4><ul class="src"><li>Dziewonski y Anderson (1981), modelo PREM</li><li>Temperatura: perfil aproximado; en el borde del núcleo interno, 6230 ± 500 K (Anzellini et al. 2013)</li></ul>`;
+  const el = $('#geoBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y;
+  for (const b of document.querySelectorAll('#geoTop [data-m]')) b.classList.toggle('on', b.dataset.m === GEO.mode);
+  live();
+}
+const set = (k, v) => { const e = document.querySelector(`#geoBody [data-v="${k}"]`); if (e) e.textContent = v; };
+function live() {
+  if (GEO.mode === 'bajar') {
+    const s = P.sample(GEO.depth), [n, t] = info(s.name), L = $('#geoLayer'); if (!L) return;
+    if (L.textContent !== n) { L.textContent = n; $('#geoTxt').textContent = t; }
+    set('d', fmt(GEO.depth) + ' km'); set('rho', fmt(s.rho, 2) + ' g/cm³'); set('P', s.P < 1e9 ? fmt(s.P / 101325) + ' atm' : fmt(s.P / 1e9, 1) + ' GPa (' + fmt(s.P / 101325 / 1e6, 2) + ' millones de atm)');
+    set('T', fmt(s.T - 273) + ' °C'); set('g', fmt(s.g, 2) + ' m/s²'); set('w', fmt(70 * s.g / 9.81, 1) + ' kg'); set('vp', fmt(s.vp, 2) + ' km/s'); set('vs', s.vs > 0 ? fmt(s.vs, 2) + ' km/s' : 'no pasa');
+    set('st', s.state); set('m', fmt(s.M / P.mass(RE) * 100, 1) + ' %'); chart(s);
+  } else if (GEO.mode === 'sismo') { ensureRays(); set('qt', mmss(GEO.qT)); let far = 0; for (const a of GEO.rays.P) if (a.end && a.t <= GEO.qT) far = Math.max(far, a.end); set('qp', GEO.qT > 0 ? fmt(far * 180 / Math.PI) + '° (' + fmt(far * RE) + ' km por la superficie)' : '—'); }
+  else { const T = GEO.tun, w = Math.sqrt(P.G * P.mass(RE) / (RE * 1e3) ** 3); set('tt', mmss(T.t)); set('tv', fmt(Math.abs(T.v) / 1000, 2) + ' km/s (' + fmt(Math.abs(T.v) * 3.6) + ' km/h)'); set('td', fmt(Math.abs(T.x) / 1000) + ' km'); set('tg', fmt(P.grav(Math.abs(T.x) / 1000), 2) + ' m/s²');
+    set('tx', mmss(2 * GEO.tunHalf)); set('tu', mmss(Math.PI / w)); set('tm', fmt(P.tunnel().vmax / 1000, 2) + ' km/s'); }
+}
+function chart(s) {
+  const c = $('#geoChart'); if (!c) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * dpr), H = Math.round(140 * dpr); if (!W) return;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'), [name, unit, f] = CH[GEO.chart];
+  if (!chart.cache || chart.cache.k !== GEO.chart) { const pts = []; for (let d = 0; d <= RE; d += 10) { const q = P.sample(Math.min(d, RE)); pts.push([d, f(q), GEO.chart === 'v' ? q.vs : null]); } chart.cache = { k: GEO.chart, pts, max: Math.max(...pts.map((p) => p[1])) * 1.08 }; }
+  const { pts, max } = chart.cache, px = (d) => 6 * dpr + (W - 12 * dpr) * d / RE, py = (v) => H - 16 * dpr - (H - 26 * dpr) * v / max;
+  x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.04)'; x.fillRect(0, 0, W, H);
+  for (const [d0, d1, col] of [[2891, 5150, 'rgba(255,160,60,.12)'], [5150, RE, 'rgba(255,230,150,.12)']]) { x.fillStyle = col; x.fillRect(px(d0), 0, px(d1) - px(d0), H); }
+  const line = (k, col) => { x.strokeStyle = col; x.lineWidth = 2 * dpr; x.beginPath(); let on = false; for (const p of pts) { const v = p[k]; if (v === null || (k === 2 && v <= 0)) { on = false; continue; } const X = px(p[0]), Y = py(v); if (on) x.lineTo(X, Y); else x.moveTo(X, Y); on = true; } x.stroke(); };
+  line(1, '#f2b35b'); if (GEO.chart === 'v') line(2, '#7fb0ff');
+  x.strokeStyle = '#fff'; x.lineWidth = 1 * dpr; x.beginPath(); x.moveTo(px(GEO.depth), 0); x.lineTo(px(GEO.depth), H); x.stroke();
+  x.fillStyle = 'rgba(230,232,240,.8)'; x.font = `${10 * dpr}px system-ui`; x.textBaseline = 'alphabetic'; x.fillText('0 km', px(0), H - 3 * dpr); x.textAlign = 'right'; x.fillText('centro', px(RE), H - 3 * dpr); x.fillText(`${name} (${unit}) · máx ${fmt(max / 1.08, 1)}`, W - 6 * dpr, 12 * dpr); x.textAlign = 'center'; x.fillText('núcleo ext.', (px(2891) + px(5150)) / 2, H - 3 * dpr); x.textAlign = 'left';
+  const n = $('#geoChNote'); if (n) n.textContent = { rho: 'Salta en cada cambio de material: la roca del manto pesa la mitad que el hierro del núcleo.', P: 'Sube sin parar: cada kilómetro suma el peso de todo lo que tenés encima.', T: 'Aproximada: nadie la midió. Los saltos grandes están en los bordes, donde el calor tiene que cruzar capas que no se mezclan.', g: 'Sube hasta el borde del núcleo y después cae hasta cero en el centro.', v: 'Naranja: ondas P. Azul: ondas S, que desaparecen en el núcleo externo líquido.' }[GEO.chart];
+}
+
+// ─── Eventos ────────────────────────────────────────────────────────────────
+function setMode(m) { GEO.mode = m; GEO.play = false; syncPlay(); if (m === 'sismo') { ensureRays(); if (GEO.qT >= GEO.qMax) GEO.qT = 0; } panel(); }
+$('#geoTop').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
+$('#geoBody').addEventListener('click', (e) => { const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab) { GEO.tab = t.dataset.tab; panel(); return; }
+  if (t.dataset.ch) { GEO.chart = t.dataset.ch; for (const b of document.querySelectorAll('#geoCh button')) b.classList.toggle('on', b === t); live(); return; }
+  if (t.dataset.go !== undefined) { GEO.depth = +t.dataset.go + (+t.dataset.go ? 5 : 0); GEO.play = false; syncPlay(); GEO.tab = 'ahora'; panel(); return; }
+  if (t.dataset.w) { GEO.waves[t.dataset.w] = !GEO.waves[t.dataset.w]; t.classList.toggle('on', GEO.waves[t.dataset.w]); return; }
+  if (t.dataset.a === 'zoom') { GEO.zoom = !GEO.zoom; t.classList.toggle('on', GEO.zoom); } });
+$('#geoPlay').addEventListener('click', () => {
+  if (!GEO.play) { if (GEO.mode === 'bajar' && GEO.depth >= RE) GEO.depth = 0; if (GEO.mode === 'sismo' && GEO.qT >= (GEO.qMax || 1)) GEO.qT = 0; if (GEO.mode === 'tunel' && GEO.tun.t >= 2 * GEO.tunHalf) tunSet(0); }
+  GEO.play = !GEO.play; syncPlay(); });
+$('#geoSlider').addEventListener('input', (e) => { const f = +e.target.value / 1000; e.target._drag = true; GEO.play = false; syncPlay();
+  if (GEO.mode === 'bajar') GEO.depth = f * RE; else if (GEO.mode === 'sismo') { ensureRays(); GEO.qT = f * GEO.qMax; } else tunSet(f * 2 * GEO.tunHalf); live(); });
+$('#geoSlider').addEventListener('change', (e) => { e.target._drag = false; });
+$('#geoSpeed').addEventListener('change', (e) => { GEO.speed = +e.target.value; });
+$('#geoGrip').addEventListener('click', () => $('#geoPanel').classList.toggle('closed'));
+let tT = 0; function toast(t) { const e = $('#toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(tT); tT = setTimeout(() => (e.hidden = true), 4200); }
+// tocar el corte en modo bajar: ir a esa profundidad
+cv.addEventListener('pointerup', (e) => { if (GEO.mode !== 'bajar') return; const dpr = cv.width / cv.clientWidth, X = (e.clientX - cv.getBoundingClientRect().left) * dpr, Y = (e.clientY - cv.getBoundingClientRect().top) * dpr;
+  const wx = (X - V.cx) / V.k + V.fx, wy = -(Y - V.cy) / V.k + V.fy, r = Math.hypot(wx, wy); if (r > RE * 1.02) return; GEO.zoom = false; GEO.depth = Math.max(0, Math.min(RE, RE - r)); GEO.play = false; syncPlay(); panel(); });
+
+function open() { GEO.open = true; window.GEO_OPEN = true; $('#geo').hidden = false; if (innerWidth < 860) $('#geoPanel').classList.add('closed'); panel(); syncPlay(); GEO.last = 0; requestAnimationFrame(loop); }
+function close() { GEO.open = false; window.GEO_OPEN = false; GEO.play = false; $('#geo').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+
+Object.assign(window.EXPL || {}, {
+  geoRho: ['Densidad', 'Masa por volumen. El agua tiene 1 g/cm³, el granito 2,7, el hierro del centro 13. Sale de PREM, que la ajustó para que den bien la masa de la Tierra, su momento de inercia y cómo vibra entera después de un gran sismo.'],
+  geoP: ['Presión', 'El peso de toda la roca y el metal que tenés encima, por cada metro cuadrado. Se calcula sumando capa por capa densidad × gravedad × espesor (equilibrio hidrostático). En el centro: unos 3,6 millones de atmósferas.'],
+  geoT: ['Temperatura', 'La única magnitud que no sale de PREM: es un perfil aproximado armado con experimentos de fusión del hierro y modelos del manto. Abajo la duda es de varios cientos de grados.'],
+  geoG: ['Gravedad', 'Solo te atrae la masa que queda debajo tuyo (una cáscara esférica no tira hacia ningún lado desde adentro): g = G·M(r)/r². Como el núcleo es muy denso, la gravedad sube hasta 10,7 m/s² en su borde y después baja a cero en el centro.'],
+  geoPeso: ['Tu peso', 'Lo que marcaría una balanza a esa profundidad para alguien que pesa 70 kg en la superficie: 70 × g/9,81.'],
+  geoVp: ['Onda P', 'Ondas de compresión, como el sonido: empujan y tiran en la dirección en que viajan. Cruzan sólidos y líquidos. Son las primeras en llegar después de un sismo.'],
+  geoVs: ['Onda S', 'Ondas de corte: sacuden de costado. Solo viajan por sólidos, porque un líquido no resiste ese tipo de deformación. Que no crucen el núcleo externo es la prueba de que es líquido.'],
+  geoState: ['Estado', 'Sólido o líquido. El manto es sólido aunque fluye despacio en millones de años; el núcleo externo es líquido; el interno, sólido por la enorme presión.'],
+  geoM: ['Masa debajo', 'Qué parte de la masa de la Tierra queda más cerca del centro que vos. El núcleo es el 16 % del volumen pero casi un tercio de la masa.'],
+  geoQ: ['Onda P más lejana', 'El punto más alejado del sismo al que ya llegó una onda P directa, medido como ángulo desde el centro de la Tierra.'],
+  geoTunel: ['El túnel', 'Con una Tierra pareja, la gravedad dentro crece en proporción a la distancia al centro y el viaje es un vaivén perfecto de 42 minutos de ida. Con la densidad real (PREM) dura 38 minutos. Calculado paso a paso con la gravedad de cada profundidad, sin aire.'],
+});
+window.GEO_UI = { open, close, metrics: () => { const s = P.sample(GEO.depth); return GEO.mode === 'bajar' ? [['Profundidad', fmt(GEO.depth) + ' km'], ['Capa', info(s.name)[0]], ['Presión', fmt(s.P / 1e9, 1) + ' GPa'], ['Temperatura', fmt(s.T - 273) + ' °C'], ['Cuadros/s', Math.round(GEO.fps)]]
+  : GEO.mode === 'sismo' ? [['Modo', 'Sismo'], ['Tiempo', mmss(GEO.qT)], ['Cuadros/s', Math.round(GEO.fps)]] : [['Modo', 'Túnel'], ['Tiempo', mmss(GEO.tun.t)], ['Velocidad', fmt(Math.abs(GEO.tun.v) / 1000, 2) + ' km/s'], ['Cuadros/s', Math.round(GEO.fps)]]; }, _GEO: GEO, _setMode: setMode };
+})();
+</script>
 <script>// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
 (function () {
 'use strict';
@@ -5697,6 +6081,31 @@ ${E('M=E-e\\sin E', 'M = E − e·sen E')}
 <p>Neptuno está 78 veces más lejos que Mercurio. Con la escala <b>comprimida</b> cada distancia al Sol se dibuja como ${m('4\\sqrt r', '4·√r')} para que todo entre, conservando las direcciones; la <b>real</b> respeta las proporciones. Los tamaños siempre están agrandados (a escala real, la Tierra sería un punto 23&nbsp;000 veces más chico que su distancia al Sol).</p>
 ${box('Qué es exacto y qué no', '<p>Las posiciones de los planetas tienen errores de minutos de arco entre 1800 y 2050 (fuera de ese rango crecen). Plutón usa la versión anterior de la tabla de JPL y es menos preciso. "Llevar al sandbox" pasa las posiciones y velocidades de esa fecha al simulador de gravedad, que desde ahí las mueve con Newton y la corrección relativista.</p>')}` });
 
+S.push({ id: 'geo', t: 'Viaje al centro de la Tierra', h: `
+<p><b>Qué ves:</b> un corte de la Tierra a escala. Bajás hasta el centro viendo en cada profundidad la densidad, la presión, la temperatura, la gravedad y la velocidad de las ondas de los sismos. También podés soltar un sismo y caer por un túnel que atraviesa el planeta.</p>
+<h3>De dónde salen los datos: PREM</h3>
+<p>Nadie bajó más de 12 km. Todo lo de abajo se deduce de las <b>ondas sísmicas</b>: cuánto tardan en llegar a miles de sismógrafos, y cómo "suena" la Tierra entera cuando vibra después de un gran terremoto. Dziewonski y Anderson juntaron millones de esas medidas y en 1981 publicaron el <b>PREM</b> (modelo de referencia preliminar de la Tierra): en cada capa, la densidad y las velocidades son polinomios en ${m('x=r/6371\\,\\text{km}', 'x = r / 6371 km')}, por ejemplo en el núcleo interno</p>
+${E('\\rho(x)=13{,}0885-8{,}8381\\,x^2\\ \\text{g/cm}^3', 'ρ(x) = 13,0885 − 8,8381·x² g/cm³')}
+<p>El modelo se ajustó para que den bien la masa de la Tierra y su momento de inercia. Las pruebas automáticas lo confirman: al sumar todas las capas da 5,973 × 10²⁴ kg y un momento de inercia de 0,3308 MR², los valores medidos.</p>
+<h3>Gravedad: solo cuenta lo de abajo</h3>
+<p>Una cáscara esférica no atrae hacia ningún lado a quien está adentro (las partes de un lado y del otro se compensan; Newton lo demostró). Así que a una distancia ${m('r', 'r')} del centro solo importa la masa ${m('M(r)', 'M(r)')} que queda más adentro:</p>
+${E('g(r)=\\frac{G\\,M(r)}{r^2},\\qquad M(r)=\\int_0^r 4\\pi s^2\\rho(s)\\,ds', 'g(r) = G·M(r)/r², con M(r) = suma de 4π·s²·ρ(s)·ds desde 0 hasta r')}
+<p>Como el núcleo es el doble de denso que el manto, al bajar perdés poca masa encima de la que importa y te acercás al centro: la gravedad <b>sube</b> hasta 10,7 m/s² en el borde del núcleo y después cae a cero.</p>
+<h3>Presión: el peso de todo lo de arriba</h3>
+<p>Cada capa sostiene a las de encima (equilibrio hidrostático):</p>
+${E('\\frac{dP}{dr}=-\\rho(r)\\,g(r)', 'dP/dr = −ρ(r)·g(r)')}
+<p>Se integra desde la superficie (presión cero) hacia el centro. Da 136 GPa en el borde del núcleo y 364 GPa en el centro, como la tabla de PREM.</p>
+<h3>Temperatura: lo menos seguro</h3>
+<p>PREM no la incluye. El perfil usado une valores publicados: unos 1600 °C en la base de las placas, saltos en los bordes donde el calor tiene que cruzar capas que no se mezclan, unos 4000 K arriba del núcleo, y en el borde del núcleo interno la temperatura a la que se funde el hierro a 330 GPa, medida en laboratorio en 6230 ± 500 K. Puede errar en cientos de grados.</p>
+<h3>Las ondas de un sismo</h3>
+<p>Las ondas cambian de velocidad con la profundidad y se doblan como la luz al entrar al agua (ley de Snell). En una Tierra de capas esféricas, cada rayo conserva un número, el <b>parámetro del rayo</b>:</p>
+${E('p=\\frac{r\\,\\sin i}{v(r)}=\\text{constante}', 'p = r·sen(i)/v(r) = constante')}
+<p>donde ${m('i', 'i')} es el ángulo con la vertical. El programa avanza cada rayo de a pasos cortos con esa regla y suma el tiempo ${m('ds/v', 'ds/v')}. Cuando ${m('p\\,v/r', 'p·v/r')} llega a 1 el rayo queda horizontal y empieza a subir. Las pruebas comparan con las tablas de tiempos de viaje: unos 10 minutos para llegar a 60° y unos 20 hasta el otro lado.</p>
+<p>Las ondas <b>S</b> sacuden de costado y necesitan un material que resista ese tipo de deformación: un sólido. En el núcleo externo su velocidad es cero, así que se frenan ahí. Por eso del otro lado del planeta no llega ninguna: así se supo que el núcleo externo es líquido.</p>
+<h3>El túnel</h3>
+<p>Se integra ${m('\\ddot x=-g(|x|)', 'aceleración = −g(|x|)')} con la gravedad de cada profundidad. Con densidad pareja la gravedad adentro sería ${m('g=g_0\\,r/R', 'g = g₀·r/R')}, un resorte perfecto, y el viaje duraría ${m('\\pi\\sqrt{R^3/GM}', 'π·√(R³/GM)')} ≈ 42 min. Con la densidad real, 38 min.</p>
+${box('Qué es exacto y qué no', '<p>La densidad, las velocidades, la gravedad y la presión son las del modelo PREM: un promedio de toda la Tierra (debajo de un continente o de un océano cambian un poco). La temperatura es aproximada. Los rayos sísmicos no incluyen reflexiones, conversiones entre ondas P y S ni la difracción en el borde del núcleo.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -5712,6 +6121,12 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Interior de la Tierra</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.1016/0031-9201(81)90046-7', 'Dziewonski y Anderson 1981, "Preliminary reference Earth model"')} — el modelo PREM.</li>
+<li>${L('https://ds.iris.edu/ds/products/emc-prem/', 'IRIS, PREM calculado capa por capa')} — la tabla para consultar.</li>
+<li>${L('https://doi.org/10.1126/science.1233514', 'Anzellini et al. 2013, fusión del hierro en el borde del núcleo interno')} — 6230 ± 500 K.</li>
 </ul>
 <h3>Sistema solar</h3>
 <ul class="src2">
@@ -5813,6 +6228,9 @@ const SECTIONS = [
   { id: 'solar', t: 'Sistema solar real', d: 'Los planetas y la Luna en sus posiciones reales para cualquier fecha entre 1800 y 2050, con sus órbitas. Tocá uno para saber dónde está, entrar a su interior o pasarlo al sandbox para alterarlo.',
     learn: ['Dónde está cada planeta hoy', 'Qué es una oposición y por qué Marte se ve mejor algunos años', 'Cuánto tarda la luz de cada planeta'],
     p: svg('<rect width="120" height="80" fill="#0c0e14"/><g fill="none" stroke="#5d6f8a" stroke-width=".8"><ellipse cx="60" cy="40" rx="14" ry="8"/><ellipse cx="60" cy="40" rx="26" ry="15"/><ellipse cx="60" cy="40" rx="42" ry="24"/><ellipse cx="60" cy="40" rx="56" ry="33"/></g><circle cx="60" cy="40" r="4" fill="#ffd27a"/><circle cx="73" cy="38" r="1.8" fill="#6ea0f0"/><circle cx="40" cy="51" r="1.6" fill="#d0704a"/><circle cx="99" cy="30" r="3" fill="#d9b98a"/>') },
+  { id: 'geo', t: 'Viaje al centro de la Tierra', d: 'Bajá capa por capa hasta el centro con los datos reales del interior: presión, temperatura, densidad, gravedad y velocidad de las ondas. Mirá cómo viajan las ondas de un sismo y caé por un túnel que atraviesa el planeta.',
+    learn: ['Por qué sabemos que el núcleo externo es líquido', 'Por qué la gravedad sube antes de bajar', 'Cuánto tardarías en atravesar la Tierra cayendo'],
+    p: svg('<rect width="120" height="80" fill="#07080c"/><circle cx="60" cy="44" r="34" fill="#b6441f"/><circle cx="60" cy="44" r="18.6" fill="#e86a1c"/><circle cx="60" cy="44" r="6.5" fill="#ffd36a"/><circle cx="60" cy="44" r="34" fill="none" stroke="#7b6a5a" stroke-width="1.5"/><line x1="60" y1="10" x2="60" y2="30" stroke="#fff" stroke-dasharray="2 2"/><circle cx="60" cy="30" r="2.5" fill="#f2b35b"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -5850,6 +6268,7 @@ function closeAll() {
   if (window.NS_OPEN) window.NS_UI.close();
   if (window.ABOUT_OPEN) window.ABOUT_UI.close();
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
+  if (window.GEO_OPEN) window.GEO_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -5863,8 +6282,10 @@ function go(id, keepMenu) {
   else if (id === 'about') window.ABOUT_UI.open();
   else if (id === 'sb') window.SB_UI.open();
   else if (id === 'solar') window.SB_UI.openSolar();
+  else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
-  R.cur = id; document.body.dataset.sec = id;
+  R.cur = id; document.body.dataset.sec = id; if (id !== 'about') { try { localStorage.setItem('raoLast', id); } catch (e) { /* sin almacenamiento */ } }
+  if (HM.on) home(false);
   $('#secName').textContent = s.t;
   try { history.replaceState(null, '', '#' + id); } catch (e) { /* sin historial en este contexto */ }
   if (!keepMenu) menu(false);
@@ -5888,6 +6309,7 @@ function metrics() {
   if (R.cur === 'about' && window.ABOUT_UI) return window.ABOUT_UI.metrics();
   if (R.cur === 'sb' && window.SB_UI) return window.SB_UI.metrics();
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
+  if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
@@ -5924,9 +6346,49 @@ $('#cockChip').addEventListener('click', () => { R.cockOpen = !R.cockOpen; cockp
 for (const [btn, id] of [['#labOpen', 'lab'], ['#toolOrb', 'orb'], ['#toolFunnel', 'fun']]) $(btn).addEventListener('click', () => { if (R.cur !== id) { R.cur = id; document.body.dataset.sec = id; $('#secName').textContent = NAME[id]; cockpit(); } });
 for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener('click', () => { if (R.cur !== 'bh') { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); } });
 
+// ─── Página de inicio ─────────────────────────────────────────────────────────
+const HM = { on: false, t0: 0, stars: null };
+function home(show) {
+  $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
+  if (!show) return;
+  let last = null; try { last = localStorage.getItem('raoLast'); } catch (e) { /* sin almacenamiento */ }
+  const b = $('#homeLast'), s = last && SECTIONS.find((x) => x.id === last && !x.soon);
+  b.hidden = !s; if (s) { b.textContent = 'Seguir en ' + s.t; b.dataset.go = s.id; }
+  HM.t0 = performance.now(); requestAnimationFrame(homeDraw);
+}
+function homeDraw(now) {
+  if (!HM.on) return; const c = $('#homeC'), g = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; HM.stars = null; }
+  if (!HM.stars) { HM.stars = []; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) HM.stars.push([rnd() * W, rnd() * H, rnd() * 1.4 + .3, rnd() * 6.28]); }
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, t = still ? 0 : (now - HM.t0) / 1000;
+  g.fillStyle = '#030409'; g.fillRect(0, 0, W, H);
+  // agujero negro de fondo: centro corrido a la derecha en la PC y arriba en el celu
+  const wide = innerWidth >= 860, cx = wide ? W * 0.72 : W * 0.5, cy = wide ? H * 0.5 : Math.min(H * 0.17, 150 * dpr), R = wide ? Math.min(W, H) * 0.13 : Math.min(W * 0.13, 52 * dpr);
+  for (const st of HM.stars) { const dx = st[0] - cx, dy = st[1] - cy, d = Math.hypot(dx, dy) || 1, k = 1 + (R * R * 1.6) / (d * d); // las estrellas cercanas se ven corridas hacia afuera (lente)
+    const x = cx + dx * k, y = cy + dy * k, a = 0.35 + 0.35 * Math.sin(st[3] + t * 0.8); g.fillStyle = `rgba(220,228,255,${a})`; g.fillRect(x, y, st[2] * dpr, st[2] * dpr); }
+  const disk = (back) => { g.save(); g.translate(cx, cy); g.scale(1, 0.28); g.rotate(back ? 0 : 0);
+    for (let i = 0; i < 3; i++) { const r = R * (1.7 + i * 0.55), gr = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.15); gr.addColorStop(0, 'rgba(255,190,110,0)'); gr.addColorStop(0.5, `rgba(255,${170 - i * 30},${90 - i * 20},${(back ? 0.55 : 0.75) - i * 0.14})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gr; g.beginPath(); if (back) g.arc(0, 0, r * 1.15, Math.PI, 2 * Math.PI); else g.arc(0, 0, r * 1.15, 0, Math.PI); g.lineTo(0, 0); g.fill(); }
+    g.restore(); };
+  disk(true);
+  // anillo de fotones y la luz del disco de atrás doblada por encima
+  const ring = g.createRadialGradient(cx, cy, R * 0.95, cx, cy, R * 1.45); ring.addColorStop(0, 'rgba(255,220,160,.95)'); ring.addColorStop(0.25, 'rgba(255,170,80,.55)'); ring.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, R * 1.45, 0, 7); g.fill();
+  g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  disk(false);
+  // un poco de brillo que gira en el disco (efecto Doppler: el lado que viene hacia nosotros brilla más)
+  g.save(); g.translate(cx, cy); g.scale(1, 0.28); const ph = t * 0.6; for (let i = 0; i < 18; i++) { const a = ph + i * 0.35, r = R * (1.7 + (i % 3) * 0.5), x = Math.cos(a) * r, y = Math.sin(a) * r; if (y < 0) continue; const boost = 0.25 + 0.45 * Math.max(0, -Math.cos(a)); g.fillStyle = `rgba(255,230,180,${boost})`; g.beginPath(); g.arc(x, y, 2.2 * dpr / 0.28 * 0.3, 0, 7); g.fill(); } g.restore();
+  if (!still) requestAnimationFrame(homeDraw);
+}
+$('#homeGo').addEventListener('click', () => { home(false); menu(true); });
+$('#homeLast').addEventListener('click', (e) => { home(false); go(e.currentTarget.dataset.go); });
+$('#homeAbout').addEventListener('click', () => { home(false); go('about'); });
+$('#menuHome').addEventListener('click', () => { menu(false); home(true); });
+addEventListener('resize', () => { if (HM.on && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(homeDraw); });
+
 const start = (location.hash || '').slice(1);
-if (NAME[start] && !SECTIONS.find((s) => s.id === start).soon) go(start); else { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); menu(true); }
-window.RAO = { go, menu, sections: SECTIONS, metrics };
+if (NAME[start] && !SECTIONS.find((s) => s.id === start).soon) go(start); else { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); if (start === 'menu') menu(true); else home(true); }
+window.RAO = { go, menu, home, sections: SECTIONS, metrics };
 })();
 </script>
 </body>

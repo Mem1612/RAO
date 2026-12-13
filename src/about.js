@@ -210,6 +210,31 @@ ${E('M=E-e\\sin E', 'M = E − e·sen E')}
 <p>Neptuno está 78 veces más lejos que Mercurio. Con la escala <b>comprimida</b> cada distancia al Sol se dibuja como ${m('4\\sqrt r', '4·√r')} para que todo entre, conservando las direcciones; la <b>real</b> respeta las proporciones. Los tamaños siempre están agrandados (a escala real, la Tierra sería un punto 23&nbsp;000 veces más chico que su distancia al Sol).</p>
 ${box('Qué es exacto y qué no', '<p>Las posiciones de los planetas tienen errores de minutos de arco entre 1800 y 2050 (fuera de ese rango crecen). Plutón usa la versión anterior de la tabla de JPL y es menos preciso. "Llevar al sandbox" pasa las posiciones y velocidades de esa fecha al simulador de gravedad, que desde ahí las mueve con Newton y la corrección relativista.</p>')}` });
 
+S.push({ id: 'geo', t: 'Viaje al centro de la Tierra', h: `
+<p><b>Qué ves:</b> un corte de la Tierra a escala. Bajás hasta el centro viendo en cada profundidad la densidad, la presión, la temperatura, la gravedad y la velocidad de las ondas de los sismos. También podés soltar un sismo y caer por un túnel que atraviesa el planeta.</p>
+<h3>De dónde salen los datos: PREM</h3>
+<p>Nadie bajó más de 12 km. Todo lo de abajo se deduce de las <b>ondas sísmicas</b>: cuánto tardan en llegar a miles de sismógrafos, y cómo "suena" la Tierra entera cuando vibra después de un gran terremoto. Dziewonski y Anderson juntaron millones de esas medidas y en 1981 publicaron el <b>PREM</b> (modelo de referencia preliminar de la Tierra): en cada capa, la densidad y las velocidades son polinomios en ${m('x=r/6371\\,\\text{km}', 'x = r / 6371 km')}, por ejemplo en el núcleo interno</p>
+${E('\\rho(x)=13{,}0885-8{,}8381\\,x^2\\ \\text{g/cm}^3', 'ρ(x) = 13,0885 − 8,8381·x² g/cm³')}
+<p>El modelo se ajustó para que den bien la masa de la Tierra y su momento de inercia. Las pruebas automáticas lo confirman: al sumar todas las capas da 5,973 × 10²⁴ kg y un momento de inercia de 0,3308 MR², los valores medidos.</p>
+<h3>Gravedad: solo cuenta lo de abajo</h3>
+<p>Una cáscara esférica no atrae hacia ningún lado a quien está adentro (las partes de un lado y del otro se compensan; Newton lo demostró). Así que a una distancia ${m('r', 'r')} del centro solo importa la masa ${m('M(r)', 'M(r)')} que queda más adentro:</p>
+${E('g(r)=\\frac{G\\,M(r)}{r^2},\\qquad M(r)=\\int_0^r 4\\pi s^2\\rho(s)\\,ds', 'g(r) = G·M(r)/r², con M(r) = suma de 4π·s²·ρ(s)·ds desde 0 hasta r')}
+<p>Como el núcleo es el doble de denso que el manto, al bajar perdés poca masa encima de la que importa y te acercás al centro: la gravedad <b>sube</b> hasta 10,7 m/s² en el borde del núcleo y después cae a cero.</p>
+<h3>Presión: el peso de todo lo de arriba</h3>
+<p>Cada capa sostiene a las de encima (equilibrio hidrostático):</p>
+${E('\\frac{dP}{dr}=-\\rho(r)\\,g(r)', 'dP/dr = −ρ(r)·g(r)')}
+<p>Se integra desde la superficie (presión cero) hacia el centro. Da 136 GPa en el borde del núcleo y 364 GPa en el centro, como la tabla de PREM.</p>
+<h3>Temperatura: lo menos seguro</h3>
+<p>PREM no la incluye. El perfil usado une valores publicados: unos 1600 °C en la base de las placas, saltos en los bordes donde el calor tiene que cruzar capas que no se mezclan, unos 4000 K arriba del núcleo, y en el borde del núcleo interno la temperatura a la que se funde el hierro a 330 GPa, medida en laboratorio en 6230 ± 500 K. Puede errar en cientos de grados.</p>
+<h3>Las ondas de un sismo</h3>
+<p>Las ondas cambian de velocidad con la profundidad y se doblan como la luz al entrar al agua (ley de Snell). En una Tierra de capas esféricas, cada rayo conserva un número, el <b>parámetro del rayo</b>:</p>
+${E('p=\\frac{r\\,\\sin i}{v(r)}=\\text{constante}', 'p = r·sen(i)/v(r) = constante')}
+<p>donde ${m('i', 'i')} es el ángulo con la vertical. El programa avanza cada rayo de a pasos cortos con esa regla y suma el tiempo ${m('ds/v', 'ds/v')}. Cuando ${m('p\\,v/r', 'p·v/r')} llega a 1 el rayo queda horizontal y empieza a subir. Las pruebas comparan con las tablas de tiempos de viaje: unos 10 minutos para llegar a 60° y unos 20 hasta el otro lado.</p>
+<p>Las ondas <b>S</b> sacuden de costado y necesitan un material que resista ese tipo de deformación: un sólido. En el núcleo externo su velocidad es cero, así que se frenan ahí. Por eso del otro lado del planeta no llega ninguna: así se supo que el núcleo externo es líquido.</p>
+<h3>El túnel</h3>
+<p>Se integra ${m('\\ddot x=-g(|x|)', 'aceleración = −g(|x|)')} con la gravedad de cada profundidad. Con densidad pareja la gravedad adentro sería ${m('g=g_0\\,r/R', 'g = g₀·r/R')}, un resorte perfecto, y el viaje duraría ${m('\\pi\\sqrt{R^3/GM}', 'π·√(R³/GM)')} ≈ 42 min. Con la densidad real, 38 min.</p>
+${box('Qué es exacto y qué no', '<p>La densidad, las velocidades, la gravedad y la presión son las del modelo PREM: un promedio de toda la Tierra (debajo de un continente o de un océano cambian un poco). La temperatura es aproximada. Los rayos sísmicos no incluyen reflexiones, conversiones entre ondas P y S ni la difracción en el borde del núcleo.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -225,6 +250,12 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Interior de la Tierra</h3>
+<ul class="src2">
+<li>${L('https://doi.org/10.1016/0031-9201(81)90046-7', 'Dziewonski y Anderson 1981, "Preliminary reference Earth model"')} — el modelo PREM.</li>
+<li>${L('https://ds.iris.edu/ds/products/emc-prem/', 'IRIS, PREM calculado capa por capa')} — la tabla para consultar.</li>
+<li>${L('https://doi.org/10.1126/science.1233514', 'Anzellini et al. 2013, fusión del hierro en el borde del núcleo interno')} — 6230 ± 500 K.</li>
 </ul>
 <h3>Sistema solar</h3>
 <ul class="src2">

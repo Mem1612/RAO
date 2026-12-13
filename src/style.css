@@ -362,3 +362,55 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #sb.solar .solo { display: inline-block; }
 #sb.solar #sbPick, #sb.solar #sbAdd, #sb.solar #sbZones, #sb.solar #sbTrails, #sb.solar #sbSpeed, #sb.solar #sbReset { display: none; }
 #sb.solar { background: #0c0e14; }
+
+/* Viaje al centro de la Tierra */
+#geo { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#geoC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#geoTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#geoTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#geoTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#geoTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#geoTop > button { background: var(--panel); padding: 6px 10px; }
+#geoTop > button.on { background: var(--acc); color: #1a1206; }
+#geoBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#geoBar input { flex: 1; min-width: 60px; }
+#geoBar select { width: auto; padding: 4px 6px; }
+#geoTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#geoPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#geoBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #geoPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #geoGrip { display: none; } #geoTop { right: 384px; } #geoBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #geoTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #geoPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #geoPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #geoGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #geoGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #geoBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#geoTop { left: calc(8px + var(--shellW)); }
+#geoChart { width: 100%; height: 140px; display: block; border-radius: 10px; margin-top: 6px; }
+#geoCh button.on, #geoBody .chips button.on { background: var(--acc); color: #1a1206; }
+#geoTop .seg button.on { background: var(--acc); color: #1a1206; }
+#geoBody small { color: var(--dim); }
+#geo[hidden] { display: none; }
+
+/* Página de inicio */
+#home { position: fixed; inset: 0; z-index: 11; background: #030409; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#home[hidden] { display: none; }
+#homeC { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#homeIn { position: relative; max-width: 640px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 32px; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; box-sizing: border-box; }
+#homeIn h1 { font-size: clamp(56px, 14vw, 96px); letter-spacing: .12em; margin: 0; color: var(--acc); line-height: 1; text-shadow: 0 0 30px rgba(242, 179, 91, .35); }
+.homeSub { margin: 6px 0 14px; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; color: var(--dim); }
+.homePitch { font-size: 16px; line-height: 1.55; margin: 0 0 18px; color: #e6e8f0; }
+.homeBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.homeBtns button { padding: 12px 18px; font-size: 15px; border-radius: 12px; }
+.homeBtns button.primary { background: var(--acc); color: #1a1206; font-weight: 600; }
+.homeBtns button[hidden] { display: none; }
+.homeFacts { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.homeFacts li { background: rgba(14, 16, 24, .72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(6px); }
+.homeFacts b { display: block; font-size: 13px; color: var(--acc); margin-bottom: 2px; }
+.homeFacts span { font-size: 13px; line-height: 1.45; color: #cfd3de; }
+.homeFoot { margin: 6px 0 0; } .homeFoot .link { background: none; border: 0; padding: 4px 0; color: var(--dim); text-decoration: underline; font-size: 13px; }
+@media (min-width: 860px) { #homeIn { justify-content: center; margin-left: 6vw; } .homeFacts { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 859px) { #homeIn { padding-top: max(300px, calc(env(safe-area-inset-top) + 300px)); } }

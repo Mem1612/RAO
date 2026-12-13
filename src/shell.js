@@ -16,6 +16,9 @@ const SECTIONS = [
   { id: 'solar', t: 'Sistema solar real', d: 'Los planetas y la Luna en sus posiciones reales para cualquier fecha entre 1800 y 2050, con sus órbitas. Tocá uno para saber dónde está, entrar a su interior o pasarlo al sandbox para alterarlo.',
     learn: ['Dónde está cada planeta hoy', 'Qué es una oposición y por qué Marte se ve mejor algunos años', 'Cuánto tarda la luz de cada planeta'],
     p: svg('<rect width="120" height="80" fill="#0c0e14"/><g fill="none" stroke="#5d6f8a" stroke-width=".8"><ellipse cx="60" cy="40" rx="14" ry="8"/><ellipse cx="60" cy="40" rx="26" ry="15"/><ellipse cx="60" cy="40" rx="42" ry="24"/><ellipse cx="60" cy="40" rx="56" ry="33"/></g><circle cx="60" cy="40" r="4" fill="#ffd27a"/><circle cx="73" cy="38" r="1.8" fill="#6ea0f0"/><circle cx="40" cy="51" r="1.6" fill="#d0704a"/><circle cx="99" cy="30" r="3" fill="#d9b98a"/>') },
+  { id: 'geo', t: 'Viaje al centro de la Tierra', d: 'Bajá capa por capa hasta el centro con los datos reales del interior: presión, temperatura, densidad, gravedad y velocidad de las ondas. Mirá cómo viajan las ondas de un sismo y caé por un túnel que atraviesa el planeta.',
+    learn: ['Por qué sabemos que el núcleo externo es líquido', 'Por qué la gravedad sube antes de bajar', 'Cuánto tardarías en atravesar la Tierra cayendo'],
+    p: svg('<rect width="120" height="80" fill="#07080c"/><circle cx="60" cy="44" r="34" fill="#b6441f"/><circle cx="60" cy="44" r="18.6" fill="#e86a1c"/><circle cx="60" cy="44" r="6.5" fill="#ffd36a"/><circle cx="60" cy="44" r="34" fill="none" stroke="#7b6a5a" stroke-width="1.5"/><line x1="60" y1="10" x2="60" y2="30" stroke="#fff" stroke-dasharray="2 2"/><circle cx="60" cy="30" r="2.5" fill="#f2b35b"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -53,6 +56,7 @@ function closeAll() {
   if (window.NS_OPEN) window.NS_UI.close();
   if (window.ABOUT_OPEN) window.ABOUT_UI.close();
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
+  if (window.GEO_OPEN) window.GEO_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -66,8 +70,10 @@ function go(id, keepMenu) {
   else if (id === 'about') window.ABOUT_UI.open();
   else if (id === 'sb') window.SB_UI.open();
   else if (id === 'solar') window.SB_UI.openSolar();
+  else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
-  R.cur = id; document.body.dataset.sec = id;
+  R.cur = id; document.body.dataset.sec = id; if (id !== 'about') { try { localStorage.setItem('raoLast', id); } catch (e) { /* sin almacenamiento */ } }
+  if (HM.on) home(false);
   $('#secName').textContent = s.t;
   try { history.replaceState(null, '', '#' + id); } catch (e) { /* sin historial en este contexto */ }
   if (!keepMenu) menu(false);
@@ -91,6 +97,7 @@ function metrics() {
   if (R.cur === 'about' && window.ABOUT_UI) return window.ABOUT_UI.metrics();
   if (R.cur === 'sb' && window.SB_UI) return window.SB_UI.metrics();
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
+  if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
@@ -127,7 +134,47 @@ $('#cockChip').addEventListener('click', () => { R.cockOpen = !R.cockOpen; cockp
 for (const [btn, id] of [['#labOpen', 'lab'], ['#toolOrb', 'orb'], ['#toolFunnel', 'fun']]) $(btn).addEventListener('click', () => { if (R.cur !== id) { R.cur = id; document.body.dataset.sec = id; $('#secName').textContent = NAME[id]; cockpit(); } });
 for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener('click', () => { if (R.cur !== 'bh') { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); } });
 
+// ─── Página de inicio ─────────────────────────────────────────────────────────
+const HM = { on: false, t0: 0, stars: null };
+function home(show) {
+  $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
+  if (!show) return;
+  let last = null; try { last = localStorage.getItem('raoLast'); } catch (e) { /* sin almacenamiento */ }
+  const b = $('#homeLast'), s = last && SECTIONS.find((x) => x.id === last && !x.soon);
+  b.hidden = !s; if (s) { b.textContent = 'Seguir en ' + s.t; b.dataset.go = s.id; }
+  HM.t0 = performance.now(); requestAnimationFrame(homeDraw);
+}
+function homeDraw(now) {
+  if (!HM.on) return; const c = $('#homeC'), g = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; HM.stars = null; }
+  if (!HM.stars) { HM.stars = []; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) HM.stars.push([rnd() * W, rnd() * H, rnd() * 1.4 + .3, rnd() * 6.28]); }
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, t = still ? 0 : (now - HM.t0) / 1000;
+  g.fillStyle = '#030409'; g.fillRect(0, 0, W, H);
+  // agujero negro de fondo: centro corrido a la derecha en la PC y arriba en el celu
+  const wide = innerWidth >= 860, cx = wide ? W * 0.72 : W * 0.5, cy = wide ? H * 0.5 : Math.min(H * 0.17, 150 * dpr), R = wide ? Math.min(W, H) * 0.13 : Math.min(W * 0.13, 52 * dpr);
+  for (const st of HM.stars) { const dx = st[0] - cx, dy = st[1] - cy, d = Math.hypot(dx, dy) || 1, k = 1 + (R * R * 1.6) / (d * d); // las estrellas cercanas se ven corridas hacia afuera (lente)
+    const x = cx + dx * k, y = cy + dy * k, a = 0.35 + 0.35 * Math.sin(st[3] + t * 0.8); g.fillStyle = `rgba(220,228,255,${a})`; g.fillRect(x, y, st[2] * dpr, st[2] * dpr); }
+  const disk = (back) => { g.save(); g.translate(cx, cy); g.scale(1, 0.28); g.rotate(back ? 0 : 0);
+    for (let i = 0; i < 3; i++) { const r = R * (1.7 + i * 0.55), gr = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.15); gr.addColorStop(0, 'rgba(255,190,110,0)'); gr.addColorStop(0.5, `rgba(255,${170 - i * 30},${90 - i * 20},${(back ? 0.55 : 0.75) - i * 0.14})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gr; g.beginPath(); if (back) g.arc(0, 0, r * 1.15, Math.PI, 2 * Math.PI); else g.arc(0, 0, r * 1.15, 0, Math.PI); g.lineTo(0, 0); g.fill(); }
+    g.restore(); };
+  disk(true);
+  // anillo de fotones y la luz del disco de atrás doblada por encima
+  const ring = g.createRadialGradient(cx, cy, R * 0.95, cx, cy, R * 1.45); ring.addColorStop(0, 'rgba(255,220,160,.95)'); ring.addColorStop(0.25, 'rgba(255,170,80,.55)'); ring.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, R * 1.45, 0, 7); g.fill();
+  g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  disk(false);
+  // un poco de brillo que gira en el disco (efecto Doppler: el lado que viene hacia nosotros brilla más)
+  g.save(); g.translate(cx, cy); g.scale(1, 0.28); const ph = t * 0.6; for (let i = 0; i < 18; i++) { const a = ph + i * 0.35, r = R * (1.7 + (i % 3) * 0.5), x = Math.cos(a) * r, y = Math.sin(a) * r; if (y < 0) continue; const boost = 0.25 + 0.45 * Math.max(0, -Math.cos(a)); g.fillStyle = `rgba(255,230,180,${boost})`; g.beginPath(); g.arc(x, y, 2.2 * dpr / 0.28 * 0.3, 0, 7); g.fill(); } g.restore();
+  if (!still) requestAnimationFrame(homeDraw);
+}
+$('#homeGo').addEventListener('click', () => { home(false); menu(true); });
+$('#homeLast').addEventListener('click', (e) => { home(false); go(e.currentTarget.dataset.go); });
+$('#homeAbout').addEventListener('click', () => { home(false); go('about'); });
+$('#menuHome').addEventListener('click', () => { menu(false); home(true); });
+addEventListener('resize', () => { if (HM.on && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(homeDraw); });
+
 const start = (location.hash || '').slice(1);
-if (NAME[start] && !SECTIONS.find((s) => s.id === start).soon) go(start); else { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); menu(true); }
-window.RAO = { go, menu, sections: SECTIONS, metrics };
+if (NAME[start] && !SECTIONS.find((s) => s.id === start).soon) go(start); else { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); if (start === 'menu') menu(true); else home(true); }
+window.RAO = { go, menu, home, sections: SECTIONS, metrics };
 })();

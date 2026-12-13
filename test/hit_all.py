@@ -20,6 +20,10 @@ with sync_playwright() as p:
         if not ok: print('  TAPADO', s); bad += 1
         if tap and ok:
             (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(350)
+    # página de inicio
+    for s in ['#homeGo', '#homeAbout']: chk(s)
+    chk('#homeGo', True)
+    assert pg.is_visible('#menu'), 'Empezar no abrió el selector con un toque real'
     # menú
     for s in ['#menuClose', '#menuGrid [data-go=bh]', '#menuGrid [data-go=ana]', '#menuGrid [data-go=lab]', '#menuGrid [data-go=sb]', '#menuGrid [data-go=ray]']: chk(s)
     chk('#menuGrid [data-go=ana]', True)
@@ -74,6 +78,23 @@ with sync_playwright() as p:
     assert pg.evaluate("window.ABOUT_OPEN") is True, 'Acerca de no abrió'
     if W < 1100: chk('#aboutTocBtn', True)
     chk('#aboutToc [data-a=ns]', True)
+    # viaje al centro de la Tierra y sistema solar
+    chk('#menuBtn', True); chk('#menuGrid [data-go=geo]', True); pg.wait_for_timeout(500)
+    assert pg.evaluate("window.GEO_OPEN") is True, 'la Tierra no abrió'
+    for s in ['#geoPlay', '#geoSlider', '#geoSpeed', '#geoTop [data-m=sismo]', '#geoTop [data-m=tunel]']: chk(s)
+    if W < 860: chk('#geoGrip', True)
+    chk('#geoBody [data-ch=P]', True); chk('#geoBody [data-tab=capas]', True); chk('#geoBody [data-go]', True)
+    chk('#geoTop [data-m=sismo]', True); chk('#geoBody [data-w=S]', True); chk('#geoPlay', True); chk('#geoPlay', True)
+    chk('#geoTop [data-m=tunel]', True); chk('#geoPlay', True)
+    if W < 860: chk('#geoGrip', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=solar]', True); pg.wait_for_timeout(500)
+    assert pg.evaluate("window.SOLAR_OPEN") is True, 'el sistema solar no abrió'
+    for s in ['#ssScale', '#ssOrb', '#ssSpeed', '#ssToday', '#sbPlay']: chk(s)
+    chk('#ssScale', True); chk('#ssToday', True)
+    chk('#menuBtn', True); chk('#menuHome', True)
+    assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
+    chk('#homeLast', True); pg.wait_for_timeout(400)
+    assert pg.evaluate("document.body.dataset.sec") == 'solar', 'Seguir no volvió a la última sección'
     print('  errores de página:', errs[:5])
     print('RESULTADO', 'OK' if bad == 0 and not errs else f'{bad} problemas')
     br.close()

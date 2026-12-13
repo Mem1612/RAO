@@ -1,7 +1,7 @@
 # Verificación de combinaciones: recorre flujos entre secciones y combinaciones de controles,
 # y después de cada acción comprueba que no haya errores y que el estado de la interfaz sea coherente.
 # Uso: python3 test/combos.py ANCHO ALTO MOVIL PARTE   (PARTE: flujos, agujero, marea, orbitas, anatomia, neutrones, acerca, azar, giro)
-import sys, random, itertools, io
+import sys, os, random, itertools, io
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageStat
 W, H, mobile, part = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3] == '1', sys.argv[4]
@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -25,10 +25,15 @@ with sync_playwright() as p:
     import pathlib
     KX = pathlib.Path('/tmp/kx/node_modules/katex/dist')
     ctx.route('https://cdnjs.cloudflare.com/**', lambda r: r.fulfill(path=str(KX / r.request.url.split('/0.16.9/')[-1])) if (KX / r.request.url.split('/0.16.9/')[-1]).exists() else r.abort())
+    if os.environ.get('GLDBG'): ctx.add_init_script('''(()=>{const P=WebGL2RenderingContext.prototype, ge=P.getError; let busy=false;
+      for (const k of Object.getOwnPropertyNames(P)) { const d=Object.getOwnPropertyDescriptor(P,k); if(!d||typeof d.value!=='function'||k==='getError') continue; const f=d.value;
+        if(k==='texImage2D'){ P[k]=function(...a){ if(!(a[3]>=1&&a[3]<=4096&&a[4]>=1&&a[4]<=4096)) console.warn('GLERR tamaño raro texImage2D '+a[3]+'x'+a[4]+' sec='+document.body.dataset.sec+' canvas='+document.querySelector('#c').width+'x'+document.querySelector('#c').height+' '+(new Error().stack||'').split('\\n').slice(2,5).join(' | ')); return f.apply(this,a); }; continue; }
+        P[k]=function(...a){ const r=f.apply(this,a); if(!busy){ busy=true; const e=ge.call(this); busy=false; if(e){ console.warn('GLERR '+e+' en '+k+'('+a.map(x=>typeof x==='number'?x:typeof x).join(',')+') sec='+document.body.dataset.sec+' '+(new Error().stack||'').split('\\n').slice(2,5).join(' | ')); } } return r; }; } })();''')
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('pageerror ' + str(e)[:200]))
-    pg.on('console', lambda m: errs.append('console ' + m.text[:200]) if m.type == 'error' else None)
+    pg.on('console', lambda m: errs.append('console ' + m.text[:200]) if m.type == 'error' else (print(m.text[:400], flush=True) if 'GLERR' in m.text else None))
     pg.goto('file:///home/claude/dist/index.html#bh'); pg.wait_for_timeout(1500)
+    if os.environ.get('GLDBG'): pg.evaluate('''(()=>{const S=window.__sim.S; let q=S.quality; Object.defineProperty(S,'quality',{get(){return q}, set(v){ if(!['baja','media','alta','ultra'].includes(v)) console.warn('GLERR quality='+JSON.stringify(v)+' '+(new Error().stack||'').split('\\n').slice(1,6).join(' | ')); q=v; }});})()''')
 
     def check(label, render=False):
         global steps
@@ -68,7 +73,7 @@ with sync_playwright() as p:
     def openpanel(sel):
         pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -267,6 +272,60 @@ with sync_playwright() as p:
             (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(60)
         check('sandbox toques al azar')
 
+    if part == 'tierra':
+        go('geo', True); check('tierra abierta', render=True)
+        for d in [0, 8, 35, 410, 700, 2890, 2892, 5149, 5151, 6371]:
+            setr('#geoSlider', str(round(d / 6371 * 1000))); pg.wait_for_timeout(350)
+            txt = pg.inner_text('#geoBody')
+            if 'NaN' in txt or 'undefined' in txt or 'Infinity' in txt: fails.append(f'datos raros a {d} km: {txt[:120]!r}')
+            check(f'bajar a {d} km', render=(d in (8, 2892, 6371)))
+        st = pg.evaluate("(()=>{const e=document.querySelector('#geoBody [data-v=vs]'); return e && e.textContent})()")
+        if not st or 'no pasa' in st: fails.append(f'en el centro la onda S debería existir (núcleo interno sólido): {st}')
+        setr('#geoSlider', '700'); pg.wait_for_timeout(350)
+        if 'no pasa' not in pg.inner_text('#geoBody'): fails.append('en el núcleo externo la onda S debería decir "no pasa"')
+        openpanel('#geoPanel')
+        for ch in ['P', 'T', 'g', 'v', 'rho']: click(f'#geoCh [data-ch={ch}]', 120); check(f'gráfico {ch}')
+        click('#geoBody [data-a=zoom]'); click('#geoBody [data-a=zoom]')
+        pg.evaluate("document.querySelector('#geoBody [data-tab=capas]').click()"); pg.wait_for_timeout(100)
+        for k in range(7):
+            openpanel('#geoPanel'); pg.evaluate("document.querySelector('#geoBody [data-tab=capas]').click()"); pg.wait_for_timeout(80)
+            click(f'#geoBody [data-go]:nth-of-type(1)', 60) if False else pg.evaluate(f"document.querySelectorAll('#geoBody [data-go]')[{k}].click()"); pg.wait_for_timeout(150); check(f'ir a la capa {k}')
+        click('#geoPlay'); pg.wait_for_timeout(2500); click('#geoPlay'); check('bajando con play', render=True)
+        for sp in ['4', '0.5', '1']: setr('#geoSpeed', sp)
+        for m in ['sismo', 'tunel', 'bajar', 'sismo']:
+            click(f'#geoTop [data-m={m}]', 300); check(f'modo {m}', render=True)
+            for v in ['0', '500', '1000', '300']: setr('#geoSlider', v); pg.wait_for_timeout(120)
+            click('#geoPlay'); pg.wait_for_timeout(1500); click('#geoPlay'); check(f'{m} corriendo')
+        openpanel('#geoPanel'); click('#geoBody [data-w=P]'); click('#geoBody [data-w=S]'); click('#geoBody [data-w=P]'); click('#geoBody [data-w=S]'); check('ondas P y S')
+        sh = pg.evaluate("GEO_UI._GEO.shadow.map(x => x * 180 / Math.PI)")
+        if not (90 < sh[0] < 105 and 135 < sh[1] < 150): fails.append(f'sombra de la onda P fuera de rango: {sh}')
+        click('#geoTop [data-m=tunel]', 200); setr('#geoSlider', '999'); pg.wait_for_timeout(200); click('#geoPlay'); pg.wait_for_timeout(1500); check('túnel hasta el final')
+        t = pg.evaluate("GEO_UI._GEO.tun"); 
+        if t['t'] > 2400 or abs(t['x']) > 6.5e6: fails.append(f'túnel raro: {t}')
+        for _ in range(8):
+            click('#geoTop [data-m=bajar]', 100); x, y = random.randint(int(W * .15), int(W * .6)), random.randint(int(H * .2), int(H * .6))
+            if mobile: pg.touchscreen.tap(x, y)
+            else: pg.mouse.click(x, y)
+            pg.wait_for_timeout(150); check('toque en el corte')
+    if part == 'inicio':
+        pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
+        if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')
+        check('inicio', render=True)
+        click('#homeGo', 300)
+        if not pg.is_visible('#menu') or pg.is_visible('#home'): fails.append('Empezar no lleva al selector')
+        pg.click('#menuGrid [data-go=geo]'); pg.wait_for_timeout(400); check('del selector a la Tierra')
+        pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
+        if not pg.is_visible('#homeLast') or 'Tierra' not in pg.inner_text('#homeLast'): fails.append('no ofrece seguir en la última sección')
+        click('#homeLast', 400); check('seguir donde estaba')
+        if pg.evaluate("document.body.dataset.sec") != 'geo': fails.append('Seguir no abrió la última sección')
+        pg.click('#menuBtn'); pg.wait_for_timeout(200); click('#menuHome', 300)
+        if not pg.is_visible('#home'): fails.append('Inicio del menú no muestra la página de inicio')
+        click('#homeAbout', 400); check('de inicio a Acerca de')
+        if pg.evaluate("document.body.dataset.sec") != 'about': fails.append('el enlace de inicio no abrió Acerca de')
+        pg.goto('file:///home/claude/dist/index.html#menu'); pg.reload(); pg.wait_for_timeout(900)
+        if not pg.is_visible('#menu') or pg.is_visible('#home'): fails.append('#menu debería abrir directo el selector')
+        pg.goto('file:///home/claude/dist/index.html#bh'); pg.reload(); pg.wait_for_timeout(900)
+        if pg.is_visible('#home'): fails.append('con una sección en la dirección no debería mostrar el inicio')
     if part == 'paneles':  # tocar pestañas de una sección no tiene que vaciar los paneles de otra
         for t in ['pView', 'pDisk', 'pHole', 'pData']: openpanel('#panel'); click(f'#panel [data-pane={t}]', 60)
         for sec, sel in [('sb', '#sbBody'), ('solar', '#sbBody'), ('ana', '#anaBody'), ('ns', '#nsBody'), ('lab', '#labPanel .pane')]:
@@ -326,7 +385,10 @@ with sync_playwright() as p:
 
     if part == 'azar':  # 500 acciones al azar sobre cualquier control visible, con cambios de sección
         for k in range(NAZ):
-            if random.random() < 0.06: go(random.choice(SECS), via_menu=random.random() < .5); check(f'azar {k}: sección'); continue
+            if random.random() < 0.06:
+                sx = random.choice(SECS); go(sx, via_menu=random.random() < .5)
+                if os.environ.get('LOGAZ'): print(k, 'SECCION', sx, flush=True)
+                check(f'azar {k}: sección'); continue
             cands = pg.evaluate("""() => [...document.querySelectorAll('button, select, input[type=range], input[type=checkbox]')].filter(e => {
                 const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; if (e.closest('[hidden]')) return false;
                 const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
@@ -347,6 +409,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(90)
             if pg.evaluate("!!document.querySelector('#labProg') && !document.querySelector('#labProg').hidden") and random.random() < .5:
                 pg.wait_for_timeout(1500)
+            if os.environ.get('LOGAZ'): print(k, pg.evaluate('document.body.dataset.sec'), tag, typ, eid, txt, flush=True)
             check(f'azar {k}: {tag} {eid or txt}', render=(k % 50 == 0))
 
     if part == 'giro':  # rotar la pantalla en cada sección
