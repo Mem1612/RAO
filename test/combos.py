@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -73,7 +73,35 @@ with sync_playwright() as p:
     def openpanel(sel):
         pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    def sweep(sec, pre, rounds=2):  # recorre una sección con el esqueleto común: pestañas, botones del panel, deslizadores y reproducción
+        go(sec, True); pg.wait_for_timeout(800); check(f'{sec} abierta', render=True)
+        def raro(l):
+            txt = pg.inner_text(f'#{pre}Body')
+            if 'NaN' in txt or 'undefined' in txt or 'Infinity' in txt: fails.append(f'{sec} {l}: datos raros {txt[:160]!r}')
+        for r in range(rounds):
+            openpanel(f'#{pre}Panel')
+            tabs = pg.evaluate(f"[...document.querySelectorAll('#{pre}Body .sbtabs button')].map(b => b.dataset.tab ? 'tab=' + b.dataset.tab : 'm=' + b.dataset.m)")
+            for tb in tabs or ['']:
+                if tb: pg.evaluate(f"document.querySelector('#{pre}Body [data-{tb.split('=')[0]}=\"{tb.split('=')[1]}\"]').click()"); pg.wait_for_timeout(150)
+                n = pg.evaluate(f"[...document.querySelectorAll('#{pre}Body .chips button')].filter(b => !b.dataset.ana && !b.dataset.sec && !b.dataset.goto).length")
+                for i in range(n):
+                    openpanel(f'#{pre}Panel')
+                    pg.evaluate(f"(()=>{{const b=[...document.querySelectorAll('#{pre}Body .chips button')].filter(b => !b.dataset.ana && !b.dataset.sec && !b.dataset.goto)[{i}]; if (b) b.click();}})()"); pg.wait_for_timeout(180)
+                    raro(f'{tb} botón {i}'); check(f'{sec} {tb} botón {i}')
+                for sl in pg.evaluate(f"[...document.querySelectorAll('#{pre}Body input[type=range]')].map(e => e.id)"):
+                    for f in [0, 0.37, 1, 0.5]:
+                        pg.evaluate(f"(()=>{{const e=document.getElementById('{sl}'); if(!e) return; e.value = +e.min + (+e.max - +e.min) * {f}; e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}}));}})()"); pg.wait_for_timeout(150)
+                        raro(f'{sl}={f}'); check(f'{sec} {sl}={f}')
+                for v in ['0', '250', '600', '900', '1000']: setr(f'#{pre}Slider', v); pg.wait_for_timeout(200); raro(f'tiempo {v}'); check(f'{sec} {tb} tiempo {v}', render=(v == '600' and r == 0))
+                for sp in ['4', '1']: setr(f'#{pre}Speed', sp)
+                click(f'#{pre}Play'); pg.wait_for_timeout(900); click(f'#{pre}Play'); raro('reproducir'); check(f'{sec} {tb} reproducir')
+        for _ in range(6):
+            x, y = random.randint(int(W * .15), int(W * .6)), random.randint(int(H * .2), int(H * .6))
+            if mobile: pg.touchscreen.tap(x, y)
+            else: pg.mouse.click(x, y)
+            pg.wait_for_timeout(120); check(f'{sec} toque')
+
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -328,6 +356,18 @@ with sync_playwright() as p:
         click('#bbhBody [data-a=snd]', 300); click('#bbhBody [data-a=waves]'); click('#bbhBody [data-a=near]'); click('#bbhBody [data-a=waves]'); check('sonido y vistas', render=True)
         click('#bbhPlay'); pg.wait_for_timeout(1500); click('#bbhPlay'); for_sp = [setr('#bbhSpeed', x) for x in ['4', '0.5', '1']]; check('reproducir')
         if pg.evaluate("isNaN(BBH_UI._BB.ph)"): fails.append('fase NaN')
+    if part == 'vida':
+        sweep('vida', 'stl')
+        go('vida'); openpanel('#stlPanel'); pg.evaluate("document.querySelector('#stlBody [data-m=estrella]').click()"); pg.wait_for_timeout(100)
+        pg.evaluate("document.querySelector('#stlBody [data-p=\"1\"]').click()"); setr('#stlSlider', '1000'); pg.wait_for_timeout(400)
+        if 'Enana blanca' not in pg.inner_text('#stlBody'): fails.append('el Sol no termina como enana blanca')
+        b = pg.locator('#stlBody [data-ana]').first
+        if b.count(): b.click(); pg.wait_for_timeout(500); check('de la estrella a la anatomía')
+        if pg.evaluate("ANATOMY_UI._bodies[ANATOMY_UI._A.idx].id") != 'enana_blanca': fails.append('no abrió la enana blanca en anatomía')
+        go('vida'); openpanel('#stlPanel'); pg.evaluate("document.querySelector('#stlBody [data-p=\"45\"]').click()"); setr('#stlSlider', '1000'); pg.wait_for_timeout(400)
+        b = pg.locator('#stlBody [data-sec=bh]').first
+        if not b.count(): fails.append('la estrella muy masiva no ofrece ir al agujero negro')
+        else: b.click(); pg.wait_for_timeout(500); check('de la estrella al agujero negro')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')

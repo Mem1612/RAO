@@ -466,6 +466,35 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #bbh[hidden] { display: none; }
 #bbhBody .chips button.on { background: var(--acc); color: #1a1206; }
 #bbhBody .ctl label b { color: var(--acc); font-weight: 600; }
+
+/* Vida de las estrellas */
+#stl { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#stlC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#stlTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#stlTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#stlTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#stlTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#stlTop > button { background: var(--panel); padding: 6px 10px; }
+#stlTop > button.on { background: var(--acc); color: #1a1206; }
+#stlBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#stlBar input { flex: 1; min-width: 60px; }
+#stlBar select { width: auto; padding: 4px 6px; }
+#stlTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#stlPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#stlBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #stlPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #stlGrip { display: none; } #stlTop { right: 384px; } #stlBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #stlTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #stlPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #stlPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #stlGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #stlGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #stlBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#stl[hidden] { display: none; }
+#stlBody .chips button.on, #stlBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#stlBody .ctl label b { color: var(--acc); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -595,6 +624,15 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <aside id="bbhPanel">
     <button id="bbhGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="bbhBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="stl" hidden>
+  <canvas id="stlC"></canvas>
+  <div id="stlBar"><button id="stlPlay">▶</button><input id="stlSlider" type="range" min="0" max="1000" value="0"><span id="stlTimeL"></span><select id="stlSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="stlPanel">
+    <button id="stlGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="stlBody" class="pane"></div>
   </aside>
 </div>
 
@@ -6171,6 +6209,226 @@ Object.assign(window.EXPL || {}, {
 window.BBH_UI = { open, close, metrics: () => { const t = now(); return [['Etapa', stage(t)], ['Tiempo', timeLabel()], ['Frecuencia', ffmt(BB.S.freq(Math.min(t, 0)))], ['Cuadros/s', Math.round(BB.fps)]]; }, _BB: BB, _setup: setup };
 })();
 </script>
+<script>// Vida de una estrella según su masa (composición solar, sin rotación). Trayectorias esquemáticas en el diagrama HR:
+// los puntos de partida, las duraciones y los finales siguen modelos publicados (Ginebra, Schaller et al. 1992;
+// Hurley et al. 2000; relación masa inicial-final de Cummings et al. 2018), con números aproximados.
+(function (root) {
+'use strict';
+const TSUN = 5772;
+const lerp = (a, b, f) => a + (b - a) * f;
+// interpolación en logaritmos sobre una tabla [[M, ...valores]]
+function tab(T, M, k) { const lm = Math.log10(M); if (M <= T[0][0]) return T[0][k]; for (let i = 1; i < T.length; i++) if (M <= T[i][0]) { const a = T[i - 1], b = T[i], f = (lm - Math.log10(a[0])) / (Math.log10(b[0]) - Math.log10(a[0])); return Math.pow(10, lerp(Math.log10(a[k]), Math.log10(b[k]), f)); } return T[T.length - 1][k]; }
+// [masa, vida en la secuencia principal (millones de años), L al nacer (L☉), Teff al nacer (K)]
+const ZAMS = [[0.5, 1e5, 0.04, 3800], [0.8, 2.5e4, 0.25, 4900], [1, 1.0e4, 0.70, 5600], [1.5, 2.7e3, 4.5, 7000], [2, 1.16e3, 15, 9000], [3, 3.5e2, 80, 12500], [5, 1.0e2, 550, 17000], [9, 2.6e1, 3500, 24000], [12, 1.4e1, 9000, 28000], [15, 1.1e1, 1.8e4, 31000], [20, 8.0, 4.0e4, 34500], [25, 6.5, 7.5e4, 38000], [40, 4.3, 2.2e5, 43000], [60, 3.5, 4.5e5, 46000], [100, 3.0, 1.1e6, 50000]];
+const tMS = (M) => tab(ZAMS, M, 1) * 1e6, L0 = (M) => tab(ZAMS, M, 2), T0 = (M) => tab(ZAMS, M, 3);
+// enana blanca: masa final (Cummings et al. 2018) y radio (relación de Nauenberg)
+function wdMass(M) { return M < 0.85 ? 0.08 * 0.85 + 0.489 : M < 2.85 ? 0.08 * M + 0.489 : M < 3.6 ? 0.187 * M + 0.184 : Math.min(1.35, 0.107 * M + 0.471); }
+function wdRadius(m) { const MCH = 1.44, x = Math.pow(MCH / m, 2 / 3) - Math.pow(m / MCH, 2 / 3); return 0.0112 * Math.sqrt(Math.max(x, 1e-4)); }
+function fate(M) { return M < 8 ? { kind: 'enana blanca', m: wdMass(M) } : M < 20 ? { kind: 'estrella de neutrones', m: 1.4 } : M < 40 ? { kind: 'agujero negro', m: Math.min(M * 0.3, 15) } : { kind: 'agujero negro', m: Math.min(M * 0.25, 25), direct: true }; }
+const teffOf = (L, R) => TSUN * Math.pow(L, 0.25) / Math.sqrt(R), radiusOf = (L, T) => Math.sqrt(L) / Math.pow(T / TSUN, 2);
+
+// Trayectoria: lista de nodos {t (años), L, T, ph}; entre nodos se interpola en logaritmos
+function track(M) {
+  const t1 = tMS(M), La = L0(M), Ta = T0(M), low = M < 1.1, P = [];
+  const LT = La * (low ? 2.6 : 2.2), TT = Ta * (low ? 1 : 0.8);
+  for (let i = 0; i <= 20; i++) { const f = i / 20, g = Math.pow(f, 1.15); // secuencia principal: quema hidrógeno en el centro
+    const T = low ? Ta * (1 + 0.035 * Math.sin(Math.PI * f)) * (1 - 0.02 * f) : Ta * Math.pow(TT / Ta, Math.pow(f, 1.4));
+    P.push({ t: f * t1, L: La * Math.pow(LT / La, g), T, ph: 'ms' }); }
+  let t = t1;
+  if (M < 8) {
+    const deg = M < 2, Ltip = deg ? 2500 : 60 * Math.pow(M, 2.5), Tbase = deg ? 4900 : 5000 - 60 * M, sg = deg ? 0.07 : 0.012, rg = deg ? 0.06 : 0.01;
+    t += sg * t1; P.push({ t, L: LT * 1.3, T: Tbase, ph: 'sub' });                    // subgigante: el centro se queda sin hidrógeno
+    t += rg * t1; P.push({ t, L: Ltip, T: deg ? 3200 : 4000, ph: 'rgb' });            // gigante roja
+    const Lhb = deg ? 50 : Ltip * 0.6, The = deg ? 4900 : Math.min(9000, 4500 + 700 * M), he = deg ? 0.012 : 0.1;
+    t += deg ? 1e5 : 0.005 * t1; P.push({ t, L: Lhb, T: The, ph: 'he' });             // se enciende el helio (en M < 2: destello de helio)
+    t += he * t1; P.push({ t, L: Lhb * 1.3, T: deg ? 4700 : 4600, ph: 'he' });
+    const Lagb = deg ? 5000 : Math.min(6e4, Ltip * 5); t += (deg ? 0.004 : 0.01) * t1; P.push({ t, L: Lagb, T: 3000, ph: 'agb' }); // rama asintótica
+    t += 1e4; P.push({ t, L: Lagb * 0.9, T: 30000, ph: 'pn' }); t += 2e4; P.push({ t, L: Lagb * 0.7, T: 110000, ph: 'pn' }); // nebulosa planetaria
+    const m = wdMass(M), R = wdRadius(m);
+    for (const tc of [1e5, 1e6, 1e7, 1e8, 1e9, 3e9, 1e10, 2e10]) { // enfriamiento de la enana blanca (ley de Mestel): t ≈ 8,8 Myr·(M/0,6)^(5/7)·L^(−5/7)
+      const L = Math.pow(tc / (8.8e6 * Math.pow(m / 0.6, 5 / 7)), -1.4); P.push({ t: t + tc, L, T: teffOf(L, R), ph: 'wd' }); }
+  } else {
+    const ws = M >= 40; // las muy masivas pierden su envoltura y quedan como Wolf-Rayet, calientes
+    t += 0.01 * t1; P.push({ t, L: LT * 1.15, T: ws ? 60000 : 3600, ph: ws ? 'wr' : 'rsg' }); // cruce a supergigante
+    t += 0.1 * t1; P.push({ t, L: LT * 1.35, T: ws ? 120000 : 3500, ph: ws ? 'wr' : 'rsg' }); // quema helio y más pesados
+    t += 1; P.push({ t, L: LT * 1.35, T: ws ? 120000 : 3500, ph: 'sn' });
+  }
+  return P;
+}
+const PH = { ms: 'Secuencia principal', sub: 'Subgigante', rgb: 'Gigante roja', he: 'Quema helio', agb: 'Rama asintótica de gigantes', pn: 'Nebulosa planetaria', wd: 'Enana blanca', rsg: 'Supergigante roja', wr: 'Estrella Wolf-Rayet', sn: 'Colapso del núcleo', rem: 'Resto' };
+// estado a una edad t (años)
+function at(M, t, P) {
+  P = P || track(M); if (t <= 0) t = 0;
+  for (let i = 1; i < P.length; i++) if (t <= P[i].t) { const a = P[i - 1], b = P[i], f = (t - a.t) / Math.max(b.t - a.t, 1e-9), wdph = b.ph === 'wd' && a.ph === 'wd';
+    const fl = wdph ? Math.log(t / a.t) / Math.log(b.t / a.t) : f; // el enfriamiento va en escala logarítmica de tiempo
+    const L = Math.pow(10, lerp(Math.log10(a.L), Math.log10(b.L), fl)), T = Math.pow(10, lerp(Math.log10(a.T), Math.log10(b.T), fl));
+    const ph = b.ph === 'sn' ? a.ph : (a.ph === b.ph ? b.ph : (f < 0.02 ? a.ph : b.ph));
+    return { t, L, T, R: ph === 'wd' ? wdRadius(wdMass(M)) : radiusOf(L, T), ph, alive: true }; }
+  const last = P[P.length - 1], F = fate(M);
+  if (M < 8) return { t, L: last.L, T: last.T, R: wdRadius(F.m), ph: 'wd', alive: true };
+  return { t, L: 0, T: 0, R: 0, ph: 'rem', alive: false, fate: F };
+}
+// color de un cuerpo negro a esa temperatura (aproximación de Tanner Helland), sRGB 0..255
+function bbColor(T) { const t = T / 100; let r, g, b;
+  r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332); g = t <= 66 ? 99.47 * Math.log(t) - 161.1 : 288.1 * Math.pow(t - 60, -0.0755); b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305.0;
+  const c = (x) => Math.max(0, Math.min(255, Math.round(x))); return [c(r), c(g), c(b)]; }
+// estrellas reales para ubicar en el diagrama (valores aproximados)
+const STARS = [['Sol', 1, 5772], ['Sirio A', 25.4, 9940], ['Sirio B', 0.056, 25000], ['Vega', 40, 9600], ['Próxima Centauri', 0.0017, 3042], ['Betelgeuse', 1.0e5, 3600], ['Rigel', 1.2e5, 12100], ['Aldebarán', 440, 3900], ['Arturo', 170, 4290], ['Espiga', 2.0e4, 25300]];
+const api = { tMS, L0, T0, track, at, fate, wdMass, wdRadius, teffOf, radiusOf, bbColor, PH, STARS, TSUN };
+if (typeof module !== 'undefined') module.exports = api; else root.StarPhys = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Sección "Vida de las estrellas": el camino de una estrella en el diagrama de Hertzsprung-Russell según su masa,
+// y un cúmulo entero envejeciendo (por qué las estrellas grandes se van primero).
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const P = window.StarPhys;
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const yfmt = (y) => y < 1e3 ? fmt(y, 0) + ' años' : y < 1e6 ? fmt(y / 1e3, y < 1e4 ? 1 : 0) + ' mil años' : y < 1e9 ? fmt(y / 1e6, y < 1e7 ? 2 : 0) + ' millones de años' : fmt(y / 1e9, 2) + ' mil millones de años';
+const lfmt = (L) => L >= 1e4 ? fmt(L / 1e3, 0) + ' mil' : L >= 10 ? fmt(L, 0) : L >= 0.01 ? fmt(L, 3) : L.toExponential(1).replace('e', ' × 10^');
+const ST = { open: false, mode: 'estrella', M: 1, u: 0.3, play: true, speed: 1, age: 1e8, fps: 60, last: 0 };
+const cv = $('#stlC'), g = cv.getContext('2d');
+let TR = null, PROG = null;
+function rebuild() { TR = P.track(ST.M); // el deslizador da más lugar a las fases cortas: la secuencia principal ocupa 40 %
+  const n = TR.length - 1, nms = 20, w = []; for (let i = 0; i < n; i++) w.push(i < nms ? 0.4 / nms : 0.6 / (n - nms));
+  PROG = [0]; for (const x of w) PROG.push(PROG[PROG.length - 1] + x); }
+function ageOf(u) { if (u >= 0.999) return TR[TR.length - 1].t + 10; // al final: ya colapsó (o es una enana blanca vieja)
+  for (let i = 1; i < PROG.length; i++) if (u <= PROG[i]) { const f = (u - PROG[i - 1]) / (PROG[i] - PROG[i - 1]), a = TR[i - 1].t, b = TR[i].t; return TR[i].ph === 'wd' && TR[i - 1].ph === 'wd' ? a * Math.pow(b / a, f) : a + (b - a) * f; } return TR[TR.length - 1].t * 1.0001; }
+const cur = () => P.at(ST.M, ageOf(ST.u), TR);
+
+// ─── Diagrama HR ─────────────────────────────────────────────────────────────
+let A = {};
+const X = (T) => A.x0 + (A.lt0 - Math.log10(T)) / (A.lt0 - A.lt1) * A.w, Y = (L) => A.y0 + A.h - (Math.log10(L) - A.ll0) / (A.ll1 - A.ll0) * A.h;
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const wide = innerWidth >= 860, b = $('#stlBar').getBoundingClientRect(), top = (wide ? 60 : 108) * dpr, bot = b.top * dpr - 26 * dpr, aw = wide ? W - 384 * dpr : W;
+  A = { x0: 46 * dpr, y0: top, w: aw - 60 * dpr, h: Math.max(120 * dpr, bot - top), lt0: 5.15, lt1: 3.38, ll0: -5, ll1: 6.6 };
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#06070c'; g.fillRect(0, 0, W, H);
+  g.font = `${10.5 * dpr}px system-ui, sans-serif`; g.textBaseline = 'middle';
+  // franjas por tipo espectral y su color
+  const cls = [['O', 125000, 30000], ['B', 30000, 10000], ['A', 10000, 7500], ['F', 7500, 6000], ['G', 6000, 5200], ['K', 5200, 3700], ['M', 3700, 2400]];
+  for (const [c, t0, t1] of cls) { const x0 = X(t0), x1 = X(t1), col = P.bbColor(Math.sqrt(t0 * t1)); g.fillStyle = `rgba(${col},.05)`; g.fillRect(x0, A.y0, x1 - x0, A.h); g.fillStyle = `rgba(${col},.8)`; g.textAlign = 'center'; g.fillText(c, (x0 + x1) / 2, A.y0 - 9 * dpr); }
+  // ejes
+  g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1; g.fillStyle = 'rgba(230,232,240,.6)';
+  for (let e = -4; e <= 6; e += 2) { const y = Y(10 ** e); g.beginPath(); g.moveTo(A.x0, y); g.lineTo(A.x0 + A.w, y); g.stroke(); g.textAlign = 'right'; g.fillText(e === 0 ? '1' : '10' + sup(e), A.x0 - 5 * dpr, y); }
+  for (const T of [100000, 30000, 10000, 5000, 3000]) { const x = X(T); g.beginPath(); g.moveTo(x, A.y0); g.lineTo(x, A.y0 + A.h); g.stroke(); g.textAlign = 'center'; g.fillText(fmt(T) + ' K', x, A.y0 + A.h + 10 * dpr); }
+  g.save(); g.translate(12 * dpr, A.y0 + A.h / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('Luminosidad (Soles)', 0, 0); g.restore();
+  // líneas de radio constante: L = R²(T/5772)⁴
+  g.setLineDash([3 * dpr, 4 * dpr]); g.strokeStyle = 'rgba(160,190,255,.18)';
+  for (const R of [0.01, 0.1, 1, 10, 100, 1000]) { g.beginPath(); let first = true; for (let lt = A.lt1; lt <= A.lt0; lt += 0.05) { const T = 10 ** lt, L = R * R * (T / 5772) ** 4, y = Y(L); if (y < A.y0 || y > A.y0 + A.h) { first = true; continue; } if (first) g.moveTo(X(T), y); else g.lineTo(X(T), y); first = false; } g.stroke();
+    const T = 2900, L = R * R * (T / 5772) ** 4; if (Y(L) > A.y0 + 8 && Y(L) < A.y0 + A.h - 8) { g.fillStyle = 'rgba(160,190,255,.55)'; g.textAlign = 'left'; g.fillText(`${fmt(R, 2)} R☉`, X(T) + 3 * dpr, Y(L) - 7 * dpr); } }
+  g.setLineDash([]);
+  // estrellas conocidas
+  for (const [n, L, T] of P.STARS) { const x = X(T), y = Y(L); g.fillStyle = 'rgba(230,232,240,.5)'; g.beginPath(); g.arc(x, y, 2.2 * dpr, 0, 7); g.fill(); g.textAlign = 'left'; g.fillStyle = 'rgba(230,232,240,.55)'; g.fillText(n, x + 5 * dpr, y); }
+  g.save(); g.beginPath(); g.rect(A.x0, A.y0, A.w, A.h); g.clip();
+  if (ST.mode === 'estrella') drawTrack(dpr, aw); else drawCluster(dpr);
+  g.restore(); if (ST.mode === 'estrella') inset(dpr, aw, cur());
+}
+const sup = (e) => String(e).replace(/-/g, '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+function drawTrack(dpr, aw) {
+  const s = cur(), age = s.t; let last = null;
+  // camino completo tenue, recorrido brillante
+  for (const pass of [0, 1]) { g.lineWidth = (pass ? 2.2 : 1.5) * dpr; g.strokeStyle = pass ? '#f2b35b' : 'rgba(242,179,91,.22)'; g.beginPath(); let first = true;
+    const end = pass ? age : TR[TR.length - 1].t; const N = 500;
+    for (let k = 0; k <= N; k++) { const u = k / N, t = ageOf(u); if (t > end) break; const q = P.at(ST.M, t, TR); if (!q.alive) break; const x = X(q.T), y = Y(q.L); if (first) g.moveTo(x, y); else g.lineTo(x, y); first = false; last = [x, y]; }
+    g.stroke(); }
+  if (s.alive) { const x = X(s.T), y = Y(s.L), col = P.bbColor(s.T), r = Math.max(4, Math.min(16, 6 + 2.4 * Math.log10(Math.max(s.R, 0.005)))) * dpr;
+    const gl = g.createRadialGradient(x, y, 0, x, y, r * 2.6); gl.addColorStop(0, `rgba(${col},1)`); gl.addColorStop(0.35, `rgba(${col},.6)`); gl.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill(); }
+  else if (last) { const F = s.fate; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 ${12 * dpr}px system-ui`; g.fillText(F.kind === 'agujero negro' ? '✦ colapso → agujero negro' : '✦ supernova → estrella de neutrones', last[0], last[1] - 18 * dpr); }
+}
+// la estrella dibujada, con su tamaño en escala logarítmica
+function inset(dpr, aw, s) {
+  const R = (innerWidth < 860 ? 28 : 40) * dpr, cx = A.x0 + R + 16 * dpr, cy = A.y0 + A.h - R - 26 * dpr; // abajo a la izquierda: muy caliente y muy tenue, ahí no hay estrellas
+  g.fillStyle = 'rgba(12,14,22,.8)'; g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(cx, cy, R + 10 * dpr, 0, 7); g.fill(); g.stroke();
+  if (s.alive) { const col = P.bbColor(s.T), r = R * Math.max(0.08, Math.min(1, (Math.log10(Math.max(s.R, 0.005)) + 2.5) / 6));
+    const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r); gr.addColorStop(0, `rgb(${col.map((c) => Math.min(255, c + 40))})`); gr.addColorStop(1, `rgb(${col.map((c) => c * 0.75)})`);
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
+  else { g.fillStyle = '#000'; g.strokeStyle = '#ffb066'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(cx, cy, 8 * dpr, 0, 7); g.fill(); g.stroke(); }
+  g.fillStyle = 'rgba(230,232,240,.8)'; g.textAlign = 'center'; g.font = `${10 * dpr}px system-ui`; g.fillText('tamaño (escala log.)', cx, cy + R + 20 * dpr);
+}
+function drawCluster(dpr) {
+  const age = ST.age; let to = null;
+  for (let i = 0; i < 90; i++) { const M = 0.5 * Math.pow(120, i / 89), s = P.at(M, age); if (!s.alive) continue; const x = X(s.T), y = Y(s.L); if (s.ph !== 'ms' && to === null) to = M;
+    const col = P.bbColor(s.T); g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(x, y, Math.max(2, Math.min(7, 3 + 1.2 * Math.log10(Math.max(s.R, 0.01)))) * dpr, 0, 7); g.fill(); }
+  ST.turnoff = to;
+}
+
+// ─── Bucle ───────────────────────────────────────────────────────────────────
+function loop(now) {
+  if (!ST.open) return;
+  const dt = Math.min(0.1, (now - (ST.last || now)) / 1000); ST.last = now; if (dt > 0) ST.fps = ST.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(ST.fps);
+  if (ST.play) { if (ST.mode === 'estrella') { ST.u = Math.min(1, ST.u + dt * ST.speed / 40); if (ST.u >= 1) { ST.play = false; syncPlay(); } }
+    else { ST.age = Math.min(1.4e10, ST.age * Math.pow(10, dt * ST.speed * 0.25)); if (ST.age >= 1.4e10) { ST.play = false; syncPlay(); } } }
+  const sl = $('#stlSlider'); if (!sl._drag) sl.value = Math.round(ST.mode === 'estrella' ? ST.u * 1000 : (Math.log10(ST.age) - 6) / (Math.log10(1.4e10) - 6) * 1000);
+  $('#stlTimeL').textContent = ST.mode === 'estrella' ? yfmt(cur().t) : yfmt(ST.age);
+  if (innerWidth < 860) { const pn = $('#stlPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, b = $('#stlBar'); if (b._b !== bb) { b._b = bb; b.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#stlBar').style.bottom) $('#stlBar').style.bottom = '';
+  if ((ST._pt = (ST._pt || 0) + dt) > 0.25) { ST._pt = 0; live(); }
+  try { draw(); } catch (e) { console.error(e); }
+  requestAnimationFrame(loop);
+}
+function syncPlay() { $('#stlPlay').textContent = ST.play ? '❚❚' : '▶'; }
+
+// ─── Panel ───────────────────────────────────────────────────────────────────
+const row = (k, l, q) => `<div class="row"><span>${l}</span><b data-v="${k}">—</b>${q ? `<button class="q" data-q="${q}">?</button>` : ''}</div>`;
+const PRE = [['Enana roja', 0.5], ['El Sol', 1], ['Sirio A', 2.06], ['Estrella B', 5], ['Como Betelgeuse', 18], ['Muy masiva', 45]];
+const TXT = { ms: 'Fusiona hidrógeno en helio en el centro. Es la etapa más larga: la presión del gas caliente equilibra a la gravedad. Cuanto más masa, más rápido quema: una estrella diez veces más pesada dura unas mil veces menos.', sub: 'El centro se quedó sin hidrógeno. El núcleo de helio se contrae y se calienta, y el hidrógeno sigue ardiendo en una cáscara alrededor: la estrella empieza a hincharse.', rgb: 'La envoltura se expande cientos de veces y se enfría: se ve roja aunque brilla miles de veces más. El núcleo, cada vez más denso, se calienta hasta encender el helio.', he: 'Fusiona helio en carbono y oxígeno en el centro. En estrellas como el Sol empieza de golpe (destello de helio) y se acomoda en una etapa estable y más corta.', agb: 'Se acabó también el helio central. Arden dos cáscaras (helio e hidrógeno) y la estrella se infla todavía más y pierde masa en vientos fuertes: así se fabrican carbono y otros elementos que después forman planetas y seres vivos.', pn: 'La envoltura se escapa y queda a la vista el núcleo caliente, que ilumina el gas expulsado: una nebulosa planetaria (no tiene nada que ver con planetas; el nombre es histórico).', wd: 'Queda el núcleo desnudo: una enana blanca del tamaño de la Tierra con la masa de medio Sol. Ya no fusiona nada; se enfría muy despacio durante miles de millones de años.', rsg: 'Una supergigante: tan grande que en lugar del Sol llegaría a la órbita de Júpiter. Fusiona elementos cada vez más pesados en capas, como una cebolla, hasta formar hierro en el centro.', wr: 'Pierde su envoltura por vientos tan fuertes que queda a la vista su interior caliente, de más de 50 000 °C: una estrella Wolf-Rayet.', rem: 'El núcleo de hierro no puede fusionar más: colapsa en menos de un segundo.' };
+function panel() {
+  const tabs = `<div class="tabs sbtabs">${[['estrella', 'Una estrella'], ['cumulo', 'Un cúmulo']].map(([k, n]) => `<button data-m="${k}" class="${ST.mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  let h = tabs;
+  if (ST.mode === 'estrella') h += `<div class="ctl"><label>Masa al nacer <b id="stlMV"></b></label><input id="stlM" type="range" min="${Math.log10(0.5)}" max="${Math.log10(100)}" step="0.005" value="${Math.log10(ST.M)}"></div>
+    <div class="chips" id="stlPre">${PRE.map(([n, m]) => `<button data-p="${m}" class="${Math.abs(m - ST.M) < 1e-6 ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="nsNow"><h3 id="stlPh">—</h3><p id="stlTxt"></p></div>
+    ${row('age', 'Edad', '')}${row('L', 'Brillo (luminosidad)', 'stL')}${row('T', 'Temperatura de la superficie', 'stT')}${row('R', 'Radio', 'stR')}${row('col', 'Color', '')}${row('ms', 'Vida quemando hidrógeno', 'stMS')}${row('fate', 'Cómo termina', 'stFate')}
+    <div class="chips" id="stlGo"></div>`;
+  else h += `<p>Todas las estrellas de un cúmulo nacen juntas, con masas distintas. Al pasar el tiempo, las más pesadas dejan la secuencia principal primero: el punto donde la "doblan" dice la edad del cúmulo. Así se fecharon los cúmulos más viejos de la galaxia.</p>
+    ${row('cage', 'Edad del cúmulo', '')}${row('to', 'Masa que está dejando la secuencia principal', 'stTO')}${row('dead', 'Ya terminaron su vida (enanas blancas, estrellas de neutrones y agujeros)', '')}
+    <div class="chips"><button data-age="1e7">10 millones de años</button><button data-age="1e8">Pléyades (≈100 millones)</button><button data-age="6.25e8">Híades (≈600 millones)</button><button data-age="4.6e9">Edad del Sol</button><button data-age="1.2e10">Cúmulo globular (≈12 000 millones)</button></div>`;
+  h += `<h4>Fuentes</h4><ul class="src"><li>Modelos de Ginebra (Schaller et al. 1992) y Hurley, Pols y Tout 2000</li><li>Cummings et al. 2018 (masa de las enanas blancas)</li><li>Trayectorias esquemáticas: números aproximados</li></ul>`;
+  const el = $('#stlBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y; live();
+}
+const set = (k, v) => { const e = document.querySelector(`#stlBody [data-v="${k}"]`); if (e) e.textContent = v; };
+function live() {
+  if (ST.mode === 'estrella') {
+    const s = cur(), mv = $('#stlMV'); if (mv) mv.textContent = fmt(ST.M, ST.M < 10 ? 2 : 0) + ' M☉';
+    const ph = s.alive ? s.ph : 'rem', e = $('#stlPh'); if (e && e.dataset.ph !== ph) { e.dataset.ph = ph; e.textContent = P.PH[ph]; $('#stlTxt').textContent = TXT[ph] + (ph === 'rem' ? (s.fate.kind === 'agujero negro' ? (s.fate.direct ? ' Es tan masiva que probablemente se hunde directo en un agujero negro, con poca o ninguna explosión.' : ' Explota como supernova, pero cae tanto material de vuelta que el resto se vuelve un agujero negro.') : ' Explota como supernova y el centro queda como una estrella de neutrones de unos 20 km.') : '');
+      const go = $('#stlGo'); go.innerHTML = ph === 'ms' && ST.M >= 0.9 && ST.M <= 1.1 ? '<button data-ana="sol">Ver el Sol por dentro</button>' : ph === 'ms' && ST.M < 0.7 ? '<button data-ana="enana_roja">Ver una enana roja por dentro</button>' : ph === 'rgb' || ph === 'agb' ? '<button data-ana="gigante_roja">Ver una gigante roja por dentro</button>' : ph === 'rsg' ? '<button data-ana="supergigante">Ver una supergigante por dentro</button>' : ph === 'wd' ? '<button data-ana="enana_blanca">Ver una enana blanca por dentro</button>' : ph === 'rem' ? (s.fate.kind === 'agujero negro' ? '<button data-sec="bh">Ir al agujero negro</button>' : '<button data-sec="ns">Ir a estrellas de neutrones</button>') : ''; }
+    set('age', yfmt(s.t)); set('L', s.alive ? lfmt(s.L) + ' Soles' : '—'); set('T', s.alive ? fmt(s.T) + ' K (' + fmt(s.T - 273) + ' °C)' : '—');
+    set('R', s.alive ? (s.R < 0.05 ? fmt(s.R * 696000) + ' km' : fmt(s.R, s.R < 10 ? 2 : 0) + ' veces el Sol') : '—'); set('col', s.alive ? colorName(s.T) : '—');
+    set('ms', yfmt(P.tMS(ST.M))); const F = P.fate(ST.M); set('fate', F.kind + ' de ' + fmt(F.m, 2) + ' M☉');
+  } else { set('cage', yfmt(ST.age)); set('to', ST.turnoff ? fmt(ST.turnoff, 2) + ' M☉' : 'ninguna todavía'); let d = 0, mmin = 0; for (let i = 89; i >= 0; i--) { const M = 0.5 * Math.pow(120, i / 89), q = P.at(M, ST.age); if (!q.alive || q.ph === 'wd' || q.ph === 'pn') { d++; mmin = M; } } set('dead', d ? d + ' de 90: todas las que nacieron con más de ' + fmt(mmin, 2) + ' M☉' : 'ninguna'); }
+}
+function colorName(T) { return T > 25000 ? 'azul' : T > 10000 ? 'blanco azulado' : T > 7500 ? 'blanco' : T > 6000 ? 'blanco amarillento' : T > 5200 ? 'amarillo' : T > 3700 ? 'naranja' : 'rojo'; }
+
+// ─── Eventos ─────────────────────────────────────────────────────────────────
+$('#stlBody').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) { ST.mode = b.dataset.m; ST.play = false; syncPlay(); panel(); return; }
+  if (b.dataset.p) { ST.M = +b.dataset.p; rebuild(); ST.u = 0; ST.play = true; syncPlay(); panel(); return; }
+  if (b.dataset.age) { ST.age = +b.dataset.age; ST.play = false; syncPlay(); live(); return; }
+  if (b.dataset.ana) { const id = b.dataset.ana; window.RAO.go('ana'); const U = window.ANATOMY_UI; U._setBody(U._bodies.findIndex((x) => x.id === id)); return; }
+  if (b.dataset.sec) { window.RAO.go(b.dataset.sec); } });
+$('#stlBody').addEventListener('input', (e) => { if (e.target.id !== 'stlM') return; const u = ST.u; ST.M = Math.pow(10, +e.target.value); rebuild(); ST.u = u; for (const b of document.querySelectorAll('#stlPre button')) b.classList.remove('on'); live(); });
+$('#stlPlay').addEventListener('click', () => { if (!ST.play) { if (ST.mode === 'estrella' && ST.u >= 1) ST.u = 0; if (ST.mode === 'cumulo' && ST.age >= 1.4e10) ST.age = 1e6; } ST.play = !ST.play; syncPlay(); });
+$('#stlSlider').addEventListener('input', (e) => { const f = +e.target.value / 1000; e.target._drag = true; ST.play = false; syncPlay(); if (ST.mode === 'estrella') ST.u = f; else ST.age = Math.pow(10, 6 + f * (Math.log10(1.4e10) - 6)); live(); });
+$('#stlSlider').addEventListener('change', (e) => { e.target._drag = false; });
+$('#stlSpeed').addEventListener('change', (e) => { ST.speed = +e.target.value; });
+$('#stlGrip').addEventListener('click', () => $('#stlPanel').classList.toggle('closed'));
+
+function open() { if (!TR) rebuild(); ST.open = true; window.STL_OPEN = true; $('#stl').hidden = false; if (innerWidth < 860) $('#stlPanel').classList.add('closed'); panel(); syncPlay(); ST.last = 0; requestAnimationFrame(loop); }
+function close() { ST.open = false; window.STL_OPEN = false; $('#stl').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+Object.assign(window.EXPL || {}, {
+  stL: ['Luminosidad', 'Toda la energía que emite por segundo, comparada con la del Sol (3,8 × 10²⁶ W). En una estrella de la secuencia principal crece muy rápido con la masa: el doble de masa da unas diez veces más brillo.'],
+  stT: ['Temperatura de la superficie', 'Define el color: las frías (3000 K) se ven rojas, las calientes (más de 10 000 K) blanco azuladas. En el diagrama va al revés de lo habitual: las calientes a la izquierda, por tradición.'],
+  stR: ['Radio', 'Sale del brillo y la temperatura con la ley de Stefan-Boltzmann: L = 4πR²σT⁴. A igual temperatura, más brillo significa más superficie. Las líneas punteadas del diagrama marcan radios constantes.'],
+  stMS: ['Vida en la secuencia principal', 'Cuánto tarda en gastar el hidrógeno del centro. Tiene más combustible si es más pesada, pero lo quema muchísimo más rápido: el Sol dura unos 10 000 millones de años; una de 25 masas solares, 6,5 millones.'],
+  stFate: ['Cómo termina', 'Depende casi solo de la masa al nacer: hasta unas 8 masas solares termina como enana blanca; más, explota como supernova y deja una estrella de neutrones o, si es muy grande, un agujero negro. Los límites exactos dependen de la composición y del giro.'],
+  stTO: ['Punto de desvío', 'La masa de las estrellas que justo ahora terminan su secuencia principal. Como la vida depende de la masa, ese punto es un reloj: así se miden las edades de los cúmulos.'],
+});
+window.STL_UI = { open, close, metrics: () => { const s = cur(); return ST.mode === 'estrella' ? [['Masa', fmt(ST.M, 2) + ' M☉'], ['Etapa', s.alive ? P.PH[s.ph] : 'Resto'], ['Edad', yfmt(s.t)], ['Cuadros/s', Math.round(ST.fps)]] : [['Cúmulo', yfmt(ST.age)], ['Cuadros/s', Math.round(ST.fps)]]; }, _ST: ST, _rebuild: rebuild };
+})();
+</script>
 <script>// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
 (function () {
 'use strict';
@@ -6430,6 +6688,20 @@ ${E('h(t)=h_0\\,e^{-t/\\tau}\\cos(2\\pi f_{qnm}t),\\qquad \\tau=\\frac{Q}{\\pi f
 <p>Las ondas viajan cientos de millones de años y el universo se estira mientras tanto: llegan ${m('1+z', '1+z')} veces más lentas y graves. El corrimiento ${m('z', 'z')} sale de la distancia con el modelo cosmológico estándar (Planck 2018), y todo lo que se ve "en el detector" está corregido por ese factor.</p>
 ${box('Qué es exacto y qué no', '<p>La espiral usa la aproximación de primer orden, buena lejos de la unión. La masa y el giro finales tienen errores de alrededor del 1 % frente a la relatividad numérica para agujeros sin giro. La unión está interpolada. Los agujeros reales pueden girar e inclinar la órbita, y eso cambia un poco todo.</p>')}` });
 
+S.push({ id: 'vida', t: 'Vida de las estrellas', h: `
+<p><b>Qué ves:</b> el diagrama de Hertzsprung-Russell, el "mapa" de las estrellas: a la derecha las frías, a la izquierda las calientes; arriba las brillantes, abajo las tenues. Cada estrella se mueve por él a lo largo de su vida, y el camino depende casi solo de con cuánta masa nació.</p>
+<h3>Brillo, temperatura y tamaño</h3>
+<p>Una estrella irradia como un cuerpo negro: cada metro cuadrado de superficie emite ${m('\\sigma T^4', 'σT⁴')}. Toda la estrella:</p>
+${E('L=4\\pi R^2\\sigma T^4', 'L = 4π·R²·σ·T⁴')}
+<p>Por eso, a la misma temperatura, una estrella más brillante tiene que ser más grande. Las líneas punteadas del diagrama son estrellas del mismo radio.</p>
+<h3>Por qué las grandes viven menos</h3>
+<p>Tienen más combustible, pero su centro está mucho más caliente y apretado y lo queman muchísimo más rápido: la luminosidad crece aproximadamente como ${m('M^{3{,}5}', 'M^3,5')}, así que la vida va más o menos como ${m('M/L\\propto M^{-2{,}5}', 'M/L ∝ M^(−2,5)')}. El programa usa las duraciones de modelos completos en vez de esa regla: 10 000 millones de años para el Sol, 11 millones para 15 masas solares, 6,5 millones para 25.</p>
+<h3>Los finales</h3>
+<p>Hasta unas 8 masas solares la estrella se hincha como gigante roja, expulsa su envoltura (nebulosa planetaria) y deja una <b>enana blanca</b>, sostenida por la presión de los electrones. Su masa sale de la relación medida entre masa inicial y final (Cummings et al. 2018) y su radio de la relación de Nauenberg, ${m('R\\approx 0{,}0112\\,R_\\odot\\sqrt{(M_{Ch}/M)^{2/3}-(M/M_{Ch})^{2/3}}', 'R ≈ 0,0112 R☉ · √((M_Ch/M)^(2/3) − (M/M_Ch)^(2/3))')}, con el límite de Chandrasekhar ${m('M_{Ch}\\approx1{,}44\\,M_\\odot', 'M_Ch ≈ 1,44 M☉')}. Se enfría siguiendo la ley de Mestel: su brillo cae como ${m('t^{-7/5}', 't^(−7/5)')}. Más pesadas, explotan como supernova y dejan una estrella de neutrones o un agujero negro.</p>
+<h3>Cúmulos: un reloj</h3>
+<p>En un cúmulo todas nacieron juntas. Las que ya dejaron la secuencia principal son las más pesadas; la masa del "punto de desvío" da la edad. Es una de las formas en que se sabe que la galaxia tiene más de 12 000 millones de años.</p>
+${box('Qué es exacto y qué no', '<p>Las trayectorias son esquemáticas: unen puntos con valores parecidos a los de modelos completos (inicio, duraciones, gigantes, finales), pero no resuelven la estructura de la estrella. Los límites entre finales (8, 20, 40 masas solares) son aproximados y cambian con la composición, el giro y si la estrella tiene compañera.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -6445,6 +6717,12 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Estrellas</h3>
+<ul class="src2">
+<li>${L('https://ui.adsabs.harvard.edu/abs/1992A%26AS...96..269S', 'Schaller et al. 1992, modelos de evolución de Ginebra')} — duraciones de cada etapa.</li>
+<li>${L('https://arxiv.org/abs/astro-ph/0001295', 'Hurley, Pols y Tout 2000, fórmulas de evolución estelar')}.</li>
+<li>${L('https://arxiv.org/abs/1809.01673', 'Cummings et al. 2018, relación masa inicial-final de las enanas blancas')}.</li>
 </ul>
 <h3>Ondas gravitacionales</h3>
 <ul class="src2">
@@ -6640,6 +6918,9 @@ const SECTIONS = [
   { id: 'bbh', t: 'Fusión de dos agujeros negros', d: 'Dos agujeros negros giran cada vez más rápido, se funden y el nuevo "campanea" hasta calmarse. Mirá las ondas gravitacionales saliendo, la señal que llega a la Tierra y escuchá su chirrido. Con casos reales como GW150914.',
     learn: ['Qué son las ondas gravitacionales y cómo se detectan', 'Por qué la señal sube de tono (el chirrido)', 'Cuánta masa se convierte en energía'],
     p: svg('<rect width="120" height="80" fill="#05060b"/><g fill="none" stroke="#7fa6e8" stroke-width=".7" opacity=".7"><path d="M60 40 m-30 0 a30 13 0 1 0 60 0 a30 13 0 1 0 -60 0"/><path d="M60 40 m-46 0 a46 20 0 1 0 92 0 a46 20 0 1 0 -92 0"/></g><circle cx="50" cy="40" r="5" fill="#000" stroke="#ffb066" stroke-width="1.5"/><circle cx="71" cy="40" r="4.2" fill="#000" stroke="#ffb066" stroke-width="1.5"/><path d="M6 72 q6 -6 12 0 t10 0 t8 0 t6 0 t4 0 t3 0 t3 -2 t4 2 t6 0" fill="none" stroke="#f2b35b" stroke-width="1"/>') },
+  { id: 'vida', t: 'Vida de las estrellas', d: 'Elegí la masa de una estrella y mirala nacer, envejecer y morir en el diagrama de Hertzsprung-Russell: de la secuencia principal a gigante roja, enana blanca, supernova o agujero negro. O mirá envejecer un cúmulo entero.',
+    learn: ['Por qué las estrellas grandes viven menos', 'Qué será del Sol', 'Cómo se mide la edad de un cúmulo'],
+    p: svg('<rect width="120" height="80" fill="#06070c"/><path d="M14 18 Q50 40 104 70" stroke="#7fa6e8" stroke-width="5" fill="none" opacity=".35"/><path d="M62 46 Q70 36 88 30 Q96 22 98 14" stroke="#f2b35b" stroke-width="1.6" fill="none"/><circle cx="98" cy="14" r="4" fill="#ff7b4a"/><circle cx="30" cy="66" r="2" fill="#fff"/><circle cx="62" cy="46" r="2.5" fill="#ffe9b0"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -6679,6 +6960,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.STL_OPEN) window.STL_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -6694,6 +6976,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'vida') window.STL_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id; if (id !== 'about') { try { localStorage.setItem('raoLast', id); } catch (e) { /* sin almacenamiento */ } }
   if (HM.on) home(false);
@@ -6722,6 +7005,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'vida' && window.STL_UI) return window.STL_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
@@ -6760,7 +7044,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }

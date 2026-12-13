@@ -97,10 +97,16 @@ with sync_playwright() as p:
     if W < 860: chk('#bbhGrip', True)
     chk('#bbhBody [data-tab=sistema]', True); chk('#bbhBody [data-p=gw190521]', True); chk('#bbhBody [data-tab=final]', True); chk('#bbhBody [data-tab=ahora]', True); chk('#bbhBody [data-a=near]', True)
     if W < 860: chk('#bbhGrip', True)
-    chk('#menuBtn', True); chk('#menuHome', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=vida]', True); pg.wait_for_timeout(600)
+    assert pg.evaluate('window.STL_OPEN') is True, 'vida de las estrellas no abrió'
+    for s in ['#stlPlay', '#stlSlider', '#stlSpeed']: chk(s)
+    if W < 860: chk('#stlGrip', True)
+    chk('#stlBody [data-p="18"]', True); chk('#stlBody [data-m=cumulo]', True); chk('#stlBody [data-age="1e8"]', True); chk('#stlBody [data-m=estrella]', True)
+    if W < 860: chk('#stlGrip', True)
+    lastsec = pg.evaluate('document.body.dataset.sec'); chk('#menuBtn', True); chk('#menuHome', True)
     assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
     chk('#homeLast', True); pg.wait_for_timeout(400)
-    assert pg.evaluate("document.body.dataset.sec") == 'bbh', 'Seguir no volvió a la última sección'
+    assert pg.evaluate("document.body.dataset.sec") == lastsec, 'Seguir no volvió a la última sección'
     print('  errores de página:', errs[:5])
     print('RESULTADO', 'OK' if bad == 0 and not errs else f'{bad} problemas')
     br.close()

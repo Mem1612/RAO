@@ -22,6 +22,9 @@ const SECTIONS = [
   { id: 'bbh', t: 'Fusión de dos agujeros negros', d: 'Dos agujeros negros giran cada vez más rápido, se funden y el nuevo "campanea" hasta calmarse. Mirá las ondas gravitacionales saliendo, la señal que llega a la Tierra y escuchá su chirrido. Con casos reales como GW150914.',
     learn: ['Qué son las ondas gravitacionales y cómo se detectan', 'Por qué la señal sube de tono (el chirrido)', 'Cuánta masa se convierte en energía'],
     p: svg('<rect width="120" height="80" fill="#05060b"/><g fill="none" stroke="#7fa6e8" stroke-width=".7" opacity=".7"><path d="M60 40 m-30 0 a30 13 0 1 0 60 0 a30 13 0 1 0 -60 0"/><path d="M60 40 m-46 0 a46 20 0 1 0 92 0 a46 20 0 1 0 -92 0"/></g><circle cx="50" cy="40" r="5" fill="#000" stroke="#ffb066" stroke-width="1.5"/><circle cx="71" cy="40" r="4.2" fill="#000" stroke="#ffb066" stroke-width="1.5"/><path d="M6 72 q6 -6 12 0 t10 0 t8 0 t6 0 t4 0 t3 0 t3 -2 t4 2 t6 0" fill="none" stroke="#f2b35b" stroke-width="1"/>') },
+  { id: 'vida', t: 'Vida de las estrellas', d: 'Elegí la masa de una estrella y mirala nacer, envejecer y morir en el diagrama de Hertzsprung-Russell: de la secuencia principal a gigante roja, enana blanca, supernova o agujero negro. O mirá envejecer un cúmulo entero.',
+    learn: ['Por qué las estrellas grandes viven menos', 'Qué será del Sol', 'Cómo se mide la edad de un cúmulo'],
+    p: svg('<rect width="120" height="80" fill="#06070c"/><path d="M14 18 Q50 40 104 70" stroke="#7fa6e8" stroke-width="5" fill="none" opacity=".35"/><path d="M62 46 Q70 36 88 30 Q96 22 98 14" stroke="#f2b35b" stroke-width="1.6" fill="none"/><circle cx="98" cy="14" r="4" fill="#ff7b4a"/><circle cx="30" cy="66" r="2" fill="#fff"/><circle cx="62" cy="46" r="2.5" fill="#ffe9b0"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -61,6 +64,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.STL_OPEN) window.STL_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -76,6 +80,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'vida') window.STL_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id; if (id !== 'about') { try { localStorage.setItem('raoLast', id); } catch (e) { /* sin almacenamiento */ } }
   if (HM.on) home(false);
@@ -104,6 +109,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'vida' && window.STL_UI) return window.STL_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
@@ -142,7 +148,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }

@@ -257,6 +257,20 @@ ${E('h(t)=h_0\\,e^{-t/\\tau}\\cos(2\\pi f_{qnm}t),\\qquad \\tau=\\frac{Q}{\\pi f
 <p>Las ondas viajan cientos de millones de años y el universo se estira mientras tanto: llegan ${m('1+z', '1+z')} veces más lentas y graves. El corrimiento ${m('z', 'z')} sale de la distancia con el modelo cosmológico estándar (Planck 2018), y todo lo que se ve "en el detector" está corregido por ese factor.</p>
 ${box('Qué es exacto y qué no', '<p>La espiral usa la aproximación de primer orden, buena lejos de la unión. La masa y el giro finales tienen errores de alrededor del 1 % frente a la relatividad numérica para agujeros sin giro. La unión está interpolada. Los agujeros reales pueden girar e inclinar la órbita, y eso cambia un poco todo.</p>')}` });
 
+S.push({ id: 'vida', t: 'Vida de las estrellas', h: `
+<p><b>Qué ves:</b> el diagrama de Hertzsprung-Russell, el "mapa" de las estrellas: a la derecha las frías, a la izquierda las calientes; arriba las brillantes, abajo las tenues. Cada estrella se mueve por él a lo largo de su vida, y el camino depende casi solo de con cuánta masa nació.</p>
+<h3>Brillo, temperatura y tamaño</h3>
+<p>Una estrella irradia como un cuerpo negro: cada metro cuadrado de superficie emite ${m('\\sigma T^4', 'σT⁴')}. Toda la estrella:</p>
+${E('L=4\\pi R^2\\sigma T^4', 'L = 4π·R²·σ·T⁴')}
+<p>Por eso, a la misma temperatura, una estrella más brillante tiene que ser más grande. Las líneas punteadas del diagrama son estrellas del mismo radio.</p>
+<h3>Por qué las grandes viven menos</h3>
+<p>Tienen más combustible, pero su centro está mucho más caliente y apretado y lo queman muchísimo más rápido: la luminosidad crece aproximadamente como ${m('M^{3{,}5}', 'M^3,5')}, así que la vida va más o menos como ${m('M/L\\propto M^{-2{,}5}', 'M/L ∝ M^(−2,5)')}. El programa usa las duraciones de modelos completos en vez de esa regla: 10 000 millones de años para el Sol, 11 millones para 15 masas solares, 6,5 millones para 25.</p>
+<h3>Los finales</h3>
+<p>Hasta unas 8 masas solares la estrella se hincha como gigante roja, expulsa su envoltura (nebulosa planetaria) y deja una <b>enana blanca</b>, sostenida por la presión de los electrones. Su masa sale de la relación medida entre masa inicial y final (Cummings et al. 2018) y su radio de la relación de Nauenberg, ${m('R\\approx 0{,}0112\\,R_\\odot\\sqrt{(M_{Ch}/M)^{2/3}-(M/M_{Ch})^{2/3}}', 'R ≈ 0,0112 R☉ · √((M_Ch/M)^(2/3) − (M/M_Ch)^(2/3))')}, con el límite de Chandrasekhar ${m('M_{Ch}\\approx1{,}44\\,M_\\odot', 'M_Ch ≈ 1,44 M☉')}. Se enfría siguiendo la ley de Mestel: su brillo cae como ${m('t^{-7/5}', 't^(−7/5)')}. Más pesadas, explotan como supernova y dejan una estrella de neutrones o un agujero negro.</p>
+<h3>Cúmulos: un reloj</h3>
+<p>En un cúmulo todas nacieron juntas. Las que ya dejaron la secuencia principal son las más pesadas; la masa del "punto de desvío" da la edad. Es una de las formas en que se sabe que la galaxia tiene más de 12 000 millones de años.</p>
+${box('Qué es exacto y qué no', '<p>Las trayectorias son esquemáticas: unen puntos con valores parecidos a los de modelos completos (inicio, duraciones, gigantes, finales), pero no resuelven la estructura de la estrella. Los límites entre finales (8, 20, 40 masas solares) son aproximados y cambian con la composición, el giro y si la estrella tiene compañera.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -272,6 +286,12 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Estrellas</h3>
+<ul class="src2">
+<li>${L('https://ui.adsabs.harvard.edu/abs/1992A%26AS...96..269S', 'Schaller et al. 1992, modelos de evolución de Ginebra')} — duraciones de cada etapa.</li>
+<li>${L('https://arxiv.org/abs/astro-ph/0001295', 'Hurley, Pols y Tout 2000, fórmulas de evolución estelar')}.</li>
+<li>${L('https://arxiv.org/abs/1809.01673', 'Cummings et al. 2018, relación masa inicial-final de las enanas blancas')}.</li>
 </ul>
 <h3>Ondas gravitacionales</h3>
 <ul class="src2">
