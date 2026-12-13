@@ -451,7 +451,7 @@ function bbJS(T) {
   const v = lam.map((l, i) => { const x = 14388 / (l * Math.max(T, 1)); const e = x < 0.01 ? x + x * x / 2 : Math.exp(Math.min(x, 80)) - 1; return 1 / (Math.pow(l, 5) * e) / ref[i]; });
   const m = Math.max(...v) || 1; return v.map(q => 255 * q / m);
 }
-$('#farToggle').addEventListener('click', () => { const c = $('#farCard'); c.hidden = !c.hidden; $('#farToggle').classList.toggle('on', !c.hidden); farUpdate(true); });
+$('#farToggle').addEventListener('click', () => { const c = $('#farCard'); c.hidden = !c.hidden; if (!c.hidden && innerWidth < 860) $('#panel').classList.add('closed'); $('#farToggle').classList.toggle('on', !c.hidden); farUpdate(true); });
 $('#farClose').addEventListener('click', () => { $('#farCard').hidden = true; $('#farToggle').classList.remove('on'); });
 
 // ---------------- Panel de datos ----------------

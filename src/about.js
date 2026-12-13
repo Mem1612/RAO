@@ -249,7 +249,7 @@ function renderMath() {
     return;
   }
   if (katexTry) return; katexTry = true;
-  const base = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+  const base = window.RAO_KATEX_BASE || 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'katex.min.css'; document.head.appendChild(l);
   const s = document.createElement('script'); s.src = base + 'katex.min.js'; s.onload = renderMath; s.onerror = () => { const n = document.createElement('p'); n.className = 'note offnote'; n.textContent = 'Sin conexión para dibujar las fórmulas: se muestran como texto simple.'; $('#aboutBody').prepend(n); }; document.head.appendChild(s);
 }

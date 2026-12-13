@@ -1,3 +1,6 @@
-shots/
-node_modules/
 *.pyc
+RAO-backup.bundle
+RAO-pwa.zip
+node_modules/
+pwa/
+shots/

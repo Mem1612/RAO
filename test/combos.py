@@ -1,0 +1,263 @@
+# Verificación de combinaciones: recorre flujos entre secciones y combinaciones de controles,
+# y después de cada acción comprueba que no haya errores y que el estado de la interfaz sea coherente.
+# Uso: python3 test/combos.py ANCHO ALTO MOVIL PARTE   (PARTE: flujos, agujero, marea, orbitas, anatomia, neutrones, acerca, azar, giro)
+import sys, random, itertools, io
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageStat
+W, H, mobile, part = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3] == '1', sys.argv[4]
+random.seed(int(sys.argv[6]) if len(sys.argv) > 6 else 1234)
+NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
+fails, steps = [], 0
+
+INV = """() => {
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN};
+  const on = Object.keys(open).filter(k => open[k]);
+  const sec = document.body.dataset.sec, t = document.querySelector('#toast');
+  const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
+  const menu = !document.querySelector('#menu').hidden;
+  const want = (sec === 'bh' || sec === 'ray') ? [] : [sec];
+  return {on, sec, toastErr, menu, ok: on.length === want.length && on.every((k, i) => k === want[i])};
+}"""
+
+with sync_playwright() as p:
+    br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
+    ctx = br.new_context(viewport={'width': W, 'height': H}, has_touch=mobile, is_mobile=mobile)
+    import pathlib
+    KX = pathlib.Path('/tmp/kx/node_modules/katex/dist')
+    ctx.route('https://cdnjs.cloudflare.com/**', lambda r: r.fulfill(path=str(KX / r.request.url.split('/0.16.9/')[-1])) if (KX / r.request.url.split('/0.16.9/')[-1]).exists() else r.abort())
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append('pageerror ' + str(e)[:200]))
+    pg.on('console', lambda m: errs.append('console ' + m.text[:200]) if m.type == 'error' else None)
+    pg.goto('file:///home/claude/dist/index.html#bh'); pg.wait_for_timeout(1500)
+
+    def check(label, render=False):
+        global steps
+        steps += 1
+        st = pg.evaluate(INV)
+        if errs: fails.append(f'{label}: {errs[:2]}'); errs.clear()
+        if not st['ok']: fails.append(f'{label}: secciones abiertas {st["on"]} con sección {st["sec"]}')
+        if st['toastErr']: fails.append(f'{label}: aviso de error "{st["toastErr"][:120]}"')
+        if render:
+            img = Image.open(io.BytesIO(pg.screenshot(type='png'))).convert('L').resize((80, 80))
+            if ImageStat.Stat(img).stddev[0] < 2.0: fails.append(f'{label}: pantalla uniforme (¿no dibujó?)')
+
+    def go(sec, via_menu=False):
+        if via_menu:
+            pg.click('#menuBtn'); pg.wait_for_timeout(120); pg.click(f'#menuGrid [data-go={sec}]')
+        else: pg.evaluate(f"RAO.go('{sec}')")
+        pg.wait_for_timeout(250)
+
+    def click(sel, wait=120):
+        loc = pg.locator(sel).first
+        if loc.count() == 0 or not loc.is_visible(): return False
+        try: loc.click(timeout=6000)
+        except Exception as e:
+            info = pg.evaluate(f"""(()=>{{const t=document.querySelector({sel!r}); const b=t.getBoundingClientRect(); const e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return [Math.round(b.x),Math.round(b.y),Math.round(b.width),Math.round(b.height), e ? (e.id || e.className || e.tagName) : null, e && e.closest('[id]') ? e.closest('[id]').id : null, (()=>{{const P=t.closest('aside,#panel,section'); if(!P) return null; const r=P.getBoundingClientRect(); return [P.id, P.className, Math.round(r.top), Math.round(r.height), P.scrollTop, P.scrollHeight, P.clientHeight, getComputedStyle(P).overflowY]}})(), document.scrollingElement.scrollTop, window.__sim.S.mode]}})()""")
+            fails.append(f'no se pudo tocar {sel}: tapado por {info}'); return False
+        pg.wait_for_timeout(wait); return True
+
+    def setr(sel, v):  # deslizador o selector a un valor
+        pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(!e) return; e.value={v!r}; e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}}));}})()"); pg.wait_for_timeout(80)
+
+    def openpanel(sel):
+        if W < 860: pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
+
+    SECS = ['bh', 'ray', 'fun', 'orb', 'lab', 'ana', 'ns', 'about']
+    if part == 'flujos':
+        for a, b in itertools.permutations(SECS, 2):
+            go(a, via_menu=True); check(f'ir a {a}')
+            go(b, via_menu=True); check(f'{a} → {b}', render=(b != 'about' and random.random() < .25))
+        # menú abierto y cerrado sin elegir, desde cada sección
+        for a in SECS:
+            go(a); click('#menuBtn'); click('#menuClose'); check(f'menú abrir/cerrar en {a}')
+        # cabina abierta/cerrada en cada sección
+        for a in SECS:
+            go(a); click('#cockChip'); check(f'cabina en {a}'); click('#cockChip')
+        # calidad global en cada valor y en cada sección con dibujo
+        for q in ['baja', 'media', 'alta', 'ultra', 'auto']:
+            click('#menuBtn'); setr('#menuQ', q); click('#menuClose')
+            for a in ['bh', 'ana', 'ns']: go(a); pg.wait_for_timeout(300); check(f'calidad {q} en {a}', render=True)
+
+    if part == 'agujero':
+        go('bh'); openpanel('#panel')
+        toggles = ['#diskOn', '#doppler', '#visualT', '#turb', '#spinDisk', '#eht', '#bloom']
+        tabs = {'#diskOn': 'pDisk', '#doppler': 'pDisk', '#visualT': 'pDisk', '#turb': 'pDisk', '#spinDisk': 'pDisk', '#eht': 'pView', '#bloom': 'pView'}
+        def tog(sel, val):
+            pg.evaluate(f"(()=>{{const b=document.querySelector('.tabs button[data-pane={tabs[sel]}]'); if (!b.classList.contains('on')) b.click();}})()")
+            pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if (e.checked !== {str(val).lower()}) e.click();}})()"); pg.wait_for_timeout(60)
+        for mode in ['orbit', 'fly', 'fall']:
+            pg.evaluate(f"window.__sim.setMode('{mode}')"); pg.wait_for_timeout(200)
+            for a, b in itertools.combinations(toggles, 2):
+                for va, vb in [(True, True), (True, False), (False, True), (False, False)]:
+                    tog(a, va); tog(b, vb)
+                check(f'{mode}: {a}/{b}', render=random.random() < .08)
+            for t in toggles: tog(t, t in ('#diskOn', '#doppler', '#turb', '#bloom'))
+            for m in ['10', '4300000', '6500000000', '100000000']:
+                pg.evaluate(f"document.querySelector('.tabs button[data-pane=pHole]').click(); document.querySelector('#pHole [data-mass=\"{m}\"]').click()"); pg.wait_for_timeout(150); check(f'{mode}: masa {m}', render=True)
+            for sel, vals in [('#spin', ['0', '0.998', '0.5']), ('#dist', ['0.5', '6', '1.505']), ('#mdot', None), ('#diskOut', None), ('#ev', ['-5', '4', '-1']), ('#fov', ['5', '120', '60']), ('#stars', ['0', '3', '1']), ('#milky', ['0', '3', '1'])]:
+                if vals is None:
+                    mn, mx = pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); return e ? [e.min, e.max] : [null, null];}})()")
+                    if mn is None: continue
+                    vals = [mn, mx, mn]
+                for v in vals: setr(sel, v); pg.wait_for_timeout(60)
+                check(f'{mode}: {sel} extremos', render=True)
+            for q in ['baja', 'media', 'alta', 'ultra']: setr('#quality', q); check(f'{mode}: calidad {q}')
+        # caída completa con observador lejano y cambios de modo en medio
+        pg.evaluate("window.__sim.setMode('fall')"); pg.wait_for_timeout(200)
+        click('#farToggle'); click('#fallGo'); pg.wait_for_timeout(2500); check('cayendo con observador lejano', render=True)
+        pg.evaluate("window.__sim.setMode('orbit')"); pg.wait_for_timeout(300); check('cambio a orbitar en medio de la caída', render=True)
+        pg.evaluate("window.__sim.setMode('fall')"); click('#fallGo'); pg.wait_for_timeout(6000); check('caída larga hasta adentro', render=True)
+        click('#fallReset'); check('reiniciar caída')
+        go('lab'); check('abrir laboratorio durante la caída'); go('bh'); check('volver al agujero')
+        # EHT con cada resolución y preset M87
+        openpanel('#panel'); tog('#eht', True)
+        for r in ['20', '10', '0']: setr('#ehtRes', r); check(f'EHT resolución {r}', render=True)
+        click('#ehtM87'); check('EHT preset M87', render=True); tog('#eht', False)
+        # herramienta de rayo: varios toques
+        go('ray');
+        for k in range(4):
+            x, y = random.randint(int(W * .2), int(W * .6)), random.randint(int(H * .25), int(H * .6))
+            (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(250); check(f'rayo {k}')
+        click('#rayClose'); check('cerrar rayo')
+
+    if part == 'marea':
+        go('lab'); openpanel('#labPanel')
+        kinds = pg.evaluate("[...document.querySelectorAll('#labKinds [data-k]')].map(b => b.dataset.k)")
+        bhs = pg.evaluate("[...document.querySelectorAll('#labBH [data-mass]')].map(b => b.dataset.mass)")
+        setr('#labN', '250')
+        for kind in kinds:
+            for gas in [False, True]:
+                pg.evaluate(f"document.querySelector('#labKinds [data-k=\"{kind}\"]').click()")
+                pg.evaluate(f"(()=>{{const e=document.querySelector('#labGas'); if (e.checked !== {str(gas).lower()}) e.click();}})()")
+                m = random.choice(bhs); pg.evaluate(f"document.querySelector('#labBH [data-mass=\"{m}\"]').click()")
+                setr('#labBeta', str(random.choice([0.5, 1, 3, 8]))) if pg.locator('#labBeta').count() else None
+                click('#labCalc', 200)
+                for _ in range(120):
+                    if pg.evaluate("document.querySelector('#labProg').hidden"): break
+                    pg.wait_for_timeout(250)
+                check(f'marea {kind} gas={gas} agujero={m}')
+                for col in pg.evaluate("[...document.querySelectorAll('#labColor option')].map(o => o.value)"): setr('#labColor', col)
+                for v in ['top', '3d']: pg.evaluate(f"(()=>{{const b=document.querySelector('#labView [data-v=\"{v}\"]') || [...document.querySelectorAll('#labView button')].find(x=>x.dataset.view==='{v}'); if (b) b.click();}})()")
+                for c in ['bh', 'disk', 'body']: pg.evaluate(f"(()=>{{const b=[...document.querySelectorAll('#labCenter button')].find(x=>Object.values(x.dataset).includes('{c}')); if (b) b.click();}})()")
+                click('#labFit'); click('#labPlay'); pg.wait_for_timeout(500); setr('#labTime', '0'); setr('#labSpeed', '4') if pg.locator('#labSpeed').count() else None
+                check(f'marea {kind} gas={gas}: vistas y reproducción', render=True)
+        # cancelar en medio, cambiar de sección calculando, volver
+        pg.evaluate("document.querySelector('#labN').value='1100'; document.querySelector('#labN').dispatchEvent(new Event('change'))")
+        click('#labCalc', 300); click('#labCalc', 300); check('cancelar cálculo')
+        click('#labCalc', 300); go('ana'); check('salir de marea mientras calcula'); go('lab'); check('volver a marea')
+        for _ in range(160):
+            if pg.evaluate("document.querySelector('#labProg').hidden"): break
+            pg.wait_for_timeout(250)
+        check('cálculo terminado después de salir y volver', render=True)
+
+    if part == 'orbitas':
+        go('orb'); openpanel('#orbPanel')
+        presets = pg.evaluate("[...document.querySelectorAll('#orbPresets button')].map((b,i)=>i)")
+        for i in presets:
+            for d in pg.evaluate("[...document.querySelectorAll('#orbDir button, #orbDir option')].map((b,i)=>i)") or [0]:
+                pg.evaluate(f"document.querySelectorAll('#orbPresets button')[{i}].click()")
+                pg.evaluate(f"(()=>{{const e=document.querySelector('#orbDir'); if (!e) return; if (e.tagName==='SELECT') {{ e.selectedIndex={d}; e.dispatchEvent(new Event('change')); }} else {{ const b=e.querySelectorAll('button')[{d}]; if (b) b.click(); }}}})()")
+                click('#orbLaunch', 200); check(f'órbita preset {i} dirección {d}')
+        click('#orbPlay'); pg.wait_for_timeout(800); click('#orbPlay'); check('pausa y sigue', render=True)
+        for sel in ['#orbR', '#orbK', '#orbPsi', '#orbIncl']:
+            mn, mx = pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); return [e.min, e.max];}})()")
+            for v in [mn, mx]: setr(sel, v); click('#orbLaunch', 150)
+            check(f'órbitas {sel} extremos')
+        click('#orbClear'); check('borrar órbitas')
+        for t in ['pen', 'orb', 'pen']:
+            pg.evaluate(f"(()=>{{const b=[...document.querySelectorAll('#orbTabs button')].find(x=>Object.values(x.dataset).includes('{t}')); if (b) b.click();}})()"); pg.wait_for_timeout(400); check(f'pestaña {t}', render=True)
+        for a in ['0', '0.5', '0.998']:
+            pg.evaluate(f"window.__sim.S.a = {a}"); pg.evaluate("(()=>{const b=[...document.querySelectorAll('#orbTabs button')].find(x=>Object.values(x.dataset).includes('pen')); if (b) b.click();})()"); pg.wait_for_timeout(400); check(f'Penrose con giro {a}', render=True)
+        go('fun'); check('embudo', render=True)
+        for a in ['0', '0.998', '0.5']:
+            go('bh'); setr('#spin', a); go('fun'); check(f'embudo con giro {a}', render=True)
+
+    if part == 'anatomia':
+        go('ana'); openpanel('#anaPanel')
+        n = pg.evaluate("ANATOMY_UI._bodies.length")
+        for i in range(n):
+            pg.evaluate(f"ANATOMY_UI._setBody({i})")
+            for sc in ['real', 'vis']:
+                pg.evaluate(f"document.querySelector('#anaScale [data-s={sc}]').click()")
+                for cut, lab in [(True, True), (False, False), (True, False)]:
+                    pg.evaluate(f"(()=>{{const A=ANATOMY_UI._A; if (A.cut !== {str(cut).lower()}) document.querySelector('#anaCut').click(); if (A.labels !== {str(lab).lower()}) document.querySelector('#anaLab').click();}})()")
+                    pg.wait_for_timeout(40)
+            k = pg.evaluate("document.querySelectorAll('#anaBody .layers button').length")
+            for j in range(k): pg.evaluate(f"document.querySelectorAll('#anaBody .layers button')[{j}].click()")
+            bid = pg.evaluate("ANATOMY_UI._bodies[ANATOMY_UI._A.idx].id")
+            if bid == 'agujero':
+                for a in ['0', '0.5', '0.999']: setr('#anaSpin', a); pg.wait_for_timeout(200)
+            pg.wait_for_timeout(150); check(f'anatomía {bid}', render=(i % 5 == 0))
+        for _ in range(8): click('#anaPrev', 60)
+        for _ in range(8): click('#anaNext', 60)
+        click('#anaPick'); click('#anaListClose'); click('#anaSpinBtn'); click('#anaSpinBtn'); check('anatomía botones de navegación')
+        for _ in range(20):  # toques al azar sobre el corte
+            x, y = random.randint(int(W * .1), int(W * .6)), random.randint(int(H * .2), int(H * .6))
+            (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(60)
+        check('anatomía toques al azar')
+
+    if part == 'neutrones':
+        go('ns'); openpanel('#nsPanel')
+        for ph in range(6):
+            ends = ['enfriar', 'magnetar', 'choque', 'tragar'] if ph == 5 else [None]
+            for e in ends:
+                pg.evaluate(f"document.querySelector('#nsPhases [data-p=\"{ph}\"]').click()")
+                if e: pg.evaluate(f"document.querySelector('#nsEnd [data-end={e}]').click()")
+                for surf in [False, True]:
+                    if pg.evaluate("NS_UI._NS.surf") != surf: click('#nsSurf')
+                    for eos in ['blanda', 'media', 'rigida']:
+                        click(f'#nsEos [data-e={eos}]', 60)
+                        for t in ['0', '500', '1000']: setr('#nsTime', t)
+                    for sel, vals in [('#nsM', ['1.1', '2.6', '1.4']), ('#nsB', ['8', '15.5', '12']), ('#nsP', ['-3', '0', '-1.7']), ('#nsH', ['0', '5', '3'])]:
+                        for v in vals: setr(sel, v)
+                    for b in ['#nsGlitch', '#nsSnd', '#nsSnd', '#nsReal button', '#nsSnd', '#nsFlare', '#nsChirpSnd']: click(b, 60)
+                    click('#nsPlay', 300); click('#nsPlay', 60); setr('#nsSpeed', '4'); pg.wait_for_timeout(300)
+                    check(f'neutrones fase {ph} final {e} superficie {surf}', render=True)
+        # salir y volver mientras se reproduce y suena
+        click('#nsPhases [data-p="4"]'); click('#nsSnd'); click('#nsPlay'); go('bh'); check('salir de neutrones con sonido'); go('ns'); check('volver a neutrones')
+        click('#nsAna'); check('de neutrones a su anatomía')
+
+    if part == 'acerca':
+        go('about')
+        for sid in pg.evaluate("[...document.querySelectorAll('#aboutToc [data-a]')].map(b => b.dataset.a)"):
+            if W < 1100: click('#aboutTocBtn', 60)
+            pg.evaluate(f"document.querySelector('#aboutToc [data-a={sid}]').click()"); pg.wait_for_timeout(200); check(f'acerca de → {sid}')
+        links = pg.evaluate("[...document.querySelectorAll('#aboutBody a')].map(a => a.href)")
+        bad = [l for l in links if not l.startswith('https://')]
+        if bad: fails.append(f'enlaces que no son https: {bad}')
+        print('  enlaces en Acerca de:', len(links))
+
+    if part == 'azar':  # 500 acciones al azar sobre cualquier control visible, con cambios de sección
+        for k in range(NAZ):
+            if random.random() < 0.06: go(random.choice(SECS), via_menu=random.random() < .5); check(f'azar {k}: sección'); continue
+            cands = pg.evaluate("""() => [...document.querySelectorAll('button, select, input[type=range], input[type=checkbox]')].filter(e => {
+                const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; if (e.closest('[hidden]')) return false;
+                const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+                const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t) || t.contains(e));
+              }).map((e, i) => { e.dataset.fz = i; return [i, e.tagName, e.type || '', e.id || '', e.textContent.trim().slice(0, 30)]; })""")
+            if not cands: continue
+            i, tag, typ, eid, txt = random.choice(cands)
+            sel = f'[data-fz="{i}"]'
+            try:
+                if tag == 'SELECT':
+                    n = pg.evaluate(f"document.querySelector('{sel}').options.length"); pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}'); e.selectedIndex={random.randrange(n)}; e.dispatchEvent(new Event('change',{{bubbles:true}}));}})()")
+                elif typ == 'range':
+                    pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}'); const a=+e.min, b=+e.max; e.value=a+(b-a)*Math.random(); e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}}));}})()")
+                else:
+                    pg.locator(sel).first.click(timeout=1500)
+            except Exception as ex:
+                pass
+            pg.wait_for_timeout(90)
+            if pg.evaluate("!!document.querySelector('#labProg') && !document.querySelector('#labProg').hidden") and random.random() < .5:
+                pg.wait_for_timeout(1500)
+            check(f'azar {k}: {tag} {eid or txt}', render=(k % 50 == 0))
+
+    if part == 'giro':  # rotar la pantalla en cada sección
+        for a in SECS:
+            go(a)
+            for vw, vh in [(H, W), (W, H), (int(W * .8), int(H * .9)), (W, H)]:
+                pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(350); check(f'rotar {a} a {vw}×{vh}', render=(a != 'about'))
+
+    print(f'== {part} {W}×{H} {"celu" if mobile else "PC"}: {steps} comprobaciones, {len(fails)} fallas')
+    for f in fails[:40]: print('  FALLA', f)
+    br.close()

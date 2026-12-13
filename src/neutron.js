@@ -383,6 +383,8 @@ function loop(now) {
   if (NS.sound) sndP = NS.fixedP || (S0 && S0.P) || sndP;
   soundTick();
   $('#nsTimeL').textContent = timeLabel();
+  if (innerWidth < 860) { const pn = $('#nsPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8; const bar = $('#nsBar'); if (bar._b !== bb) { bar._b = bb; bar.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#nsBar').style.bottom) $('#nsBar').style.bottom = '';
   if ((NS._pt = (NS._pt || 0) + dt) > 0.5) { NS._pt = 0; if (NS.play) refresh(); drawChirp(); }
   try { draw(now); } catch (err) { console.error(err); }
   requestAnimationFrame(loop);

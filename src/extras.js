@@ -62,6 +62,7 @@
     RAY.res = res; RAY.cam = cam.pos.slice();
     const mk = $('#rayMark'); mk.style.left = (x - r0.left) + 'px'; mk.style.top = (y - r0.top) + 'px'; mk.hidden = false;
     $('#rayCard').hidden = false; RAY.view.zoom = 1;
+    if (innerWidth < 860) $('#panel').classList.add('closed'); // en el celu la tarjeta y el panel comparten el borde de abajo
     rayText(res); drawRay();
   }
   function hideRay() { $('#rayCard').hidden = true; $('#rayMark').hidden = true; }
@@ -183,4 +184,18 @@
     embudo: ['El embudo del espacio', 'Es la forma del espacio en el plano del ecuador, en un instante, dibujada como una superficie dentro de un espacio plano de una dimensión más. La altura no existe en la realidad ni es un «pozo» hacia abajo: lo único que importa son las distancias medidas sobre la superficie. Cerca del horizonte la superficie se vuelve casi vertical: avanzar un poquito en r cuesta mucha distancia real. Sin giro es el paraboloide de Flamm. Con giro, esta rodaja ecuatorial se puede dibujar entera; lo que no se puede dibujar así con giros mayores a 0,87 es la superficie del propio horizonte cerca de los polos.'],
     regla: ['Distancia con regla', 'La distancia que medirías tendiendo una regla en el plano del ecuador (a tiempo fijo), comparada con la diferencia de la coordenada r. Siempre es mayor: el espacio cerca del agujero está estirado.'],
   });
+})();
+
+// En el celu la hoja de datos, la tarjeta del rayo y la del observador lejano comparten el borde de abajo:
+// se muestra una sola por vez para que ninguna tape los botones de otra.
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const panel = $('#panel'), ray = $('#rayCard'), far = $('#farCard');
+  if (!panel || !ray || !far) return;
+  const small = () => innerWidth < 860;
+  const hideFar = () => { if (!far.hidden) { far.hidden = true; const t = $('#farToggle'); if (t) t.classList.remove('on'); } };
+  new MutationObserver(() => { if (small() && !panel.classList.contains('closed')) { hideFar(); } }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+  // la tarjeta del rayo y la del observador lejano ocupan el mismo lugar también en la PC
+  new MutationObserver(() => { if (!ray.hidden) hideFar(); }).observe(ray, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { if (!far.hidden) { if (small()) panel.classList.add('closed'); ray.hidden = true; } }).observe(far, { attributes: true, attributeFilter: ['hidden'] });
 })();
