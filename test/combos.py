@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN, carga: !!window.KN_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN, vida: !!window.STL_OPEN, relojes: !!window.CLK_OPEN, carga: !!window.KN_OPEN, sonda: !!window.PRB_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -80,7 +80,7 @@ with sync_playwright() as p:
             if 'NaN' in txt or 'undefined' in txt or 'Infinity' in txt: fails.append(f'{sec} {l}: datos raros {txt[:160]!r}')
         for r in range(rounds):
             openpanel(f'#{pre}Panel')
-            tabs = pg.evaluate(f"[...document.querySelectorAll('#{pre}Body .sbtabs button')].map(b => b.dataset.tab ? 'tab=' + b.dataset.tab : 'm=' + b.dataset.m)")
+            tabs = pg.evaluate(f"[...document.querySelectorAll('#{pre}Body .sbtabs button')].map(b => {{ const k = Object.keys(b.dataset)[0]; return k + '=' + b.dataset[k]; }})")
             for tb in tabs or ['']:
                 if tb: pg.evaluate(f"document.querySelector('#{pre}Body [data-{tb.split('=')[0]}=\"{tb.split('=')[1]}\"]').click()"); pg.wait_for_timeout(150)
                 n = pg.evaluate(f"[...document.querySelectorAll('#{pre}Body .chips button')].filter(b => !b.dataset.ana && !b.dataset.sec && !b.dataset.goto).length")
@@ -101,7 +101,7 @@ with sync_playwright() as p:
             else: pg.mouse.click(x, y)
             pg.wait_for_timeout(120); check(f'{sec} toque')
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'carga', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'vida', 'relojes', 'carga', 'sonda', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -387,6 +387,12 @@ with sync_playwright() as p:
         if s > 0.99991: fails.append(f'se pudo pasar del límite a²+Q²: {s}')
         pg.evaluate("document.querySelectorAll('#knBody [data-p]')[0].click()"); pg.wait_for_timeout(300)
         if '10,39' not in pg.inner_text('#knBody').split('Ancho de la sombra')[1][:40]: fails.append('Schwarzschild no da sombra de 10,39')
+    if part == 'sonda':
+        sweep('sonda', 'prb')
+        go('sonda'); openpanel('#prbPanel'); pg.evaluate("document.querySelector('#prbBody [data-v2=nave]').click()"); pg.wait_for_timeout(100)
+        setr('#prbSlider', '1000'); pg.wait_for_timeout(400); t = pg.inner_text('#prbBody')
+        if 'infrarrojo' not in t and 'microondas' not in t and 'radio' not in t: fails.append('al final el último pulso no está corrido al infrarrojo o más')
+        if pg.evaluate("PRB_UI._PR.view") != 'nave': fails.append('vista incorrecta')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')

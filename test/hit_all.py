@@ -115,6 +115,12 @@ with sync_playwright() as p:
     if W < 860: chk('#knGrip', True)
     chk('#knBody [data-p="1"]', True); chk('#knBody [data-p="2"]', True); chk('#knA'); chk('#knQ')
     if W < 860: chk('#knGrip', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=sonda]', True); pg.wait_for_timeout(600)
+    assert pg.evaluate('window.PRB_OPEN') is True, 'sonda no abrió'
+    for s in ['#prbPlay', '#prbSlider', '#prbSpeed']: chk(s)
+    if W < 860: chk('#prbGrip', True)
+    chk('#prbBody [data-v2=sonda]', True); chk('#prbBody [data-m="4300000"]', True); chk('#prbR'); chk('#prbBody [data-v2=nave]', True)
+    if W < 860: chk('#prbGrip', True)
     lastsec = pg.evaluate('document.body.dataset.sec'); chk('#menuBtn', True); chk('#menuHome', True)
     assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
     chk('#homeLast', True); pg.wait_for_timeout(400)

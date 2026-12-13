@@ -553,6 +553,35 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #kn[hidden] { display: none; }
 #knBody .chips button.on, #knBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
 #knBody .ctl label b { color: var(--acc); font-weight: 600; }
+
+/* Sonda con láser */
+#prb { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#prbC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#prbTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#prbTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#prbTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#prbTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#prbTop > button { background: var(--panel); padding: 6px 10px; }
+#prbTop > button.on { background: var(--acc); color: #1a1206; }
+#prbBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#prbBar input { flex: 1; min-width: 60px; }
+#prbBar select { width: auto; padding: 4px 6px; }
+#prbTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#prbPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#prbBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #prbPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #prbGrip { display: none; } #prbTop { right: 384px; } #prbBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #prbTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #prbPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #prbPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #prbGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #prbGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #prbBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#prb[hidden] { display: none; }
+#prbBody .chips button.on, #prbBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#prbBody .ctl label b { color: var(--acc); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -709,6 +738,15 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <aside id="knPanel">
     <button id="knGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="knBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="prb" hidden>
+  <canvas id="prbC"></canvas>
+  <div id="prbBar"><button id="prbPlay">▶</button><input id="prbSlider" type="range" min="0" max="1000" value="0"><span id="prbTimeL"></span><select id="prbSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="prbPanel">
+    <button id="prbGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="prbBody" class="pane"></div>
   </aside>
 </div>
 
@@ -6844,6 +6882,164 @@ Object.assign(window.EXPL || {}, {
 window.KN_UI = { open, close, metrics: () => [['Giro', fmt(KN.a, 3)], ['Carga', fmt(KN.Q, 3)], ['Horizonte', fmt(P.rPlus(KN.a, KN.Q), 3) + ' M'], ['Cuadros/s', Math.round(KN.fps)]], _KN: KN };
 })();
 </script>
+<script>// Una sonda cae en línea recta a un agujero de Schwarzschild y manda pulsos de láser a una nave quieta lejos.
+// Unidades G = c = M = 1 (horizonte en r = 2). Coordenadas de Schwarzschild: t es el tiempo de un reloj muy lejano.
+(function (root) {
+'use strict';
+const rstar = (r) => r + 2 * Math.log(r / 2 - 1); // coordenada tortuga: la luz saliente cumple r* − t = constante
+function rOfRstar(s) { let r = s > 2 ? s : 2 + 2 * Math.exp((s - 2) / 2); for (let k = 0; k < 60; k++) { const f = rstar(r) - s, d = 1 / (1 - 2 / r); const rn = r - f / d; r = rn > 2 ? rn : 2 + (r - 2) / 2; if (Math.abs(f) < 1e-12) break; } return r; }
+// Caída radial: E = energía por unidad de masa (1 = soltada desde el infinito; √(1 − 2/R0) = soltada en reposo desde R0)
+// Tabla (r, τ, t) desde el inicio hasta cerca del horizonte, más τ hasta el horizonte y hasta la singularidad.
+function fall(R0, E) {
+  if (E < 1 - 1e-12) return fallRest(R0); // soltada en reposo: hay fórmula exacta en forma de cicloide
+  const T = [], v = (r) => Math.sqrt(Math.max(E * E - 1 + 2 / r, 0)); let tau = 0, t = 0;
+  T.push([R0, 0, 0]);
+  // pasos en r con más detalle cerca del horizonte (en log(r − 2)); se integra dτ/dr y dt/dr con regla del punto medio
+  const N = 4000, a = Math.log(R0 - 2), b = Math.log(1e-9);
+  let rp = R0; for (let i = 1; i <= N; i++) { const r = 2 + Math.exp(a + (b - a) * i / N), rm = (r + rp) / 2, dr = rp - r, vm = rm >= R0 - 1e-12 ? v(rm) || 1e-9 : v(rm);
+    const dtau = dr / Math.max(vm, 1e-12), dt = dtau * E / (1 - 2 / rm); tau += dtau; t += dt; T.push([r, tau, t]); rp = r; }
+  // el arranque desde el reposo tiene v = 0: la integral es finita (∝ √(R0 − r)), el punto medio la aproxima bien con N grande
+  const tauH = tau; let tauS = tauH; { let r1 = 2; const M2 = 2000; for (let i = 1; i <= M2; i++) { const r = 2 * (1 - i / M2), rm = (r + r1) / 2; tauS += (r1 - r) / Math.max(v(rm), 1e-12); r1 = r; } }
+  return { T, tauH, tauS, E, R0 };
+}
+// r = (R0/2)(1 + cos η), τ = √(R0³/8)·(η + sen η): exacto; t se integra con muchos pasos cerca del horizonte
+function fallRest(R0) {
+  const E = Math.sqrt(1 - 2 / R0), A = Math.sqrt(R0 * R0 * R0 / 8), rOf = (h) => R0 / 2 * (1 + Math.cos(h)), tauOf = (h) => A * (h + Math.sin(h)), etaH = Math.acos(4 / R0 - 1), T = [[R0, 0, 0]];
+  const etas = []; for (let i = 1; i <= 2000; i++) etas.push(etaH * (1 - 1e-3) * i / 2000); for (let i = 1; i <= 2000; i++) etas.push(etaH - etaH * 1e-3 * Math.pow(1e-12 / 1e-3, i / 2000));
+  let t = 0, hp = 0; for (const h of etas) { const hm = (h + hp) / 2, r = rOf(hm); t += E / (1 - 2 / r) * A * (1 + Math.cos(hm)) * (h - hp); T.push([rOf(h), tauOf(h), t]); hp = h; }
+  return { T, tauH: tauOf(etaH), tauS: tauOf(Math.PI), E, R0 };
+}
+function stateAtTau(F, tau) { const T = F.T; if (tau <= 0) return { r: T[0][0], t: 0 }; let lo = 0, hi = T.length - 1; if (tau >= T[hi][1]) return { r: 2, t: Infinity };
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m][1] < tau) lo = m; else hi = m; } const f = (tau - T[lo][1]) / (T[hi][1] - T[lo][1]); return { r: T[lo][0] + (T[hi][0] - T[lo][0]) * f, t: T[lo][2] + (T[hi][2] - T[lo][2]) * f }; }
+// cuándo llega a la nave (en Robs, quieta) un pulso emitido en (t, r): t_llegada = t + r*(Robs) − r*(r)
+const arrival = (te, re, Robs) => te + rstar(Robs) - rstar(re);
+// cociente entre el tiempo propio de la nave y el de la sonda para pulsos seguidos (1 + z), por diferencias
+function redshift(F, tau, Robs) { const h = Math.max(1e-6, (F.tauH - tau) * 1e-3), a = stateAtTau(F, tau - h), b = stateAtTau(F, tau + h);
+  if (!isFinite(b.t)) return Infinity; const dA = arrival(b.t, b.r, Robs) - arrival(a.t, a.r, Robs); return dA * Math.sqrt(1 - 2 / Robs) / (2 * h); }
+// color aproximado de una longitud de onda visible (nm), sRGB
+function wlColor(nm) { let r = 0, g = 0, b = 0; if (nm < 380) { r = 0.4; b = 1; } else if (nm < 440) { r = (440 - nm) / 60; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; } else if (nm < 510) { g = 1; b = (510 - nm) / 20; } else if (nm < 580) { r = (nm - 510) / 70; g = 1; } else if (nm < 645) { r = 1; g = (645 - nm) / 65; } else if (nm <= 780) { r = 1; } else { r = Math.max(0.25, 1 - Math.log10(nm / 780) * 0.5); }
+  const k = nm > 700 ? Math.max(0.3, 0.3 + 0.7 * (780 - Math.min(nm, 780)) / 80) : nm < 420 ? 0.3 + 0.7 * (nm - 380) / 40 : 1; return [Math.round(255 * r * k), Math.round(255 * g * k), Math.round(255 * b * k)]; }
+const api = { rstar, rOfRstar, fall, stateAtTau, arrival, redshift, wlColor };
+if (typeof module !== 'undefined') module.exports = api; else root.ProbePhys = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Sección "Sonda con láser": una nave suelta una sonda hacia un agujero negro; la sonda manda un pulso verde
+// a intervalos fijos de su reloj. Desde la nave los pulsos llegan cada vez más separados y más rojos, y nunca se la ve cruzar.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const P = window.ProbePhys;
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const TSUN = 4.9255e-6; // GM☉/c³ en segundos
+const tfmt = (s) => { const a = Math.abs(s); return !isFinite(a) ? 'nunca' : a < 1e-3 ? fmt(a * 1e6, 0) + ' µs' : a < 1 ? fmt(a * 1e3, 1) + ' ms' : a < 120 ? fmt(a, 1) + ' s' : a < 7200 ? fmt(a / 60, 1) + ' min' : a < 172800 ? fmt(a / 3600, 1) + ' h' : fmt(a / 86400, 1) + ' días'; };
+const wfmt = (nm) => !isFinite(nm) ? '—' : nm < 1000 ? fmt(nm, 0) + ' nm' : nm < 1e6 ? fmt(nm / 1000, 1) + ' µm (infrarrojo)' : nm < 1e9 ? fmt(nm / 1e6, 1) + ' mm (microondas)' : fmt(nm / 1e9, 1) + ' m (radio)';
+const PR = { open: false, view: 'nave', M: 10, R0: 20, u: 0, play: true, speed: 1, fps: 60, last: 0, N: 24 };
+const cv = $('#prbC'), g = cv.getContext('2d');
+let F = null, PUL = [], Robs = 20, tMax = 1;
+function setup() { Robs = PR.R0; F = P.fall(PR.R0, Math.sqrt(1 - 2 / PR.R0)); PUL = [];
+  const dtau = F.tauH / PR.N; for (let k = 0; k < PR.N * 3; k++) { const tau = k * dtau; if (tau >= F.tauS) break; const s = P.stateAtTau(F, tau), inside = tau >= F.tauH;
+    PUL.push({ tau, r: inside ? null : s.r, te: s.t, ta: inside ? Infinity : P.arrival(s.t, s.r, Robs), z: inside ? Infinity : P.redshift(F, Math.max(tau, 1e-9), Robs) }); }
+  // la vista desde la nave dura hasta que llega un pulso 1000 veces más rojo
+  let lo = 0, hi = F.tauH; for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2; if (P.redshift(F, m, Robs) < 1000) lo = m; else hi = m; } const s = P.stateAtTau(F, lo); tMax = P.arrival(s.t, s.r, Robs) * 1.02; }
+const shipTau = (t) => t * Math.sqrt(1 - 2 / Robs); // la nave está quieta en Robs: su reloj marcha √(1 − 2/Robs) del de lejos
+const sec = (x) => x * PR.M * TSUN;
+// en el modo "nave", lo que la nave ve ahora: la última emisión que ya le llegó
+function seenAt(t) { let lo = 0, hi = F.tauH; for (let k = 0; k < 70; k++) { const m = (lo + hi) / 2, s = P.stateAtTau(F, m); if (P.arrival(s.t, s.r, Robs) <= t) lo = m; else hi = m; } return lo; }
+
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05060b'; g.fillRect(0, 0, W, H);
+  const wide = innerWidth >= 860, b = $('#prbBar').getBoundingClientRect(), top = (wide ? 60 : 104) * dpr, bot = b.top * dpr - 12 * dpr, aw = wide ? W - 384 * dpr : W;
+  const x0 = 24 * dpr, x1 = aw - 30 * dpr, X = (r) => x0 + (x1 - x0) * r / (Robs * 1.04), cy = top + (bot - top) * 0.42, k = (x1 - x0) / (Robs * 1.04);
+  // el agujero: horizonte en r = 2
+  const gl = g.createRadialGradient(X(0), cy, 2 * k, X(0), cy, 4.5 * k); gl.addColorStop(0, 'rgba(255,170,90,.45)'); gl.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gl; g.beginPath(); g.arc(X(0), cy, 4.5 * k, 0, 7); g.fill();
+  g.fillStyle = '#000'; g.beginPath(); g.arc(X(0), cy, 2 * k, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,210,160,.8)'; g.lineWidth = 1.2 * dpr; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(X(2), cy); g.lineTo(X(Robs), cy); g.stroke();
+  g.fillStyle = 'rgba(230,232,240,.6)'; g.font = `${10 * dpr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('horizonte', X(2), cy + 2.4 * k + 4 * dpr);
+  // la nave
+  g.fillStyle = '#9fc2ff'; g.beginPath(); g.moveTo(X(Robs) + 10 * dpr, cy); g.lineTo(X(Robs) - 6 * dpr, cy - 7 * dpr); g.lineTo(X(Robs) - 6 * dpr, cy + 7 * dpr); g.closePath(); g.fill(); g.fillText('nave', X(Robs), cy + 12 * dpr);
+  if (PR.view === 'nave') {
+    const t = PR.u * tMax;
+    for (const p of PUL) { if (!isFinite(p.ta) || t < p.te || t > p.ta) continue; const r = P.rOfRstar(P.rstar(p.r) + (t - p.te)), col = P.wlColor(532 * p.z); g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(X(r), cy, 3 * dpr, 0, 7); g.fill(); }
+    const tauS = seenAt(t), s = P.stateAtTau(F, tauS), z = P.redshift(F, Math.max(tauS, 1e-9), Robs), col = P.wlColor(532 * z), a = Math.max(0.08, Math.min(1, 1 / (z * z)));
+    g.globalAlpha = a; g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(X(s.r), cy, 6 * dpr, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(230,232,240,.8)'; g.textBaseline = 'bottom'; g.fillText('lo que ve la nave', X(s.r), cy - 10 * dpr);
+    strip(dpr, x0, x1, bot, t, 'nave');
+  } else {
+    const tau = PR.u * F.tauS, inside = tau >= F.tauH; let r;
+    if (!inside) r = P.stateAtTau(F, tau).r; else { // adentro: la misma cicloide sigue hasta r = 0
+      const R0 = PR.R0, A = Math.sqrt(R0 ** 3 / 8); let lo = 0, hi = Math.PI; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (A * (m + Math.sin(m)) < tau) lo = m; else hi = m; } r = R0 / 2 * (1 + Math.cos(lo)); }
+    for (const p of PUL) { if (p.tau > tau) break; const col = isFinite(p.z) ? P.wlColor(532 * p.z) : [120, 120, 120]; g.fillStyle = `rgb(${col})`; const xr = X(p.r === null ? 1 : p.r); g.fillRect(xr - 1 * dpr, cy - 16 * dpr, 2 * dpr, 8 * dpr); }
+    g.fillStyle = inside ? '#ff8a6a' : '#7dff8a'; g.beginPath(); g.arc(X(r), cy, 6 * dpr, 0, 7); g.fill();
+    g.fillStyle = 'rgba(230,232,240,.8)'; g.textBaseline = 'bottom'; g.fillText(inside ? 'adentro: ningún pulso sale' : 'la sonda', X(r), cy - 20 * dpr);
+    strip(dpr, x0, x1, bot, tau, 'sonda');
+  }
+}
+// tira inferior: los pulsos en el reloj de quien mira, con su color al llegar
+function strip(dpr, x0, x1, bot, now, mode) {
+  const h = 46 * dpr, y = bot - h, end = mode === 'nave' ? tMax : F.tauS, X = (t) => x0 + (x1 - x0) * Math.min(1, t / end);
+  g.fillStyle = 'rgba(12,14,22,.85)'; g.strokeStyle = 'rgba(255,255,255,.1)'; g.fillRect(x0, y, x1 - x0, h); g.strokeRect(x0, y, x1 - x0, h);
+  for (const p of PUL) { const t = mode === 'nave' ? p.ta : p.tau; if (!isFinite(t) || t > end) continue; const col = isFinite(p.z) ? P.wlColor(532 * (mode === 'nave' ? p.z : 1)) : [100, 100, 100]; g.globalAlpha = t <= now ? 1 : 0.25; g.fillStyle = `rgb(${col})`; g.fillRect(X(t) - 1.2 * dpr, y + 16 * dpr, 2.4 * dpr, h - 22 * dpr); }
+  g.globalAlpha = 1; if (mode === 'sonda') { g.strokeStyle = 'rgba(255,138,106,.8)'; g.beginPath(); g.moveTo(X(F.tauH), y); g.lineTo(X(F.tauH), y + h); g.stroke(); }
+  g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(X(now), y); g.lineTo(X(now), y + h); g.stroke();
+  g.fillStyle = 'rgba(230,232,240,.75)'; g.font = `${10 * dpr}px system-ui`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(mode === 'nave' ? 'Pulsos que recibe la nave (su reloj)' : 'Pulsos que manda la sonda (su reloj) · línea roja: cruza el horizonte', x0 + 6 * dpr, y + 3 * dpr);
+}
+function loop(now) {
+  if (!PR.open) return;
+  const dt = Math.min(0.1, (now - (PR.last || now)) / 1000); PR.last = now; if (dt > 0) PR.fps = PR.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(PR.fps);
+  if (PR.play) { PR.u = Math.min(1, PR.u + dt * PR.speed / 24); if (PR.u >= 1) { PR.play = false; syncPlay(); } }
+  const sl = $('#prbSlider'); if (!sl._drag) sl.value = Math.round(PR.u * 1000); $('#prbTimeL').textContent = timeLabel();
+  if (innerWidth < 860) { const pn = $('#prbPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, b = $('#prbBar'); if (b._b !== bb) { b._b = bb; b.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#prbBar').style.bottom) $('#prbBar').style.bottom = '';
+  if ((PR._pt = (PR._pt || 0) + dt) > 0.25) { PR._pt = 0; live(); }
+  try { draw(); } catch (e) { console.error(e); }
+  requestAnimationFrame(loop);
+}
+function timeLabel() { return PR.view === 'nave' ? 'nave: ' + tfmt(sec(shipTau(PR.u * tMax))) : 'sonda: ' + tfmt(sec(PR.u * F.tauS)); }
+function syncPlay() { $('#prbPlay').textContent = PR.play ? '❚❚' : '▶'; }
+const row = (k, l, q) => `<div class="row"><span>${l}</span><b data-v="${k}">—</b>${q ? `<button class="q" data-q="${q}">?</button>` : ''}</div>`;
+function panel() {
+  const h = `<div class="tabs sbtabs"><button data-v2="nave" class="${PR.view === 'nave' ? 'on' : ''}">Desde la nave</button><button data-v2="sonda" class="${PR.view === 'sonda' ? 'on' : ''}">Desde la sonda</button></div>
+    <p>${PR.view === 'nave' ? 'La nave suelta la sonda y la mira. Cada pulso tarda más en salir del pozo que el anterior: llegan cada vez más separados, más rojos y más débiles. La imagen de la sonda se congela sobre el horizonte y se apaga: <b>nunca</b> se la ve cruzar.' : 'Para la sonda no pasa nada raro: su reloj marcha normal, manda los pulsos a ritmo fijo y cruza el horizonte en un tiempo finito, sin notar nada en ese lugar. Los pulsos que manda adentro no salen jamás.'}</p>
+    <div class="chips" id="prbM">${[['10 masas solares', 10], ['Sagitario A* (4,3 millones)', 4.3e6], ['M87* (6500 millones)', 6.5e9]].map(([n, m]) => `<button data-m="${m}" class="${PR.M === m ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="ctl"><label>La nave está a <b id="prbRV"></b></label><input id="prbR" type="range" min="6" max="50" step="0.5" value="${PR.R0}"></div>
+    ${PR.view === 'nave' ? row('st', 'Reloj de la sonda (lo que se ve)', '') + row('sh', 'Reloj de la nave', 'prbShip') + row('nr', 'Pulsos recibidos', '') + row('wl', 'Color del último pulso recibido', 'prbZ') + row('br', 'Brillo comparado con el primero', 'prbBr') + row('sp', 'Separación entre los últimos dos', '') : row('st', 'Reloj de la sonda', '') + row('rr', 'Distancia al centro', '') + row('nr', 'Pulsos enviados', '')}
+    <h4>Resultado</h4>${row('th', 'La sonda llega al horizonte en (su reloj)', '')}${row('ts', 'Y a la singularidad en', 'prbSing')}${row('lp', 'Último pulso que sale: llega a la nave a las', '')}
+    <h4>Fuentes</h4><ul class="src"><li>Caída radial en Schwarzschild (Misner, Thorne y Wheeler, cap. 25 y 31)</li></ul>`;
+  const el = $('#prbBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y; live();
+}
+const set = (k, v) => { const e = document.querySelector(`#prbBody [data-v="${k}"]`); if (e) e.textContent = v; };
+function live() {
+  const rv = $('#prbRV'); if (rv) rv.textContent = fmt(PR.R0, 1) + ' GM/c² (' + fmt(PR.R0 * PR.M * 1.4766, PR.M < 100 ? 0 : 0) + ' km)';
+  let tauNow, tShip; if (PR.view === 'nave') { const t = PR.u * tMax; tShip = shipTau(t); tauNow = seenAt(t); } else { tauNow = PR.u * F.tauS; const s = P.stateAtTau(F, Math.min(tauNow, F.tauH * 0.999999)); tShip = isFinite(s.t) ? shipTau(s.t) : Infinity; }
+  set('st', tfmt(sec(tauNow))); if (PR.view === 'sonda') { const inside = tauNow >= F.tauH; set('rr', inside ? 'adentro del horizonte' : fmt(P.stateAtTau(F, tauNow).r * PR.M * 1.4766, 0) + ' km'); } set('sh', PR.view === 'nave' ? tfmt(sec(tShip)) : '—');
+  const tNow = PR.view === 'nave' ? PR.u * tMax : Infinity, got = PUL.filter((p) => p.ta <= tNow), sent = PUL.filter((p) => p.tau <= (PR.view === 'nave' ? tauNow : PR.u * F.tauS));
+  set('nr', PR.view === 'nave' ? got.length + ' de ' + PUL.filter((p) => p.tau < F.tauH).length + ' enviados antes del horizonte' : sent.length + (sent.length > PUL.filter((p) => p.tau < F.tauH).length ? ' (los últimos, desde adentro: no saldrán)' : ''));
+  const last = got[got.length - 1]; set('wl', last ? wfmt(532 * last.z) : '—'); set('br', last ? fmt(100 / (last.z * last.z), last.z > 10 ? 3 : 1) + ' %' : '—');
+  set('sp', got.length > 1 ? tfmt(sec(shipTau(got[got.length - 1].ta - got[got.length - 2].ta))) : '—');
+  set('th', tfmt(sec(F.tauH))); set('ts', tfmt(sec(F.tauS))); const lp = PUL.filter((p) => isFinite(p.ta)).pop(); set('lp', lp ? tfmt(sec(shipTau(lp.ta))) : '—');
+}
+$('#prbBody').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v2) { PR.view = b.dataset.v2; PR.u = 0; PR.play = true; syncPlay(); panel(); return; }
+  if (b.dataset.m) { PR.M = +b.dataset.m; panel(); } });
+$('#prbBody').addEventListener('input', (e) => { if (e.target.id !== 'prbR') return; PR.R0 = +e.target.value; clearTimeout(PR._t); PR._t = setTimeout(() => { setup(); live(); }, 80); live(); });
+$('#prbPlay').addEventListener('click', () => { if (!PR.play && PR.u >= 1) PR.u = 0; PR.play = !PR.play; syncPlay(); });
+$('#prbSlider').addEventListener('input', (e) => { e.target._drag = true; PR.u = +e.target.value / 1000; PR.play = false; syncPlay(); live(); });
+$('#prbSlider').addEventListener('change', (e) => { e.target._drag = false; });
+$('#prbSpeed').addEventListener('change', (e) => { PR.speed = +e.target.value; });
+$('#prbGrip').addEventListener('click', () => $('#prbPanel').classList.toggle('closed'));
+function open() { if (!F) setup(); PR.open = true; window.PRB_OPEN = true; $('#prb').hidden = false; if (innerWidth < 860) $('#prbPanel').classList.add('closed'); panel(); syncPlay(); PR.last = 0; requestAnimationFrame(loop); }
+function close() { PR.open = false; window.PRB_OPEN = false; $('#prb').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+Object.assign(window.EXPL || {}, {
+  prbShip: ['Reloj de la nave', 'La nave está quieta a distancia fija (con sus motores), así que su reloj marcha √(1 − 2GM/rc²) veces el de un observador muy lejano.'],
+  prbZ: ['Corrimiento al rojo', 'Cada pulso sale verde (532 nm). Al subir del pozo de gravedad, y porque la sonda se aleja cada vez más rápido, llega estirado en un factor 1 + z. Cerca del horizonte ese factor crece sin límite: el color pasa a rojo, infrarrojo, microondas y radio.'],
+  prbBr: ['Brillo', 'Los pulsos llegan con menos energía cada uno y más separados: el brillo cae como 1/(1 + z)² . La imagen de la sonda se apaga en pocos instantes.'],
+  prbSing: ['Singularidad', 'Una vez adentro del horizonte, ir hacia el centro es tan inevitable como ir hacia el futuro. Desde el reposo, el tiempo total de caída es π·√(R³/8GM) según el reloj de la sonda.'],
+});
+window.PRB_UI = { open, close, metrics: () => [['Vista', PR.view === 'nave' ? 'Desde la nave' : 'Desde la sonda'], ['Tiempo', timeLabel()], ['Cuadros/s', Math.round(PR.fps)]], _PR: PR, _setup: setup };
+})();
+</script>
 <script>// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
 (function () {
 'use strict';
@@ -7147,6 +7343,18 @@ ${E('\\xi=\\frac{r^2+a^2}{a}-\\frac{2r\\Delta}{a(r-M)},\\qquad \\eta=\\frac{4r^2
 <p>y el observador lejano con inclinación ${m('i', 'i')} las ve en ${m('\\alpha=-\\xi/\\sin i', 'α = −ξ/sen i')}, ${m('\\beta=\\pm\\sqrt{\\eta+a^2\\cos^2 i-\\xi^2\\cot^2 i}', 'β = ±√(η + a²cos²i − ξ²cot²i)')}. Sin giro ni carga es un círculo de radio ${m('\\sqrt{27}\\,M', '√27 M')}; con carga máxima, de radio ${m('4M', '4M')}; con giro, se corre y se aplana de un lado.</p>
 ${box('Qué es exacto y qué no', '<p>Los horizontes, la ergosfera y la sombra son exactos para la solución de Kerr-Newman. El corte usa coordenadas de Kerr-Schild (por eso el horizonte se ve achatado); otra elección de coordenadas lo dibujaría distinto, aunque es la misma superficie.</p>')}` });
 
+S.push({ id: 'sonda', t: 'Sonda con láser', h: `
+<p><b>Qué ves:</b> una nave quieta suelta una sonda hacia un agujero negro. La sonda manda un pulso de láser verde (532 nm) a intervalos fijos de su reloj. Abajo, la tira muestra cuándo y de qué color llega cada pulso a la nave, o cuándo lo manda la sonda.</p>
+<h3>La caída, según la sonda</h3>
+<p>Soltada en reposo a una distancia ${m('R', 'R')}, su movimiento tiene una solución exacta en forma de cicloide (unidades ${m('G=c=M=1', 'G = c = M = 1')}):</p>
+${E('r=\\tfrac R2(1+\\cos\\eta),\\qquad \\tau=\\sqrt{R^3/8}\\,(\\eta+\\sin\\eta)', 'r = (R/2)(1 + cos η), τ = √(R³/8)·(η + sen η)')}
+<p>Llega al horizonte (${m('r=2M', 'r = 2M')}) y a la singularidad (${m('\\eta=\\pi', 'η = π')}) en un tiempo finito de su propio reloj. En el horizonte no nota nada especial.</p>
+<h3>Los pulsos, según la nave</h3>
+<p>Un pulso emitido en el tiempo ${m('t_e', 't_e')} desde ${m('r_e', 'r_e')} viaja hacia afuera siguiendo ${m('r^*-t=\\text{cte}', 'r* − t = constante')}, con la coordenada "tortuga"</p>
+${E('r^*=r+2M\\ln\\!\\left(\\frac{r}{2M}-1\\right)', 'r* = r + 2M·ln(r/2M − 1)')}
+<p>que se va a ${m('-\\infty', '−∞')} en el horizonte: los pulsos emitidos cada vez más cerca tardan cada vez más en salir, sin límite. Para una caída desde muy lejos, el estiramiento de cada pulso visto desde muy lejos es exactamente ${m('1+z=1/(1-\\sqrt{2M/r})', '1 + z = 1/(1 − √(2M/r))')}, y al final crece como ${m('e^{t/4M}', 'e^(t/4M)')}: cada ${m('4GM/c^3', '4GM/c³')} de tiempo de la nave, la luz llega ${m('e', 'e')} veces más estirada. Para 10 masas solares eso es 0,2 milisegundos: la imagen se apaga casi al instante.</p>
+${box('Qué es exacto y qué no', '<p>La caída, los tiempos de llegada y el corrimiento son los exactos de Schwarzschild (sin giro). Se dibuja todo sobre una línea y la posición de los pulsos en vuelo usa las coordenadas de Schwarzschild. Un agujero con giro cambiaría los números, no la idea.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -7382,6 +7590,9 @@ const SECTIONS = [
   { id: 'carga', t: 'Agujero con carga eléctrica', d: 'Un agujero negro se describe con solo tres números: masa, giro y carga. Combiná giro y carga (solución de Kerr-Newman) y mirá cómo cambian los horizontes, la ergosfera, la singularidad y la sombra que se vería de lejos.',
     learn: ['Qué son los dos horizontes y la ergosfera', 'Cómo el giro y la carga deforman la sombra', 'Por qué los agujeros reales casi no tienen carga'],
     p: svg('<rect width="120" height="80" fill="#05060b"/><ellipse cx="34" cy="40" rx="22" ry="17" fill="rgba(255,150,60,.2)" stroke="#ffaa5a"/><ellipse cx="34" cy="40" rx="15" ry="12" fill="#000" stroke="#ffdcaa"/><ellipse cx="34" cy="40" rx="8" ry="6" fill="none" stroke="#96beff" stroke-dasharray="2 2"/><path d="M82 26 a14 14 0 1 1 -2 28 q6 -14 2 -28z" fill="#000" stroke="#ffc88c" stroke-width="2"/>') },
+  { id: 'sonda', t: 'Sonda con láser', d: 'Una nave suelta una sonda hacia un agujero negro y la sonda manda un pulso de láser verde a intervalos fijos. Mirá desde la nave cómo los pulsos llegan cada vez más rojos y separados, y desde la sonda cómo cruza el horizonte sin notar nada.',
+    learn: ['Por qué nunca se ve algo cruzar el horizonte', 'Qué es el corrimiento al rojo gravitatorio', 'Cuánto tarda en caer según cada reloj'],
+    p: svg('<rect width="120" height="80" fill="#05060b"/><circle cx="18" cy="40" r="10" fill="#000" stroke="#ffd2a0"/><circle cx="44" cy="40" r="3" fill="#7dff8a"/><rect x="58" y="37" width="2" height="6" fill="#7dff8a"/><rect x="72" y="37" width="2" height="6" fill="#d8e83a"/><rect x="88" y="37" width="2" height="6" fill="#ff8a3a"/><path d="M108 40 l-10 -6 v12z" fill="#9fc2ff"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -7421,6 +7632,7 @@ function closeAll() {
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
   if (window.BBH_OPEN) window.BBH_UI.close();
+  if (window.PRB_OPEN) window.PRB_UI.close();
   if (window.KN_OPEN) window.KN_UI.close();
   if (window.CLK_OPEN) window.CLK_UI.close();
   if (window.STL_OPEN) window.STL_UI.close();
@@ -7439,6 +7651,7 @@ function go(id, keepMenu) {
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
   else if (id === 'bbh') window.BBH_UI.open();
+  else if (id === 'sonda') window.PRB_UI.open();
   else if (id === 'carga') window.KN_UI.open();
   else if (id === 'relojes') window.CLK_UI.open();
   else if (id === 'vida') window.STL_UI.open();
@@ -7470,6 +7683,7 @@ function metrics() {
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
   if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
+  if (R.cur === 'sonda' && window.PRB_UI) return window.PRB_UI.metrics();
   if (R.cur === 'carga' && window.KN_UI) return window.KN_UI.metrics();
   if (R.cur === 'relojes' && window.CLK_UI) return window.CLK_UI.metrics();
   if (R.cur === 'vida' && window.STL_UI) return window.STL_UI.metrics();
@@ -7511,7 +7725,7 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
-const SHORT = { carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
+const SHORT = { sonda: 'Lo que se ve al caer', carga: 'Masa, giro y carga', relojes: 'El tiempo es relativo', vida: 'Del nacimiento al final', bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
   if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }

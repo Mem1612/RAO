@@ -546,3 +546,32 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #kn[hidden] { display: none; }
 #knBody .chips button.on, #knBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
 #knBody .ctl label b { color: var(--acc); font-weight: 600; }
+
+/* Sonda con láser */
+#prb { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#prbC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#prbTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#prbTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#prbTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#prbTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#prbTop > button { background: var(--panel); padding: 6px 10px; }
+#prbTop > button.on { background: var(--acc); color: #1a1206; }
+#prbBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#prbBar input { flex: 1; min-width: 60px; }
+#prbBar select { width: auto; padding: 4px 6px; }
+#prbTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#prbPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#prbBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #prbPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #prbGrip { display: none; } #prbTop { right: 384px; } #prbBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #prbTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #prbPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #prbPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #prbGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #prbGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #prbBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#prb[hidden] { display: none; }
+#prbBody .chips button.on, #prbBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#prbBody .ctl label b { color: var(--acc); font-weight: 600; }

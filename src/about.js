@@ -301,6 +301,18 @@ ${E('\\xi=\\frac{r^2+a^2}{a}-\\frac{2r\\Delta}{a(r-M)},\\qquad \\eta=\\frac{4r^2
 <p>y el observador lejano con inclinación ${m('i', 'i')} las ve en ${m('\\alpha=-\\xi/\\sin i', 'α = −ξ/sen i')}, ${m('\\beta=\\pm\\sqrt{\\eta+a^2\\cos^2 i-\\xi^2\\cot^2 i}', 'β = ±√(η + a²cos²i − ξ²cot²i)')}. Sin giro ni carga es un círculo de radio ${m('\\sqrt{27}\\,M', '√27 M')}; con carga máxima, de radio ${m('4M', '4M')}; con giro, se corre y se aplana de un lado.</p>
 ${box('Qué es exacto y qué no', '<p>Los horizontes, la ergosfera y la sombra son exactos para la solución de Kerr-Newman. El corte usa coordenadas de Kerr-Schild (por eso el horizonte se ve achatado); otra elección de coordenadas lo dibujaría distinto, aunque es la misma superficie.</p>')}` });
 
+S.push({ id: 'sonda', t: 'Sonda con láser', h: `
+<p><b>Qué ves:</b> una nave quieta suelta una sonda hacia un agujero negro. La sonda manda un pulso de láser verde (532 nm) a intervalos fijos de su reloj. Abajo, la tira muestra cuándo y de qué color llega cada pulso a la nave, o cuándo lo manda la sonda.</p>
+<h3>La caída, según la sonda</h3>
+<p>Soltada en reposo a una distancia ${m('R', 'R')}, su movimiento tiene una solución exacta en forma de cicloide (unidades ${m('G=c=M=1', 'G = c = M = 1')}):</p>
+${E('r=\\tfrac R2(1+\\cos\\eta),\\qquad \\tau=\\sqrt{R^3/8}\\,(\\eta+\\sin\\eta)', 'r = (R/2)(1 + cos η), τ = √(R³/8)·(η + sen η)')}
+<p>Llega al horizonte (${m('r=2M', 'r = 2M')}) y a la singularidad (${m('\\eta=\\pi', 'η = π')}) en un tiempo finito de su propio reloj. En el horizonte no nota nada especial.</p>
+<h3>Los pulsos, según la nave</h3>
+<p>Un pulso emitido en el tiempo ${m('t_e', 't_e')} desde ${m('r_e', 'r_e')} viaja hacia afuera siguiendo ${m('r^*-t=\\text{cte}', 'r* − t = constante')}, con la coordenada "tortuga"</p>
+${E('r^*=r+2M\\ln\\!\\left(\\frac{r}{2M}-1\\right)', 'r* = r + 2M·ln(r/2M − 1)')}
+<p>que se va a ${m('-\\infty', '−∞')} en el horizonte: los pulsos emitidos cada vez más cerca tardan cada vez más en salir, sin límite. Para una caída desde muy lejos, el estiramiento de cada pulso visto desde muy lejos es exactamente ${m('1+z=1/(1-\\sqrt{2M/r})', '1 + z = 1/(1 − √(2M/r))')}, y al final crece como ${m('e^{t/4M}', 'e^(t/4M)')}: cada ${m('4GM/c^3', '4GM/c³')} de tiempo de la nave, la luz llega ${m('e', 'e')} veces más estirada. Para 10 masas solares eso es 0,2 milisegundos: la imagen se apaga casi al instante.</p>
+${box('Qué es exacto y qué no', '<p>La caída, los tiempos de llegada y el corrimiento son los exactos de Schwarzschild (sin giro). Se dibuja todo sobre una línea y la posición de los pulsos en vuelo usa las coordenadas de Schwarzschild. Un agujero con giro cambiaría los números, no la idea.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
