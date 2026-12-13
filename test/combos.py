@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN, solar: !!window.SOLAR_OPEN, geo: !!window.GEO_OPEN, bbh: !!window.BBH_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     def openpanel(sel):
         pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
 
-    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
+    SECS = ['bh', 'ray', 'sb', 'solar', 'geo', 'bbh', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -307,15 +307,41 @@ with sync_playwright() as p:
             if mobile: pg.touchscreen.tap(x, y)
             else: pg.mouse.click(x, y)
             pg.wait_for_timeout(150); check('toque en el corte')
+    if part == 'fusion':
+        go('bbh', True); pg.wait_for_timeout(1500); check('fusión abierta', render=True)
+        for pid in ['gw150914', 'gw190521', 'gw190814', 'iguales', 'supermasivos', 'gw150914']:
+            openpanel('#bbhPanel'); pg.evaluate("document.querySelector('#bbhBody [data-tab=sistema]').click()"); pg.wait_for_timeout(80)
+            click(f'#bbhBody [data-p={pid}]', 200)
+            for v in ['0', '300', '850', '950', '990', '1000']:
+                setr('#bbhSlider', v); pg.wait_for_timeout(120)
+                for tab in ['ahora', 'final']:
+                    pg.evaluate(f"document.querySelector('#bbhBody [data-tab={tab}]').click()"); pg.wait_for_timeout(300)
+                    txt = pg.inner_text('#bbhBody')
+                    if 'NaN' in txt or 'undefined' in txt or 'Infinity' in txt: fails.append(f'{pid} en {v}: datos raros {txt[:160]!r}')
+                check(f'{pid} en {v}', render=(v in ('300', '990')))
+        pg.evaluate("document.querySelector('#bbhBody [data-tab=sistema]').click()"); pg.wait_for_timeout(100)
+        for sid, vals in [('#bbM1', ['0', '1', '2.4']), ('#bbM2', ['0', '0.5', '2.4']), ('#bbD', ['1', '2.6', '4.3'])]:
+            for v in vals: setr(sid, v); pg.wait_for_timeout(250); check(f'deslizador {sid}={v}')
+        pg.wait_for_timeout(300); txt = pg.inner_text('#bbhBody')
+        if 'NaN' in txt: fails.append('sistema a medida con NaN')
+        pg.evaluate("document.querySelector('#bbhBody [data-tab=ahora]').click()"); pg.wait_for_timeout(100)
+        click('#bbhBody [data-a=snd]', 300); click('#bbhBody [data-a=waves]'); click('#bbhBody [data-a=near]'); click('#bbhBody [data-a=waves]'); check('sonido y vistas', render=True)
+        click('#bbhPlay'); pg.wait_for_timeout(1500); click('#bbhPlay'); for_sp = [setr('#bbhSpeed', x) for x in ['4', '0.5', '1']]; check('reproducir')
+        if pg.evaluate("isNaN(BBH_UI._BB.ph)"): fails.append('fase NaN')
     if part == 'inicio':
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
         if not pg.is_visible('#home'): fails.append('sin hash no aparece la página de inicio')
         check('inicio', render=True)
+        if pg.evaluate("document.querySelectorAll('#homeQuick [data-go]').length") < 8: fails.append('faltan accesos directos en el inicio')
+        if not pg.evaluate("!!document.querySelector('#homeO') && document.querySelector('#homeO').width > 20"): fails.append('la O de agujero negro no se dibujó')
+        click('#homeQuick [data-go=bbh]', 600); check('acceso directo desde el inicio', render=True)
+        if pg.evaluate('document.body.dataset.sec') != 'bbh': fails.append('el acceso directo no abrió la fusión')
+        pg.click('#menuBtn'); pg.wait_for_timeout(200); click('#menuHome', 300)
         click('#homeGo', 300)
         if not pg.is_visible('#menu') or pg.is_visible('#home'): fails.append('Empezar no lleva al selector')
         pg.click('#menuGrid [data-go=geo]'); pg.wait_for_timeout(400); check('del selector a la Tierra')
         pg.goto('file:///home/claude/dist/index.html'); pg.wait_for_timeout(1200)
-        if not pg.is_visible('#homeLast') or 'Tierra' not in pg.inner_text('#homeLast'): fails.append('no ofrece seguir en la última sección')
+        if not pg.is_visible('#homeLast') or 'Tierra' not in pg.inner_text('#homeLast').replace('\n', ' '): fails.append('no ofrece seguir en la última sección')
         click('#homeLast', 400); check('seguir donde estaba')
         if pg.evaluate("document.body.dataset.sec") != 'geo': fails.append('Seguir no abrió la última sección')
         pg.click('#menuBtn'); pg.wait_for_timeout(200); click('#menuHome', 300)

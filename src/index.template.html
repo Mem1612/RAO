@@ -60,12 +60,18 @@
 <div id="home" hidden>
   <canvas id="homeC"></canvas>
   <div id="homeIn">
-    <h1>RAO</h1>
-    <p class="homeSub">Research and Observe</p>
-    <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es. Agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
-    <div class="homeBtns"><button id="homeGo" class="primary">Empezar a explorar</button><button id="homeLast" hidden></button></div>
+    <header class="homeHero">
+      <h1 class="logo" aria-label="RAO"><span>R</span><span>A</span><canvas id="homeO" aria-hidden="true"></canvas></h1>
+      <h2 class="homeTitle">Research and Observe</h2>
+      <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es: agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
+      <div class="homeCTA">
+        <button id="homeGo" class="primary"><b>Empezar a explorar</b><small>Todas las secciones, con qué vas a aprender en cada una</small></button>
+        <button id="homeLast" class="ghost" hidden><b></b><small>Volver a donde estabas</small></button>
+      </div>
+    </header>
+    <section class="homeSec"><h3>Ir directo a</h3><div id="homeQuick"></div></section>
     <ul class="homeFacts"><li><b>Física de verdad</b><span>Relatividad general, Newton, sismología: cada número sale de una ecuación o de una medición publicada.</span></li><li><b>Todo explicado</b><span>Cada dato tiene un "?" que dice por qué es así, y "Acerca de" muestra las fórmulas y las fuentes.</span></li><li><b>Liviano</b><span>Anda en el celular y en la PC; la calidad se ajusta sola a tu equipo.</span></li></ul>
-    <p class="homeFoot"><button id="homeAbout" class="link">Cómo funciona y fuentes</button></p>
+    <footer class="homeFoot"><button id="homeAbout">Cómo funciona y fuentes</button><span class="note">La O de RAO es un agujero negro calculado rayo por rayo: lo que ves alrededor es la luz de las estrellas y del disco doblada por su gravedad.</span></footer>
   </div>
 </div>
 
@@ -119,6 +125,15 @@
   <aside id="geoPanel">
     <button id="geoGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="geoBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="bbh" hidden>
+  <canvas id="bbhC"></canvas>
+  <div id="bbhBar"><button id="bbhPlay">❚❚</button><input id="bbhSlider" type="range" min="0" max="1000" value="0"><span id="bbhTimeL"></span><select id="bbhSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="bbhPanel">
+    <button id="bbhGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="bbhBody" class="pane"></div>
   </aside>
 </div>
 
@@ -290,7 +305,10 @@
 <script>/*NSPHYS*/</script>
 <script>/*NEUTRON*/</script>
 <script>/*GEO*/</script>
+<script>/*BBHPHYS*/</script>
+<script>/*BBH*/</script>
 <script>/*ABOUT*/</script>
+<script>/*HOMEBH*/</script>
 <script>/*SHELL*/</script>
 </body>
 </html>

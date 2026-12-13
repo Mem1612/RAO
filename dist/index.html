@@ -403,24 +403,69 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #geo[hidden] { display: none; }
 
 /* Página de inicio */
-#home { position: fixed; inset: 0; z-index: 11; background: #030409; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#home { position: fixed; inset: 0; z-index: 11; background: radial-gradient(120% 80% at 50% 0%, #0b0d18 0%, #030409 60%); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #home[hidden] { display: none; }
-#homeC { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#homeIn { position: relative; max-width: 640px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 32px; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; box-sizing: border-box; }
-#homeIn h1 { font-size: clamp(56px, 14vw, 96px); letter-spacing: .12em; margin: 0; color: var(--acc); line-height: 1; text-shadow: 0 0 30px rgba(242, 179, 91, .35); }
-.homeSub { margin: 6px 0 14px; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; color: var(--dim); }
-.homePitch { font-size: 16px; line-height: 1.55; margin: 0 0 18px; color: #e6e8f0; }
-.homeBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-.homeBtns button { padding: 12px 18px; font-size: 15px; border-radius: 12px; }
-.homeBtns button.primary { background: var(--acc); color: #1a1206; font-weight: 600; }
-.homeBtns button[hidden] { display: none; }
-.homeFacts { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
-.homeFacts li { background: rgba(14, 16, 24, .72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(6px); }
+#homeC { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#homeIn { position: relative; max-width: 1040px; margin: 0 auto; padding: max(26px, calc(env(safe-area-inset-top) + 18px)) 18px max(26px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+.homeHero { text-align: center; padding: 4vh 0 10px; }
+.logo { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: .02em; font-size: clamp(76px, 22vw, 150px); line-height: 1; font-weight: 800; letter-spacing: .04em; color: #f6c27a; text-shadow: 0 0 34px rgba(242, 179, 91, .3); }
+.logo span { display: inline-block; }
+#homeO { width: 1.06em; height: 1.06em; margin: -.06em -.1em -.06em -.02em; display: inline-block; }
+.homeTitle { margin: 8px 0 0; font-size: clamp(17px, 4.6vw, 30px); font-weight: 600; letter-spacing: .16em; white-space: nowrap; text-transform: uppercase; color: #e9ecf5; }
+.homePitch { max-width: 620px; margin: 14px auto 22px; font-size: 16px; line-height: 1.6; color: #c9cedb; }
+.homeCTA { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
+.homeCTA button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 14px 18px; border-radius: 16px; min-height: 64px; }
+.homeCTA button b { font-size: 17px; } .homeCTA button small { font-size: 12.5px; opacity: .8; font-weight: 400; }
+.homeCTA .primary { background: linear-gradient(135deg, #f6c27a, #e9953f); color: #1a1206; border: 0; box-shadow: 0 8px 28px rgba(233, 149, 63, .25); }
+.homeCTA .ghost { background: rgba(20, 23, 34, .8); border: 1px solid var(--line); }
+.homeCTA button[hidden] { display: none; }
+.homeSec { margin-top: 30px; }
+.homeSec h3, .homeFacts + .homeFoot { }
+.homeSec h3 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); margin: 0 0 10px; }
+#homeQuick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+#homeQuick button { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: rgba(16, 18, 27, .85); border: 1px solid var(--line); text-align: left; min-height: 132px; }
+#homeQuick .qp { height: 78px; overflow: hidden; } #homeQuick .qp svg { width: 100%; height: 100%; display: block; }
+#homeQuick .qt { padding: 8px 10px 10px; } #homeQuick b { display: block; font-size: 13.5px; line-height: 1.25; } #homeQuick small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 2px; line-height: 1.3; }
+#homeQuick button:active { transform: scale(.98); }
+.homeFacts { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 8px; }
+.homeFacts li { background: rgba(14, 16, 24, .72); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; }
 .homeFacts b { display: block; font-size: 13px; color: var(--acc); margin-bottom: 2px; }
 .homeFacts span { font-size: 13px; line-height: 1.45; color: #cfd3de; }
-.homeFoot { margin: 6px 0 0; } .homeFoot .link { background: none; border: 0; padding: 4px 0; color: var(--dim); text-decoration: underline; font-size: 13px; }
-@media (min-width: 860px) { #homeIn { justify-content: center; margin-left: 6vw; } .homeFacts { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 859px) { #homeIn { padding-top: max(300px, calc(env(safe-area-inset-top) + 300px)); } }
+.homeFoot { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.homeFoot button { padding: 10px 16px; border-radius: 12px; background: rgba(20, 23, 34, .8); }
+.homeFoot .note { max-width: 520px; font-size: 12px; }
+@media (min-width: 700px) { #homeQuick { grid-template-columns: repeat(4, 1fr); } .homeFacts { grid-template-columns: repeat(3, 1fr); } .homeCTA { grid-template-columns: 1fr 1fr; max-width: 640px; } .homeCTA button:only-of-type, .homeCTA #homeLast[hidden] ~ * { } }
+@media (hover: hover) { #homeQuick button:hover { border-color: rgba(242, 179, 91, .55); } .homeCTA .ghost:hover, .homeFoot button:hover { border-color: rgba(242, 179, 91, .55); } }
+.homeCTA.one { grid-template-columns: 1fr !important; max-width: 520px; }
+
+/* Fusión de agujeros negros */
+#bbh { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#bbhC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#bbhTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#bbhTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#bbhTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#bbhTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#bbhTop > button { background: var(--panel); padding: 6px 10px; }
+#bbhTop > button.on { background: var(--acc); color: #1a1206; }
+#bbhBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#bbhBar input { flex: 1; min-width: 60px; }
+#bbhBar select { width: auto; padding: 4px 6px; }
+#bbhTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#bbhPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#bbhBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #bbhPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #bbhGrip { display: none; } #bbhTop { right: 384px; } #bbhBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #bbhTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #bbhPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #bbhPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #bbhGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #bbhGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #bbhBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#bbh[hidden] { display: none; }
+#bbhBody .chips button.on { background: var(--acc); color: #1a1206; }
+#bbhBody .ctl label b { color: var(--acc); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -476,12 +521,18 @@ button { transition: background .15s, border-color .15s, color .15s; }
 <div id="home" hidden>
   <canvas id="homeC"></canvas>
   <div id="homeIn">
-    <h1>RAO</h1>
-    <p class="homeSub">Research and Observe</p>
-    <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es. Agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
-    <div class="homeBtns"><button id="homeGo" class="primary">Empezar a explorar</button><button id="homeLast" hidden></button></div>
+    <header class="homeHero">
+      <h1 class="logo" aria-label="RAO"><span>R</span><span>A</span><canvas id="homeO" aria-hidden="true"></canvas></h1>
+      <h2 class="homeTitle">Research and Observe</h2>
+      <p class="homePitch">Un laboratorio de física para mirar el universo y entender por qué es como es: agujeros negros, estrellas de neutrones, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales.</p>
+      <div class="homeCTA">
+        <button id="homeGo" class="primary"><b>Empezar a explorar</b><small>Todas las secciones, con qué vas a aprender en cada una</small></button>
+        <button id="homeLast" class="ghost" hidden><b></b><small>Volver a donde estabas</small></button>
+      </div>
+    </header>
+    <section class="homeSec"><h3>Ir directo a</h3><div id="homeQuick"></div></section>
     <ul class="homeFacts"><li><b>Física de verdad</b><span>Relatividad general, Newton, sismología: cada número sale de una ecuación o de una medición publicada.</span></li><li><b>Todo explicado</b><span>Cada dato tiene un "?" que dice por qué es así, y "Acerca de" muestra las fórmulas y las fuentes.</span></li><li><b>Liviano</b><span>Anda en el celular y en la PC; la calidad se ajusta sola a tu equipo.</span></li></ul>
-    <p class="homeFoot"><button id="homeAbout" class="link">Cómo funciona y fuentes</button></p>
+    <footer class="homeFoot"><button id="homeAbout">Cómo funciona y fuentes</button><span class="note">La O de RAO es un agujero negro calculado rayo por rayo: lo que ves alrededor es la luz de las estrellas y del disco doblada por su gravedad.</span></footer>
   </div>
 </div>
 
@@ -535,6 +586,15 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <aside id="geoPanel">
     <button id="geoGrip" aria-label="Abrir o cerrar panel"></button>
     <div id="geoBody" class="pane"></div>
+  </aside>
+</div>
+
+<div id="bbh" hidden>
+  <canvas id="bbhC"></canvas>
+  <div id="bbhBar"><button id="bbhPlay">❚❚</button><input id="bbhSlider" type="range" min="0" max="1000" value="0"><span id="bbhTimeL"></span><select id="bbhSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></div>
+  <aside id="bbhPanel">
+    <button id="bbhGrip" aria-label="Abrir o cerrar panel"></button>
+    <div id="bbhBody" class="pane"></div>
   </aside>
 </div>
 
@@ -5869,6 +5929,248 @@ window.GEO_UI = { open, close, metrics: () => { const s = P.sample(GEO.depth); r
   : GEO.mode === 'sismo' ? [['Modo', 'Sismo'], ['Tiempo', mmss(GEO.qT)], ['Cuadros/s', Math.round(GEO.fps)]] : [['Modo', 'Túnel'], ['Tiempo', mmss(GEO.tun.t)], ['Velocidad', fmt(Math.abs(GEO.tun.v) / 1000, 2) + ' km/s'], ['Cuadros/s', Math.round(GEO.fps)]]; }, _GEO: GEO, _setMode: setMode };
 })();
 </script>
+<script>// Fusión de dos agujeros negros sin giro: espiral (fórmulas de Einstein a primer orden), unión aproximada
+// y "campaneo" del agujero final (modo cuasinormal l=m=2 de Kerr). Resultado final con ajustes a relatividad numérica.
+(function (root) {
+'use strict';
+const G = 6.674e-11, C = 299792458, MSUN = 1.98847e30, MPC = 3.0857e22, TSUN = G * MSUN / C ** 3; // TSUN ≈ 4,925 µs
+const C5G = C ** 5 / G; // 3,63 × 10⁵² W
+// Cosmología plana ΛCDM (Planck 2018): distancia de luminosidad ↔ corrimiento al rojo
+const H0 = 67.7, OM = 0.31, DH = C / 1000 / H0; // Mpc
+function dL(z) { const n = 200; let s = 0; for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * z; s += 1 / Math.sqrt(OM * (1 + x) ** 3 + 1 - OM); } return (1 + z) * DH * s * z / n; }
+function zOf(D) { let a = 0, b = 20; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (dL(m) < D) a = m; else b = m; } return (a + b) / 2; }
+
+// Estado final (agujeros sin giro): giro de Rezzolla et al. 2008 / Barausse y Rezzolla 2009; energía de Barausse, Morozova y Rezzolla 2012
+function remnant(m1, m2) {
+  const M = m1 + m2, nu = m1 * m2 / M ** 2;
+  const af = nu * (2 * Math.sqrt(3) - 3.5171 * nu + 2.5763 * nu * nu);
+  const Eisco = Math.sqrt(8 / 9), p0 = 0.04827; // energía por unidad de masa en la última órbita estable de Schwarzschild
+  const erad = (1 - Eisco) * nu + 4 * nu * nu * (4 * p0 + Eisco - 1);
+  return { M, nu, af, erad, Mf: M * (1 - erad), Erad: M * erad };
+}
+// Modo fundamental l=m=2 de Kerr (ajuste de Berti, Cardoso y Will 2006): ω·M y factor de calidad Q
+function qnm(a) { const w = 1.5251 - 1.1568 * Math.pow(1 - a, 0.1292), Q = 0.7 + 1.4187 * Math.pow(1 - a, -0.499); return { w, Q }; }
+
+// Sistema completo, con masas "de la fuente" (las que tiene) y "en el detector" (las que medimos: (1+z) veces más)
+function system(m1, m2, Dmpc) {
+  const z = zOf(Dmpc), k = 1 + z, R = remnant(m1, m2), M = m1 + m2, Mc = Math.pow(m1 * m2, 0.6) / Math.pow(M, 0.2);
+  const TM = M * TSUN * k, TMc = Mc * TSUN * k, TMf = R.Mf * TSUN * k; // en segundos, en el detector
+  const q = qnm(R.af), fq = q.w / (2 * Math.PI * TMf), tq = q.Q / (Math.PI * fq);
+  const fisco = 1 / (Math.pow(6, 1.5) * Math.PI * TM); // frecuencia de la onda (el doble de la orbital) en la última órbita estable
+  const D = Dmpc * MPC;
+  const S = { m1, m2, M, Mc, z, D, Dmpc, TM, TMc, TMf, fq, tq, fisco, rem: R, a: R.af, Q: q.Q };
+  // tiempo hasta el choque y fase (aproximación de primer orden, "newtoniana" con emisión de ondas)
+  S.tauOf = (f) => 5 / 256 * Math.pow(Math.PI * f, -8 / 3) * Math.pow(TMc, -5 / 3);
+  S.fOf = (tau) => Math.pow(5 / (256 * tau), 3 / 8) * Math.pow(TMc, -5 / 8) / Math.PI;
+  S.hOf = (f) => 4 * C / D * Math.pow(TMc, 5 / 3) * Math.pow(Math.PI * f, 2 / 3); // amplitud con la orientación ideal
+  S.cycles = (f1, f2) => (Math.pow(f1, -5 / 3) - Math.pow(f2, -5 / 3)) / (32 * Math.pow(Math.PI, 8 / 3) * Math.pow(TMc, 5 / 3)); // ciclos de onda entre f1 y f2
+  S.L = (f) => 32 / 5 * C5G * Math.pow(Math.PI * Mc * TSUN * f * k, 10 / 3); // potencia emitida (fórmula del cuadrupolo); f en el detector
+  S.sepM = (f) => Math.pow(Math.PI * f * TM, -2 / 3); // separación en unidades de GM/c²
+  // Onda completa: espiral hasta fm, unión de dur Δ interpolando frecuencia y amplitud, campaneo después del pico (t = 0)
+  const fm = fisco, Dt = 14 * TM, hm = S.hOf(fm), hp = 1.45 * hm, taum = S.tauOf(fm);
+  S.fm = fm; S.Dt = Dt; S.hPeak = hp; S.tm = -Dt; S.tc = -Dt + taum;
+  S.freq = (t) => t <= -Dt ? S.fOf(S.tc - t) : t <= 0 ? fm + (fq - fm) * Math.pow((t + Dt) / Dt, 2) : fq;
+  S.amp = (t) => { if (t <= -Dt) return S.hOf(S.fOf(S.tc - t)); if (t <= 0) { const u = (t + Dt) / Dt, s = u * u * (3 - 2 * u); return hm + (hp - hm) * s; } return hp * Math.exp(-t / tq); };
+  // fase de la onda: analítica en la espiral, integrada numéricamente después
+  const phiIns = (tau) => -2 * Math.pow(tau / (5 * TMc), 5 / 8);
+  const n = 400, PH = new Float64Array(n + 1); PH[0] = phiIns(taum);
+  for (let i = 1; i <= n; i++) { const t0 = -Dt + Dt * (i - 1) / n, t1 = -Dt + Dt * i / n; PH[i] = PH[i - 1] + Math.PI * (S.freq(t0) + S.freq(t1)) * (t1 - t0); }
+  const phM = PH[n];
+  S.phase = (t) => { if (t <= -Dt) return phiIns(S.tc - t) - phiIns(taum) + PH[0]; if (t <= 0) { const u = (t + Dt) / Dt * n, i = Math.min(n - 1, Math.floor(u)); return PH[i] + (PH[i + 1] - PH[i]) * (u - i); } return phM + 2 * Math.PI * fq * t; };
+  S.h = (t) => S.amp(t) * Math.cos(S.phase(t));
+  return S;
+}
+const api = { G, C, MSUN, MPC, TSUN, C5G, dL, zOf, remnant, qnm, system };
+if (typeof module !== 'undefined') module.exports = api; else root.BBHPhys = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Sección "Fusión de dos agujeros negros": espiral, unión y campaneo, con la onda que llega a la Tierra y su sonido.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const B = window.BBHPhys;
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const sci = (x, d = 1) => { if (!isFinite(x) || x === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(x))); const m = x / 10 ** e; const sup = String(e).replace(/-/g, '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); return `${fmt(m, d)} × 10${sup}`; };
+const tfmt = (s) => { const a = Math.abs(s); return a < 1e-3 ? fmt(a * 1e6, 0) + ' µs' : a < 1 ? fmt(a * 1000, a < 0.01 ? 2 : 1) + ' ms' : a < 120 ? fmt(a, 2) + ' s' : a < 7200 ? fmt(a / 60, 1) + ' min' : a < 172800 ? fmt(a / 3600, 1) + ' h' : fmt(a / 86400, 1) + ' días'; };
+const ffmt = (f) => f < 1 ? fmt(f * 1000, 2) + ' mHz' : fmt(f, f < 100 ? 1 : 0) + ' Hz';
+
+const PRE = [
+  { id: 'gw150914', n: 'GW150914', m1: 36, m2: 29, D: 410, d: 'La primera onda gravitacional detectada, el 14 de septiembre de 2015, por los dos detectores LIGO. Duró unas dos décimas de segundo en la banda del detector.' },
+  { id: 'gw190521', n: 'GW190521', m1: 85, m2: 66, D: 5300, d: 'La fusión más pesada de las primeras campañas: dejó un agujero de unas 142 masas solares, de "masa intermedia". Tan pesada que casi solo se ve la unión y el campaneo.' },
+  { id: 'gw190814', n: 'GW190814', m1: 23, m2: 2.6, D: 241, d: 'Masas muy distintas: el compañero chico (2,6 masas solares) es o la estrella de neutrones más pesada o el agujero negro más liviano conocidos. Con masas tan desiguales casi no gira al final.' },
+  { id: 'iguales', n: 'Dos iguales de 10', m1: 10, m2: 10, D: 400, d: 'Dos agujeros de 10 masas solares, típicos de estrellas grandes que murieron. Más livianos: más vueltas y más agudos que GW150914.' },
+  { id: 'supermasivos', n: 'Supermasivos', m1: 1e6, m2: 1e6, D: 6700, d: 'Dos agujeros de un millón de masas solares, como los de los centros de galaxias que chocan. Su onda dura horas y vibra en milihertz: la buscará el detector espacial LISA, no LIGO.' },
+];
+const BB = { open: false, pre: 'gw150914', m1: 36, m2: 29, D: 410, S: null, ph: 0, play: true, speed: 1, tab: 'ahora', waves: true, near: false, fps: 60, last: 0 };
+const cv = $('#bbhC'), g = cv.getContext('2d');
+
+// ─── Línea de tiempo: el deslizador recorre la fase (ciclos de la onda), que crece siempre ────────────
+function setup() {
+  const S = B.system(BB.m1, BB.m2, BB.D); BB.S = S;
+  S.t0 = S.tc - S.tauOf(Math.max(0.3 * S.fm, 1e-9)); S.t1 = 7 * S.tq;
+  S.p0 = S.phase(S.t0); S.p1 = S.phase(S.t1);
+  S.sep0 = S.sepM(S.freq(S.t0));
+  BB.ph = 0; BB.wave = null; BB.peakFlash = 0;
+}
+function tOfPhase(p) { const S = BB.S, target = S.p0 + p * (S.p1 - S.p0); let a = S.t0, b = S.t1; for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (S.phase(m) < target) a = m; else b = m; } return (a + b) / 2; }
+function now() { return tOfPhase(BB.ph); }
+function stage(t) { const S = BB.S; return t < S.tm ? 'Espiral' : t < 0 ? 'Unión' : 'Campaneo'; }
+
+// ─── Dibujo: la "tela" del espacio vista en perspectiva, con los pozos y las ondas que salen ──────────
+let V = {};
+function proj(x, y, z) { const s = V.k / (1 + y * V.pk); return [V.cx + x * s, V.cy + (y * V.ct - z * V.st) * s]; }
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.RAOQ ? window.RAOQ.scale() : 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const wide = innerWidth >= 860, b = $('#bbhBar').getBoundingClientRect(), top = (wide ? 50 : 100) * dpr, bot = b.top * dpr - 70 * dpr, aw = wide ? W - 384 * dpr : W;
+  const S = BB.S, t = now(), R = BB.near ? Math.max(40, S.sep0 * 3.6) : Math.max(170, S.sep0 * 14); // lejos: entran varias longitudes de onda
+  V = { cx: aw / 2, cy: (top + bot) / 2 + 10 * dpr, k: Math.min(aw * 0.48, (bot - top) * 0.9) / R, ct: Math.cos(1.05), st: Math.sin(1.05), pk: 0.0035 / R * 60 };
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05060b'; g.fillRect(0, 0, W, H);
+  // dónde está cada agujero
+  const f = S.freq(Math.min(t, 0)), orb = S.phase(t) / 2, M = S.M; let sep;
+  if (t < S.tm) sep = S.sepM(f); else if (t < 0) { const u = (t - S.tm) / (-S.tm); sep = S.sepM(S.fm) * (1 - u * u); } else sep = 0;
+  const r1 = sep * BB.m2 / M, r2 = sep * BB.m1 / M, c = Math.cos(orb), s = Math.sin(orb);
+  const bh = t < 0 ? [[r1 * c, r1 * s, BB.m1 / M], [-r2 * c, -r2 * s, BB.m2 / M]] : [[0, 0, S.rem.Mf / M]];
+  // la tela: pozos (profundidad según la masa) + ondas que viajan a la velocidad de la luz (1 M de distancia por cada GM/c³ de tiempo)
+  const N = innerWidth < 860 ? 40 : 56, n = innerWidth < 860 ? 96 : 130, A = BB.waves ? 0.12 * R : 0, TM = S.TM;
+  const zAt = (x, y) => { let z = 0; for (const q of bh) { const dx = x - q[0], dy = y - q[1]; z -= 7 * q[2] / Math.sqrt(dx * dx + dy * dy + 5); }
+    if (A) { const r = Math.hypot(x, y), tr = t - r * TM; if (tr > S.t0 - 5 * (S.t1 - S.t0)) { const amp = S.amp(tr) / S.hPeak, ph = S.phase(tr) - 2 * Math.atan2(y, x);
+      z += A * amp * Math.cos(ph) * Math.sqrt(8 / Math.max(r, 8)); } }
+    return z; };
+  g.lineWidth = 1 * dpr;
+  for (let dir = 0; dir < 2; dir++) for (let i = 0; i <= N; i++) {
+    const u = -R + 2 * R * i / N; g.beginPath(); let zs = 0;
+    for (let j = 0; j <= n; j++) { const v = -R + 2 * R * j / n, x = dir ? v : u, y = dir ? u : v, z = zAt(x, y); zs += Math.abs(z); const p = proj(x, y, z); if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+    const fade = 1 - Math.abs(u) / R; g.strokeStyle = `rgba(${130 + Math.min(110, zs / n * 30)},${170 + Math.min(70, zs / n * 18)},255,${0.12 + 0.35 * fade})`; g.stroke();
+  }
+  // los agujeros: sombra negra (2,6 veces su radio de Schwarzschild) y el borde de luz que rodea la sombra
+  for (const q of bh) { const rs = 2 * q[2] * (t >= 0 ? (1 + Math.sqrt(1 - S.a * S.a)) / 2 : 1), p = proj(q[0], q[1], zAt(q[0], q[1]) * 0.6), rr = Math.max(3 * dpr, 2.6 * rs * V.k);
+    const gr = g.createRadialGradient(p[0], p[1], rr * 0.9, p[0], p[1], rr * 1.9); gr.addColorStop(0, 'rgba(255,200,130,.95)'); gr.addColorStop(0.3, 'rgba(255,140,60,.35)'); gr.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], rr * 1.9, 0, 7); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(p[0], p[1], rr, 0, 7); g.fill(); }
+  if (t >= 0 && t < S.tq * 2) { const p = proj(0, 0, 0), a = 1 - t / (S.tq * 2); g.fillStyle = `rgba(255,240,210,${0.35 * a})`; g.beginPath(); g.arc(p[0], p[1], 40 * dpr * (1 + t / S.tq), 0, 7); g.fill(); }
+  strip(dpr, W, H, aw, t);
+}
+// tira con la onda completa y un cursor: lo que registraría un detector
+function strip(dpr, W, H, aw, t) {
+  const S = BB.S, b = $('#bbhBar').getBoundingClientRect(), h = 54 * dpr, y0 = b.top * dpr - h - 10 * dpr, x0 = (innerWidth >= 860 ? 10 : 10) * dpr, w = (innerWidth >= 860 ? aw - 20 * dpr : W - 20 * dpr);
+  if (!BB.wave || BB.wave.w !== w) { const pts = []; for (let i = 0; i <= 600; i++) { const p = i / 600, tt = tOfPhase(p); pts.push([p, S.h(tt) / S.hPeak]); } BB.wave = { w, pts }; }
+  g.fillStyle = 'rgba(10,12,20,.78)'; g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1 * dpr; roundRect(x0, y0, w, h, 10 * dpr); g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.rect(x0, y0, w * BB.ph, h); g.clip(); line('#f2b35b'); g.restore();
+  g.save(); g.beginPath(); g.rect(x0 + w * BB.ph, y0, w * (1 - BB.ph), h); g.clip(); line('rgba(242,179,91,.28)'); g.restore();
+  const cx = x0 + w * BB.ph; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(cx, y0 + 3 * dpr); g.lineTo(cx, y0 + h - 3 * dpr); g.stroke();
+  g.fillStyle = 'rgba(230,232,240,.8)'; g.font = `${10.5 * dpr}px system-ui, sans-serif`; g.textBaseline = 'top'; g.fillText(`Onda que llega a la Tierra · ${stage(t)} · ${ffmt(BB.S.freq(Math.min(t, 0)))}`, x0 + 8 * dpr, y0 + 4 * dpr);
+  function line(col) { g.strokeStyle = col; g.lineWidth = 1.3 * dpr; g.beginPath(); BB.wave.pts.forEach(([p, v], i) => { const X = x0 + w * p, Y = y0 + h * 0.58 - v * h * 0.36; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); }
+}
+function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// ─── Bucle ───────────────────────────────────────────────────────────────────
+function loop(nowT) {
+  if (!BB.open) return;
+  const dt = Math.min(0.1, (nowT - (BB.last || nowT)) / 1000); BB.last = nowT; if (dt > 0) BB.fps = BB.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(BB.fps);
+  if (BB.play) { // cada ciclo de la onda dura ≈0,7 s en pantalla (cámara lenta variable); el campaneo, más despacio
+    const S = BB.S, cyc = (S.p1 - S.p0) / (2 * Math.PI), t = now(), slow = t > 0 ? 0.55 : 1;
+    BB.ph = Math.min(1, BB.ph + dt * BB.speed * slow / (0.7 * cyc)); if (BB.ph >= 1) { BB.play = false; syncPlay(); } }
+  if (!$('#bbhSlider')._drag) $('#bbhSlider').value = Math.round(BB.ph * 1000); $('#bbhTimeL').textContent = timeLabel();
+  if (innerWidth < 860) { const pn = $('#bbhPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, b = $('#bbhBar'); if (b._b !== bb) { b._b = bb; b.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#bbhBar').style.bottom) $('#bbhBar').style.bottom = '';
+  if ((BB._pt = (BB._pt || 0) + dt) > 0.25) { BB._pt = 0; live(); }
+  try { draw(); } catch (e) { console.error(e); }
+  requestAnimationFrame(loop);
+}
+function timeLabel() { const t = now(); return t < 0 ? '−' + tfmt(-t) : '+' + tfmt(t); }
+function syncPlay() { $('#bbhPlay').textContent = BB.play ? '❚❚' : '▶'; }
+
+// ─── Panel ───────────────────────────────────────────────────────────────────
+const row = (k, l, q) => `<div class="row"><span>${l}</span><b data-v="${k}">—</b>${q ? `<button class="q" data-q="${q}">?</button>` : ''}</div>`;
+const slider = (id, l, min, max, step, v) => `<div class="ctl"><label>${l} <b id="${id}V"></b></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
+const lg = (x) => Math.log10(x);
+function panel() {
+  let h = `<div class="tabs sbtabs">${[['ahora', 'Ahora'], ['sistema', 'Sistema'], ['final', 'Resultado']].map(([k, n]) => `<button data-tab="${k}" class="${BB.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (BB.tab === 'ahora') h += `<div class="nsNow"><h3 id="bbhStage">—</h3><p id="bbhTxt"></p></div>
+    ${row('t', 'Tiempo hasta el pico de la onda', 'bbT')}${row('f', 'Frecuencia de la onda (en la Tierra)', 'bbF')}${row('orb', 'Vueltas por segundo', '')}${row('sep', 'Distancia entre los horizontes', 'bbSep')}${row('v', 'Velocidad del más liviano', 'bbV')}${row('h', 'Estiramiento del espacio al llegar', 'bbH')}${row('lig', 'Cambio de un brazo de LIGO', 'bbLigo')}${row('pro', 'Comparado con un protón', '')}${row('L', 'Potencia en ondas', 'bbL')}
+    <div class="chips"><button data-a="snd">▶ Escuchar el chirrido</button><button data-a="waves" class="${BB.waves ? 'on' : ''}">Ondas en la tela</button><button data-a="near" class="${BB.near ? 'on' : ''}">Acercarse</button></div><p class="note" id="bbhSndNote"></p><p class="note">En la tela, la altura de las ondas está muy exagerada (de verdad son 10²¹ veces más chicas), pero su forma, su largo de onda y su velocidad (la de la luz) son los reales.</p>`;
+  else if (BB.tab === 'sistema') {
+    h += `<h4>Casos reales y ejemplos</h4><div class="chips" id="bbhPre">${PRE.map((p) => `<button data-p="${p.id}" class="${BB.pre === p.id ? 'on' : ''}">${p.n}</button>`).join('')}</div><p id="bbhPreTxt" class="note">${(PRE.find((p) => p.id === BB.pre) || { d: 'Sistema a medida.' }).d}</p>
+      <h4>A medida</h4>${slider('bbM1', 'Masa del primero (M☉)', 0, lg(300), 0.01, lg(BB.m1))}${slider('bbM2', 'Masa del segundo (M☉)', 0, lg(300), 0.01, lg(BB.m2))}${slider('bbD', 'Distancia a la Tierra', 1, 4.3, 0.01, lg(BB.D))}
+      <p class="note">Masas de 1 a 300 soles. Los agujeros no giran antes de juntarse (con giro el resultado cambia un poco).</p>`;
+  } else {
+    h += `${row('mf', 'Masa del agujero final', 'bbMf')}${row('af', 'Giro del agujero final', 'bbAf')}${row('er', 'Energía que se fue en ondas', 'bbE')}${row('ej', 'En joules', '')}${row('es', 'Comparado con el Sol', 'bbSol')}${row('rf', 'Frecuencia del campaneo', 'bbQnm')}${row('rt', 'Se apaga a la mitad cada', 'bbQnm')}
+      <h4>Lo que mide el detector</h4>${row('z', 'Corrimiento al rojo z', 'bbZ')}${row('mc', 'Masa de chirrido (en el detector)', 'bbMc')}${row('band', 'Tiempo desde 20 Hz hasta el choque', 'bbBand')}${row('cyc', 'Ciclos de onda desde 20 Hz', '')}
+      <p class="note">La masa final y el giro salen de ajustes a simulaciones de relatividad numérica; la frecuencia y el tiempo del campaneo, de las vibraciones propias (modos cuasinormales) de un agujero de Kerr.</p>`;
+  }
+  h += `<h4>Fuentes</h4><ul class="src"><li>Abbott et al. (LIGO-Virgo), GW150914 y GW190521</li><li>Rezzolla et al. 2008; Barausse, Morozova y Rezzolla 2012</li><li>Berti, Cardoso y Will 2006</li></ul>`;
+  const el = $('#bbhBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y; live(); sliderLabels();
+}
+const set = (k, v) => { const e = document.querySelector(`#bbhBody [data-v="${k}"]`); if (e) e.textContent = v; };
+const TXT = { Espiral: 'Giran uno alrededor del otro perdiendo energía en ondas gravitacionales. Cada vuelta los acerca un poco y los apura: la onda sube de tono y de volumen (el "chirrido").', 'Unión': 'Los horizontes se tocan y se funden en uno solo, deformado. Es el momento de más potencia: por unos milisegundos brilla en ondas más que todas las estrellas del universo visible juntas.', Campaneo: 'El agujero nuevo vibra como una campana golpeada y se calma en pocos ciclos hasta quedar redondo y girando. El tono y lo rápido que se apaga dependen solo de su masa y su giro.' };
+function live() {
+  const S = BB.S, t = now(), st = stage(t), f = S.freq(Math.min(t, 0)), Mkm = S.M * B.MSUN * B.G / B.C ** 2 / 1000;
+  set('t', t < 0 ? tfmt(-t) : 'ya pasó (' + tfmt(t) + ')'); set('f', ffmt(f)); set('orb', t < 0 ? fmt(f / 2, f < 2 ? 4 : 1) : '—');
+  if (t < S.tm) { const sep = S.sepM(f); set('sep', fmt(Math.max(0, sep - 2) * Mkm, 0) + ' km'); // los dos radios de Schwarzschild suman 2GM/c²
+    set('v', fmt(Math.pow(Math.PI * f * S.TM, 1 / 3) * Math.max(BB.m1, BB.m2) / S.M * 100, 0) + ' % de la luz'); set('L', sci(S.L(f), 2) + ' W'); } // el más liviano es el que más rápido gira set('L', sci(S.L(f), 2) + ' W'); }
+  else { set('sep', t < 0 ? 'se tocan' : 'un solo agujero'); set('v', t < 0 ? 'cerca de la mitad de la luz' : '—'); set('L', t < 0 ? 'cerca del pico (no hay fórmula simple)' : 'bajando rápido'); }
+  const hh = Math.abs(S.amp(Math.max(t, S.t0))); set('h', sci(hh, 1)); set('lig', sci(hh * 4000, 1) + ' m'); set('pro', fmt(1.7e-15 / (hh * 4000), 0) + ' veces más chico');
+  const e = $('#bbhStage'); if (e && e.textContent !== st) { e.textContent = st; $('#bbhTxt').textContent = TXT[st]; }
+  const R = S.rem, EJ = R.Erad * B.MSUN * B.C ** 2;
+  set('mf', fmt(R.Mf, R.Mf > 1e4 ? 0 : 1) + ' M☉'); set('af', fmt(S.a, 3)); set('er', fmt(R.Erad, R.Erad > 1e3 ? 0 : 2) + ' M☉ (' + fmt(R.erad * 100, 1) + ' %)'); set('ej', sci(EJ, 1) + ' J');
+  set('es', fmt(EJ / 1.2e44, 0) + ' veces todo lo que el Sol emite en su vida'); set('rf', ffmt(S.fq)); set('rt', tfmt(S.tq * Math.LN2));
+  set('z', fmt(S.z, 3)); set('mc', fmt(S.Mc * (1 + S.z), 1) + ' M☉');
+  const f20 = Math.min(20, S.fm * 0.999); set('band', S.fm > 20 ? tfmt(S.tauOf(20)) : 'nunca entra en la banda de LIGO'); set('cyc', S.fm > 20 ? fmt(S.cycles(20, S.fm), 0) + ' (hasta el final de la espiral)' : '—');
+}
+function sliderLabels() { const L = (id, v) => { const e = $('#' + id + 'V'); if (e) e.textContent = v; }; L('bbM1', fmt(BB.m1, BB.m1 < 10 ? 1 : 0)); L('bbM2', fmt(BB.m2, BB.m2 < 10 ? 1 : 0)); L('bbD', BB.D >= 1000 ? fmt(BB.D / 1000, 2) + ' Gpc' : fmt(BB.D) + ' Mpc'); }
+
+// ─── Sonido: la onda tal cual, o subida de tono si queda fuera del oído ─────────────────
+let AC = null;
+function sound() {
+  const S = BB.S; AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+  const kf = S.fq < 120 || S.fq > 1500 ? 300 / S.fq : 1, sr = AC.sampleRate, end = 5 * S.tq;
+  let tsA = S.tc - S.tauOf(Math.max(20 / kf, S.fm * 0.05)); tsA = Math.max(tsA, end - 3.5 * kf); // como mucho 3,5 s de audio
+  const n = Math.round((end - tsA) / kf * sr), buf = AC.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  let mx = 0; for (let i = 0; i < n; i++) { const t = tsA + i / sr * kf; d[i] = S.h(t); mx = Math.max(mx, Math.abs(d[i])); }
+  const fade = Math.round(sr * 0.05); for (let i = 0; i < n; i++) { let a = 0.8 / mx; if (i < fade) a *= i / fade; d[i] *= a; }
+  const src = AC.createBufferSource(); src.buffer = buf; src.connect(AC.destination); src.start();
+  const note = $('#bbhSndNote'); if (note) note.textContent = kf === 1 ? `Velocidad real: ${fmt(n / sr, 2)} s, de ${ffmt(S.freq(tsA))} hasta el campaneo a ${ffmt(S.fq)}. Así sonaría si las ondas se pudieran oír.` : `Subido ${fmt(kf, kf < 10 ? 1 : 0)} veces de tono (y acelerado igual) porque la onda real ${S.fq < 120 ? 'es demasiado grave' : 'es demasiado aguda'}: el campaneo real está en ${ffmt(S.fq)}.`;
+}
+
+// ─── Eventos ─────────────────────────────────────────────────────────────────
+$('#bbhBody').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { BB.tab = b.dataset.tab; panel(); return; }
+  if (b.dataset.p) { const p = PRE.find((x) => x.id === b.dataset.p); Object.assign(BB, { pre: p.id, m1: p.m1, m2: p.m2, D: p.D }); setup(); BB.play = true; syncPlay(); panel(); return; }
+  if (b.dataset.a === 'snd') { try { sound(); } catch (err) { const n = $('#bbhSndNote'); if (n) n.textContent = 'Este navegador no deja reproducir sonido.'; } return; }
+  if (b.dataset.a === 'waves') { BB.waves = !BB.waves; b.classList.toggle('on', BB.waves); }
+  if (b.dataset.a === 'near') { BB.near = !BB.near; b.classList.toggle('on', BB.near); } });
+$('#bbhBody').addEventListener('input', (e) => { const id = e.target.id, v = Math.pow(10, +e.target.value); if (!/^bb(M1|M2|D)$/.test(id)) return;
+  if (id === 'bbM1') BB.m1 = v; else if (id === 'bbM2') BB.m2 = v; else BB.D = v; BB.pre = null; for (const b of document.querySelectorAll('#bbhPre button')) b.classList.remove('on');
+  const t = $('#bbhPreTxt'); if (t) t.textContent = 'Sistema a medida.'; sliderLabels(); clearTimeout(BB._st); BB._st = setTimeout(() => { setup(); live(); }, 120); });
+$('#bbhPlay').addEventListener('click', () => { if (!BB.play && BB.ph >= 1) BB.ph = 0; BB.play = !BB.play; syncPlay(); });
+$('#bbhSlider').addEventListener('input', (e) => { e.target._drag = true; BB.ph = +e.target.value / 1000; BB.play = false; syncPlay(); live(); });
+$('#bbhSlider').addEventListener('change', (e) => { e.target._drag = false; });
+$('#bbhSpeed').addEventListener('change', (e) => { BB.speed = +e.target.value; });
+$('#bbhGrip').addEventListener('click', () => $('#bbhPanel').classList.toggle('closed'));
+
+function open() { if (!BB.S) setup(); BB.open = true; window.BBH_OPEN = true; $('#bbh').hidden = false; if (innerWidth < 860) $('#bbhPanel').classList.add('closed'); panel(); syncPlay(); BB.last = 0; requestAnimationFrame(loop); }
+function close() { BB.open = false; window.BBH_OPEN = false; $('#bbh').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+
+Object.assign(window.EXPL || {}, {
+  bbT: ['Tiempo hasta el pico', 'Cuánto falta para el momento de máxima amplitud de la onda, que es cuando se unen. En la espiral se calcula con la fórmula de Einstein para dos masas que pierden energía en ondas: el tiempo que queda depende solo de la frecuencia y de la masa de chirrido.'],
+  bbF: ['Frecuencia de la onda', 'El doble de las vueltas por segundo: la forma de la órbita se repite cada media vuelta. Es la frecuencia medida en la Tierra, más baja que en la fuente por la expansión del universo (factor 1+z).'],
+  bbSep: ['Distancia entre los horizontes', 'Separación entre los centros (de la órbita de Kepler a esa frecuencia) menos los dos radios de Schwarzschild. Al final quedan a unos cientos de kilómetros girando cientos de veces por segundo.'],
+  bbV: ['Velocidad', 'La velocidad relativa entre los dos es v/c = (πGMf/c³)^(1/3) (Kepler); el más liviano se lleva la parte m_grande/M. Al juntarse se acercan a la mitad de la velocidad de la luz.'],
+  bbH: ['Estiramiento del espacio (h)', 'Cuánto se estira y encoge el espacio al pasar la onda: una regla de largo L cambia en h·L. Se calcula con la orientación más favorable (el sistema de frente); en la realidad suele ser algo menos.'],
+  bbLigo: ['LIGO', 'Cada brazo de LIGO mide 4 km. La onda lo estira y encoge en h × 4 km: miles de veces menos que el tamaño de un protón. Se mide con un láser que recorre cada brazo cientos de veces.'],
+  bbL: ['Potencia en ondas', 'Energía por segundo que se va en ondas, con la fórmula del cuadrupolo: (32/5)·(c⁵/G)·(πGM_c f/c³)^(10/3). En la unión crece mucho más: para GW150914 el pico fue de 3,6 × 10⁴⁹ W.'],
+  bbMf: ['Masa final', 'La suma de las masas menos la energía que se llevaron las ondas (E = mc²). Sale de un ajuste a simulaciones de relatividad numérica.'],
+  bbAf: ['Giro final', 'Aunque ninguno giraba, el agujero final gira: hereda el giro de la órbita. Con masas iguales llega a 0,69 del máximo posible.'],
+  bbE: ['Energía radiada', 'Para masas iguales se va cerca del 5 % de la masa total, la conversión de masa en energía más eficiente conocida después de la aniquilación de materia y antimateria.'],
+  bbSol: ['Comparado con el Sol', 'El Sol emite unos 3,8 × 10²⁶ W durante unos 10 000 millones de años: ≈1,2 × 10⁴⁴ J en toda su vida.'],
+  bbQnm: ['Campaneo', 'El agujero final vibra en su "modo cuasinormal" principal (l = m = 2). Su tono y cuánto dura dependen solo de la masa y el giro: medirlos es pesar el agujero negro. Ajuste de Berti, Cardoso y Will (2006).'],
+  bbZ: ['Corrimiento al rojo', 'Mientras la onda viaja, el universo se expande y la estira: todo llega más grave y más lento en un factor 1 + z. Por eso las masas "en el detector" parecen (1 + z) veces mayores.'],
+  bbMc: ['Masa de chirrido', '(m₁m₂)^(3/5)/(m₁+m₂)^(1/5): la combinación de masas que fija cómo sube el tono durante la espiral. Es lo primero y lo mejor que se mide de cada detección.'],
+  bbBand: ['Banda de LIGO', 'LIGO escucha desde unos 20 Hz. Los sistemas livianos pasan segundos subiendo de tono en la banda; los muy pesados entran casi en la unión.'],
+});
+window.BBH_UI = { open, close, metrics: () => { const t = now(); return [['Etapa', stage(t)], ['Tiempo', timeLabel()], ['Frecuencia', ffmt(BB.S.freq(Math.min(t, 0)))], ['Cuadros/s', Math.round(BB.fps)]]; }, _BB: BB, _setup: setup };
+})();
+</script>
 <script>// Sección "Acerca de": cómo funciona y qué explica cada parte de RAO, desde lo básico, con ecuaciones y fuentes.
 (function () {
 'use strict';
@@ -6106,6 +6408,28 @@ ${E('p=\\frac{r\\,\\sin i}{v(r)}=\\text{constante}', 'p = r·sen(i)/v(r) = const
 <p>Se integra ${m('\\ddot x=-g(|x|)', 'aceleración = −g(|x|)')} con la gravedad de cada profundidad. Con densidad pareja la gravedad adentro sería ${m('g=g_0\\,r/R', 'g = g₀·r/R')}, un resorte perfecto, y el viaje duraría ${m('\\pi\\sqrt{R^3/GM}', 'π·√(R³/GM)')} ≈ 42 min. Con la densidad real, 38 min.</p>
 ${box('Qué es exacto y qué no', '<p>La densidad, las velocidades, la gravedad y la presión son las del modelo PREM: un promedio de toda la Tierra (debajo de un continente o de un océano cambian un poco). La temperatura es aproximada. Los rayos sísmicos no incluyen reflexiones, conversiones entre ondas P y S ni la difracción en el borde del núcleo.</p>')}` });
 
+S.push({ id: 'bbh', t: 'Fusión de dos agujeros negros', h: `
+<p><b>Qué ves:</b> dos agujeros negros que giran uno alrededor del otro, se acercan, se funden y el agujero nuevo vibra hasta calmarse. La tela muestra las ondas gravitacionales saliendo a la velocidad de la luz; abajo, la onda que llegaría a la Tierra.</p>
+<h3>Por qué se acercan</h3>
+<p>Una masa que gira cambia el espacio a su alrededor de una forma que se propaga: una <b>onda gravitacional</b>. Esas ondas se llevan energía, y al perderla la órbita se achica. La potencia que se va la da la fórmula del cuadrupolo de Einstein:</p>
+${E('L=\\frac{32}{5}\\frac{c^5}{G}\\left(\\frac{\\pi G\\mathcal M f}{c^3}\\right)^{10/3}', 'L = (32/5)·(c⁵/G)·(π·G·M_c·f/c³)^(10/3)')}
+<p>donde ${m('f', 'f')} es la frecuencia de la onda (el doble de las vueltas por segundo) y ${m('\\mathcal M=(m_1m_2)^{3/5}/(m_1+m_2)^{1/5}', 'M_c = (m₁m₂)^(3/5)/(m₁+m₂)^(1/5)')} la <b>masa de chirrido</b>.</p>
+<h3>El chirrido</h3>
+<p>Con esa pérdida de energía y la ley de Kepler sale cuánto falta para el choque cuando la onda tiene frecuencia ${m('f', 'f')}:</p>
+${E('\\tau=\\frac{5}{256}\\,(\\pi f)^{-8/3}\\left(\\frac{G\\mathcal M}{c^3}\\right)^{-5/3}', 'τ = (5/256)·(πf)^(−8/3)·(G·M_c/c³)^(−5/3)')}
+<p>Al revés: a medida que ${m('\\tau', 'τ')} se achica, ${m('f', 'f')} y la amplitud suben cada vez más rápido. Eso es el "chirrido", y su forma dice directamente la masa de chirrido. La amplitud con la orientación más favorable es ${m('h=\\frac{4}{D}\\left(\\frac{G\\mathcal M}{c^2}\\right)^{5/3}\\left(\\frac{\\pi f}{c}\\right)^{2/3}', 'h = (4/D)·(G·M_c/c²)^(5/3)·(π·f/c)^(2/3)')}.</p>
+<h3>La unión</h3>
+<p>Cerca de la última órbita estable (unas 6 GM/c² de separación) la aproximación deja de valer: lo que pasa ahí solo lo resuelve la relatividad numérica, con supercomputadoras. El programa usa sus <b>resultados resumidos en fórmulas</b>: el giro final para agujeros sin giro inicial,</p>
+${E('a_f=\\nu\\,(2\\sqrt3-3{,}5171\\,\\nu+2{,}5763\\,\\nu^2),\\qquad \\nu=\\frac{m_1m_2}{(m_1+m_2)^2}', 'a_f = ν·(2√3 − 3,5171·ν + 2,5763·ν²), con ν = m₁m₂/(m₁+m₂)²')}
+<p>(0,686 para masas iguales) y la energía radiada (cerca del 4,8 % de la masa para masas iguales). La forma de la onda en la unión es una interpolación suave entre la espiral y el campaneo: <b>aproximada</b>, no sale de una simulación.</p>
+<h3>El campaneo</h3>
+<p>El agujero nuevo, deformado, vibra en sus <b>modos cuasinormales</b> y se calma. El principal tiene una frecuencia y un tiempo de apagado que dependen solo de su masa y su giro (por eso medirlos es "pesar" el agujero):</p>
+${E('h(t)=h_0\\,e^{-t/\\tau}\\cos(2\\pi f_{qnm}t),\\qquad \\tau=\\frac{Q}{\\pi f_{qnm}}', 'h(t) = h₀·e^(−t/τ)·cos(2π·f·t), con τ = Q/(π·f)')}
+<p>con ${m('f_{qnm}', 'f')} y ${m('Q', 'Q')} de los ajustes de Berti, Cardoso y Will a los cálculos de Kerr. Para GW150914 da unos 250 Hz y 4 ms, como se midió.</p>
+<h3>El universo que se expande</h3>
+<p>Las ondas viajan cientos de millones de años y el universo se estira mientras tanto: llegan ${m('1+z', '1+z')} veces más lentas y graves. El corrimiento ${m('z', 'z')} sale de la distancia con el modelo cosmológico estándar (Planck 2018), y todo lo que se ve "en el detector" está corregido por ese factor.</p>
+${box('Qué es exacto y qué no', '<p>La espiral usa la aproximación de primer orden, buena lejos de la unión. La masa y el giro finales tienen errores de alrededor del 1 % frente a la relatividad numérica para agujeros sin giro. La unión está interpolada. Los agujeros reales pueden girar e inclinar la órbita, y eso cambia un poco todo.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -6121,6 +6445,13 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Ondas gravitacionales</h3>
+<ul class="src2">
+<li>${L('https://arxiv.org/abs/1602.03837', 'Abbott et al. 2016, "Observation of Gravitational Waves from a Binary Black Hole Merger"')} — GW150914.</li>
+<li>${L('https://arxiv.org/abs/2009.01075', 'Abbott et al. 2020, GW190521')} — la fusión de 150 masas solares.</li>
+<li>${L('https://arxiv.org/abs/0712.3541', 'Rezzolla et al. 2008, giro final')} y ${L('https://arxiv.org/abs/1206.3803', 'Barausse, Morozova y Rezzolla 2012, energía radiada')}.</li>
+<li>${L('https://arxiv.org/abs/gr-qc/0512160', 'Berti, Cardoso y Will 2006, modos cuasinormales')} — el campaneo.</li>
 </ul>
 <h3>Interior de la Tierra</h3>
 <ul class="src2">
@@ -6210,6 +6541,81 @@ $('#aboutTocBtn').addEventListener('click', () => $('#aboutToc').classList.toggl
 window.ABOUT_UI = { open, close, sections: S, metrics: () => { const st = $('#aboutBody').scrollTop, secs = [...document.querySelectorAll('#aboutBody section')]; let cur = secs[0]; for (const s of secs) if (s.offsetTop - 80 <= st) cur = s; return [['Leyendo', cur ? cur.querySelector('h2').textContent : '—'], ['Fórmulas', window.katex ? 'dibujadas' : 'texto simple']]; } };
 })();
 </script>
+<script>// La "O" de RAO: un agujero negro de Schwarzschild trazado rayo por rayo en un canvas chico.
+// Cada píxel sigue un rayo de luz con la ecuación exacta de Schwarzschild escrita como fuerza
+// con M = 1 la fuerza es x'' = −3·h²·x/r⁵ (h = |x × v|, unidades G = c = M = 1). Así se ve la lente (estrellas corridas, anillo de fotones) y un disco chico.
+(function () {
+'use strict';
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float; uniform vec2 uR; uniform float uT; out vec4 o;
+float hash(vec3 p){ p = fract(p * 0.3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+vec3 sky(vec3 d){ // estrellas puntuales en una grilla sobre la esfera, y una banda tenue
+  vec3 c = vec3(0.0); float s = 60.0; vec3 q = d * s, i = floor(q), f = fract(q) - 0.5;
+  float h = hash(i); if (h > 0.965) { float r = length(f); c += vec3(1.0, 0.92, 0.82) * smoothstep(0.18, 0.0, r) * (h - 0.965) * 40.0; }
+  return c;
+}
+vec3 bb(float t){ t = clamp(t, 0.0, 1.0); return mix(vec3(0.9, 0.25, 0.04), vec3(1.0, 0.86, 0.6), t * t); } // de naranja profundo a amarillo pálido // color aproximado de cuerpo negro (t: caliente 0..1)
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uR) / (0.5 * uR.y);
+  float inc = 1.40; // inclinado: la luz del disco de atrás se dobla por arriba y por abajo y dibuja la O
+  vec3 cam = vec3(0.0, sin(1.5708 - inc) * 26.0, -cos(1.5708 - inc) * 26.0);
+  vec3 fw = normalize(-cam), rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)), up = cross(fw, rt);
+  vec3 v = normalize(fw + (uv.x * rt + uv.y * up) * 0.42), x = cam;
+  float h2 = dot(cross(x, v), cross(x, v));
+  vec3 col = vec3(0.0); float tr = 1.0; float py = x.y; float hole = 0.0;
+  for (int k = 0; k < 260; k++) {
+    float r = length(x); if (r < 2.02) { hole = tr; tr = 0.0; break; }
+    if (r > 40.0 && dot(x, v) > 0.0) break;
+    float dt = clamp(0.08 * r, 0.04, 1.2);
+    vec3 a = -3.0 * h2 * x / pow(r, 5.0); // con M = 1: el radio de Schwarzschild es 2
+    v += a * dt; x += v * dt;
+    if (py * x.y < 0.0) { // cruzó el plano del disco
+      vec3 c = x - v * dt * (x.y / (x.y - py)); float rc = length(c.xz);
+      if (rc > 6.0 && rc < 9.5) {
+        float T = pow(6.0 / rc, 0.75) * pow(max(1.0 - sqrt(6.0 / rc), 0.0), 0.25) * 2.6;
+        vec3 vel = normalize(vec3(-c.z, 0.0, c.x)) * sqrt(1.0 / max(rc - 3.0, 0.5));   // velocidad orbital
+        float g = sqrt(1.0 - 3.0 / rc) / (1.0 - dot(vel, -normalize(v)));                // corrimiento Doppler y gravitatorio
+        float ang = atan(c.z, c.x) - uT * pow(rc, -1.5) * 6.0;
+        float stripes = 0.65 + 0.35 * sin(ang * 3.0 + rc * 2.2) * sin(rc * 5.0 - ang);
+        float I = T * pow(g, 4.0) * stripes * smoothstep(9.5, 7.8, rc);
+        col += tr * bb(T * g * 0.55) * I * 1.3; tr *= 0.3;
+      }
+    }
+    py = x.y;
+  }
+  if (tr > 0.0) col += tr * sky(normalize(v));
+  col = 1.0 - exp(-col * 1.4);
+  float edge = smoothstep(1.0, 0.8, length(uv)); // borde suave para que se funda con la página
+  float lum = max(col.r, max(col.g, col.b));
+  o = vec4(pow(col, vec3(0.8)), edge * clamp(max(hole, lum * 2.5), 0.0, 1.0)); // la sombra es negra y opaca; el cielo, transparente
+}`;
+function make(cv) {
+  const gl = cv.getContext('webgl2', { premultipliedAlpha: false, alpha: true, antialias: false });
+  if (!gl) return null;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const uR = gl.getUniformLocation(p, 'uR'), uT = gl.getUniformLocation(p, 'uT');
+  return (t) => { const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p); gl.uniform2f(uR, w, h); gl.uniform1f(uT, t); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+}
+// respaldo sin WebGL2: un anillo dibujado
+function flat(cv) { const g = cv.getContext('2d'); return () => { const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr); cv.width = cv.height = w; const c = w / 2;
+  const gr = g.createRadialGradient(c, c, w * 0.18, c, c, w * 0.48); gr.addColorStop(0, '#000'); gr.addColorStop(0.42, '#000'); gr.addColorStop(0.5, '#ffd9a0'); gr.addColorStop(0.65, 'rgba(255,140,50,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }; }
+let draw = null, on = false, t0 = 0, failed = false;
+function start() { const cv = document.getElementById('homeO'); if (!cv) return;
+  if (!draw) { try { draw = make(cv); } catch (e) { console.warn('O de RAO sin WebGL2:', e.message); draw = null; failed = true; } if (!draw) draw = flat(cv); }
+  on = true; t0 = performance.now(); const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = 0; const loop = (now) => { if (!on) return; if (now - last > 40) { last = now; draw((now - t0) / 1000); } if (!still) requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+function stop() { on = false; }
+window.HOME_BH = { start, stop, get failed() { return failed; } };
+})();
+</script>
 <script>// Interfaz común: menú de secciones con vista previa, botón ☰ y cabina de métricas en vivo.
 (function () {
 'use strict';
@@ -6231,6 +6637,9 @@ const SECTIONS = [
   { id: 'geo', t: 'Viaje al centro de la Tierra', d: 'Bajá capa por capa hasta el centro con los datos reales del interior: presión, temperatura, densidad, gravedad y velocidad de las ondas. Mirá cómo viajan las ondas de un sismo y caé por un túnel que atraviesa el planeta.',
     learn: ['Por qué sabemos que el núcleo externo es líquido', 'Por qué la gravedad sube antes de bajar', 'Cuánto tardarías en atravesar la Tierra cayendo'],
     p: svg('<rect width="120" height="80" fill="#07080c"/><circle cx="60" cy="44" r="34" fill="#b6441f"/><circle cx="60" cy="44" r="18.6" fill="#e86a1c"/><circle cx="60" cy="44" r="6.5" fill="#ffd36a"/><circle cx="60" cy="44" r="34" fill="none" stroke="#7b6a5a" stroke-width="1.5"/><line x1="60" y1="10" x2="60" y2="30" stroke="#fff" stroke-dasharray="2 2"/><circle cx="60" cy="30" r="2.5" fill="#f2b35b"/>') },
+  { id: 'bbh', t: 'Fusión de dos agujeros negros', d: 'Dos agujeros negros giran cada vez más rápido, se funden y el nuevo "campanea" hasta calmarse. Mirá las ondas gravitacionales saliendo, la señal que llega a la Tierra y escuchá su chirrido. Con casos reales como GW150914.',
+    learn: ['Qué son las ondas gravitacionales y cómo se detectan', 'Por qué la señal sube de tono (el chirrido)', 'Cuánta masa se convierte en energía'],
+    p: svg('<rect width="120" height="80" fill="#05060b"/><g fill="none" stroke="#7fa6e8" stroke-width=".7" opacity=".7"><path d="M60 40 m-30 0 a30 13 0 1 0 60 0 a30 13 0 1 0 -60 0"/><path d="M60 40 m-46 0 a46 20 0 1 0 92 0 a46 20 0 1 0 -92 0"/></g><circle cx="50" cy="40" r="5" fill="#000" stroke="#ffb066" stroke-width="1.5"/><circle cx="71" cy="40" r="4.2" fill="#000" stroke="#ffb066" stroke-width="1.5"/><path d="M6 72 q6 -6 12 0 t10 0 t8 0 t6 0 t4 0 t3 0 t3 -2 t4 2 t6 0" fill="none" stroke="#f2b35b" stroke-width="1"/>') },
   { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
   { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
@@ -6269,6 +6678,7 @@ function closeAll() {
   if (window.ABOUT_OPEN) window.ABOUT_UI.close();
   if (window.SB_OPEN || window.SOLAR_OPEN) window.SB_UI.close();
   if (window.GEO_OPEN) window.GEO_UI.close();
+  if (window.BBH_OPEN) window.BBH_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -6283,6 +6693,7 @@ function go(id, keepMenu) {
   else if (id === 'sb') window.SB_UI.open();
   else if (id === 'solar') window.SB_UI.openSolar();
   else if (id === 'geo') window.GEO_UI.open();
+  else if (id === 'bbh') window.BBH_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id; if (id !== 'about') { try { localStorage.setItem('raoLast', id); } catch (e) { /* sin almacenamiento */ } }
   if (HM.on) home(false);
@@ -6310,6 +6721,7 @@ function metrics() {
   if (R.cur === 'sb' && window.SB_UI) return window.SB_UI.metrics();
   if (R.cur === 'solar' && window.SB_UI) return window.SB_UI.solarMetrics();
   if (R.cur === 'geo' && window.GEO_UI) return window.GEO_UI.metrics();
+  if (R.cur === 'bbh' && window.BBH_UI) return window.BBH_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');
@@ -6348,43 +6760,33 @@ for (const btn of ['#labBack', '#orbBack', '#funBack']) $(btn).addEventListener(
 
 // ─── Página de inicio ─────────────────────────────────────────────────────────
 const HM = { on: false, t0: 0, stars: null };
+const SHORT = { bh: 'Kerr en tiempo real', ray: 'Rayos de luz curvados', sb: 'Armá y rompé sistemas', solar: 'Los planetas hoy', geo: 'Del suelo al núcleo', bbh: 'Ondas gravitacionales', lab: 'Espaguetificación', ana: '46 astros por dentro', ns: 'De supergigante a púlsar' };
 function home(show) {
   $('#home').hidden = !show; HM.on = show; window.HOME_OPEN = show;
-  if (!show) return;
+  if (!show) { if (window.HOME_BH) window.HOME_BH.stop(); return; }
   let last = null; try { last = localStorage.getItem('raoLast'); } catch (e) { /* sin almacenamiento */ }
-  const b = $('#homeLast'), s = last && SECTIONS.find((x) => x.id === last && !x.soon);
-  b.hidden = !s; if (s) { b.textContent = 'Seguir en ' + s.t; b.dataset.go = s.id; }
+  const b = $('#homeLast'), s = last && SECTIONS.find((x) => x.id === last && !x.soon && !x.hide);
+  b.hidden = !s; if (s) { b.querySelector('b').textContent = 'Seguir en ' + s.t; b.dataset.go = s.id; }
+  $('.homeCTA').classList.toggle('one', !s);
+  if (!$('#homeQuick').children.length) $('#homeQuick').innerHTML = SECTIONS.filter((x) => !x.hide && !x.soon && x.id !== 'about').map((x) => `<button data-go="${x.id}"><div class="qp">${x.p.replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</div><div class="qt"><b>${x.t}</b><small>${SHORT[x.id] || ''}</small></div></button>`).join('');
+  if (window.HOME_BH) window.HOME_BH.start();
   HM.t0 = performance.now(); requestAnimationFrame(homeDraw);
 }
-function homeDraw(now) {
+function homeDraw(now) { // fondo: estrellas que titilan apenas
   if (!HM.on) return; const c = $('#homeC'), g = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; HM.stars = null; }
-  if (!HM.stars) { HM.stars = []; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) HM.stars.push([rnd() * W, rnd() * H, rnd() * 1.4 + .3, rnd() * 6.28]); }
+  if (!HM.stars) { HM.stars = []; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 220; i++) HM.stars.push([rnd() * W, rnd() * H, (rnd() * 1.3 + .3) * dpr, rnd() * 6.28, rnd() * 0.6 + 0.4]); }
   const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, t = still ? 0 : (now - HM.t0) / 1000;
-  g.fillStyle = '#030409'; g.fillRect(0, 0, W, H);
-  // agujero negro de fondo: centro corrido a la derecha en la PC y arriba en el celu
-  const wide = innerWidth >= 860, cx = wide ? W * 0.72 : W * 0.5, cy = wide ? H * 0.5 : Math.min(H * 0.17, 150 * dpr), R = wide ? Math.min(W, H) * 0.13 : Math.min(W * 0.13, 52 * dpr);
-  for (const st of HM.stars) { const dx = st[0] - cx, dy = st[1] - cy, d = Math.hypot(dx, dy) || 1, k = 1 + (R * R * 1.6) / (d * d); // las estrellas cercanas se ven corridas hacia afuera (lente)
-    const x = cx + dx * k, y = cy + dy * k, a = 0.35 + 0.35 * Math.sin(st[3] + t * 0.8); g.fillStyle = `rgba(220,228,255,${a})`; g.fillRect(x, y, st[2] * dpr, st[2] * dpr); }
-  const disk = (back) => { g.save(); g.translate(cx, cy); g.scale(1, 0.28); g.rotate(back ? 0 : 0);
-    for (let i = 0; i < 3; i++) { const r = R * (1.7 + i * 0.55), gr = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.15); gr.addColorStop(0, 'rgba(255,190,110,0)'); gr.addColorStop(0.5, `rgba(255,${170 - i * 30},${90 - i * 20},${(back ? 0.55 : 0.75) - i * 0.14})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
-      g.fillStyle = gr; g.beginPath(); if (back) g.arc(0, 0, r * 1.15, Math.PI, 2 * Math.PI); else g.arc(0, 0, r * 1.15, 0, Math.PI); g.lineTo(0, 0); g.fill(); }
-    g.restore(); };
-  disk(true);
-  // anillo de fotones y la luz del disco de atrás doblada por encima
-  const ring = g.createRadialGradient(cx, cy, R * 0.95, cx, cy, R * 1.45); ring.addColorStop(0, 'rgba(255,220,160,.95)'); ring.addColorStop(0.25, 'rgba(255,170,80,.55)'); ring.addColorStop(1, 'rgba(255,120,40,0)');
-  g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, R * 1.45, 0, 7); g.fill();
-  g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
-  disk(false);
-  // un poco de brillo que gira en el disco (efecto Doppler: el lado que viene hacia nosotros brilla más)
-  g.save(); g.translate(cx, cy); g.scale(1, 0.28); const ph = t * 0.6; for (let i = 0; i < 18; i++) { const a = ph + i * 0.35, r = R * (1.7 + (i % 3) * 0.5), x = Math.cos(a) * r, y = Math.sin(a) * r; if (y < 0) continue; const boost = 0.25 + 0.45 * Math.max(0, -Math.cos(a)); g.fillStyle = `rgba(255,230,180,${boost})`; g.beginPath(); g.arc(x, y, 2.2 * dpr / 0.28 * 0.3, 0, 7); g.fill(); } g.restore();
-  if (!still) requestAnimationFrame(homeDraw);
+  g.clearRect(0, 0, W, H);
+  for (const st of HM.stars) { const a = st[4] * (0.45 + 0.3 * Math.sin(st[3] + t * 0.7)); g.fillStyle = `rgba(220,228,255,${a})`; g.fillRect(st[0], st[1], st[2], st[2]); }
+  if (!still) setTimeout(() => requestAnimationFrame(homeDraw), 80); // 12 cuadros por segundo alcanzan para el titileo
 }
+$('#homeQuick').addEventListener('click', (e) => { const c = e.target.closest('[data-go]'); if (c) { home(false); go(c.dataset.go); } });
 $('#homeGo').addEventListener('click', () => { home(false); menu(true); });
 $('#homeLast').addEventListener('click', (e) => { home(false); go(e.currentTarget.dataset.go); });
 $('#homeAbout').addEventListener('click', () => { home(false); go('about'); });
 $('#menuHome').addEventListener('click', () => { menu(false); home(true); });
-addEventListener('resize', () => { if (HM.on && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(homeDraw); });
+addEventListener('resize', () => { if (HM.on) requestAnimationFrame(homeDraw); });
 
 const start = (location.hash || '').slice(1);
 if (NAME[start] && !SECTIONS.find((s) => s.id === start).soon) go(start); else { R.cur = 'bh'; document.body.dataset.sec = 'bh'; $('#secName').textContent = NAME.bh; cockpit(); if (start === 'menu') menu(true); else home(true); }

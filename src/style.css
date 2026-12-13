@@ -396,21 +396,66 @@ button { transition: background .15s, border-color .15s, color .15s; }
 #geo[hidden] { display: none; }
 
 /* Página de inicio */
-#home { position: fixed; inset: 0; z-index: 11; background: #030409; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#home { position: fixed; inset: 0; z-index: 11; background: radial-gradient(120% 80% at 50% 0%, #0b0d18 0%, #030409 60%); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #home[hidden] { display: none; }
-#homeC { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#homeIn { position: relative; max-width: 640px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 32px; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; box-sizing: border-box; }
-#homeIn h1 { font-size: clamp(56px, 14vw, 96px); letter-spacing: .12em; margin: 0; color: var(--acc); line-height: 1; text-shadow: 0 0 30px rgba(242, 179, 91, .35); }
-.homeSub { margin: 6px 0 14px; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; color: var(--dim); }
-.homePitch { font-size: 16px; line-height: 1.55; margin: 0 0 18px; color: #e6e8f0; }
-.homeBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-.homeBtns button { padding: 12px 18px; font-size: 15px; border-radius: 12px; }
-.homeBtns button.primary { background: var(--acc); color: #1a1206; font-weight: 600; }
-.homeBtns button[hidden] { display: none; }
-.homeFacts { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
-.homeFacts li { background: rgba(14, 16, 24, .72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(6px); }
+#homeC { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#homeIn { position: relative; max-width: 1040px; margin: 0 auto; padding: max(26px, calc(env(safe-area-inset-top) + 18px)) 18px max(26px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+.homeHero { text-align: center; padding: 4vh 0 10px; }
+.logo { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: .02em; font-size: clamp(76px, 22vw, 150px); line-height: 1; font-weight: 800; letter-spacing: .04em; color: #f6c27a; text-shadow: 0 0 34px rgba(242, 179, 91, .3); }
+.logo span { display: inline-block; }
+#homeO { width: 1.06em; height: 1.06em; margin: -.06em -.1em -.06em -.02em; display: inline-block; }
+.homeTitle { margin: 8px 0 0; font-size: clamp(17px, 4.6vw, 30px); font-weight: 600; letter-spacing: .16em; white-space: nowrap; text-transform: uppercase; color: #e9ecf5; }
+.homePitch { max-width: 620px; margin: 14px auto 22px; font-size: 16px; line-height: 1.6; color: #c9cedb; }
+.homeCTA { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
+.homeCTA button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 14px 18px; border-radius: 16px; min-height: 64px; }
+.homeCTA button b { font-size: 17px; } .homeCTA button small { font-size: 12.5px; opacity: .8; font-weight: 400; }
+.homeCTA .primary { background: linear-gradient(135deg, #f6c27a, #e9953f); color: #1a1206; border: 0; box-shadow: 0 8px 28px rgba(233, 149, 63, .25); }
+.homeCTA .ghost { background: rgba(20, 23, 34, .8); border: 1px solid var(--line); }
+.homeCTA button[hidden] { display: none; }
+.homeSec { margin-top: 30px; }
+.homeSec h3, .homeFacts + .homeFoot { }
+.homeSec h3 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); margin: 0 0 10px; }
+#homeQuick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+#homeQuick button { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 14px; background: rgba(16, 18, 27, .85); border: 1px solid var(--line); text-align: left; min-height: 132px; }
+#homeQuick .qp { height: 78px; overflow: hidden; } #homeQuick .qp svg { width: 100%; height: 100%; display: block; }
+#homeQuick .qt { padding: 8px 10px 10px; } #homeQuick b { display: block; font-size: 13.5px; line-height: 1.25; } #homeQuick small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 2px; line-height: 1.3; }
+#homeQuick button:active { transform: scale(.98); }
+.homeFacts { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 8px; }
+.homeFacts li { background: rgba(14, 16, 24, .72); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; }
 .homeFacts b { display: block; font-size: 13px; color: var(--acc); margin-bottom: 2px; }
 .homeFacts span { font-size: 13px; line-height: 1.45; color: #cfd3de; }
-.homeFoot { margin: 6px 0 0; } .homeFoot .link { background: none; border: 0; padding: 4px 0; color: var(--dim); text-decoration: underline; font-size: 13px; }
-@media (min-width: 860px) { #homeIn { justify-content: center; margin-left: 6vw; } .homeFacts { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 859px) { #homeIn { padding-top: max(300px, calc(env(safe-area-inset-top) + 300px)); } }
+.homeFoot { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.homeFoot button { padding: 10px 16px; border-radius: 12px; background: rgba(20, 23, 34, .8); }
+.homeFoot .note { max-width: 520px; font-size: 12px; }
+@media (min-width: 700px) { #homeQuick { grid-template-columns: repeat(4, 1fr); } .homeFacts { grid-template-columns: repeat(3, 1fr); } .homeCTA { grid-template-columns: 1fr 1fr; max-width: 640px; } .homeCTA button:only-of-type, .homeCTA #homeLast[hidden] ~ * { } }
+@media (hover: hover) { #homeQuick button:hover { border-color: rgba(242, 179, 91, .55); } .homeCTA .ghost:hover, .homeFoot button:hover { border-color: rgba(242, 179, 91, .55); } }
+.homeCTA.one { grid-template-columns: 1fr !important; max-width: 520px; }
+
+/* Fusión de agujeros negros */
+#bbh { position: fixed; inset: 0; z-index: 7; background: #05060a; }
+#bbhC { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#bbhTop { position: absolute; z-index: 2; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; top: max(10px, env(safe-area-inset-top)); }
+#bbhTop .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
+#bbhTop .seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#bbhTop .seg button { border: 0; padding: 6px 9px; font-size: 13px; white-space: nowrap; flex: none; }
+#bbhTop > button { background: var(--panel); padding: 6px 10px; }
+#bbhTop > button.on { background: var(--acc); color: #1a1206; }
+#bbhBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#bbhBar input { flex: 1; min-width: 60px; }
+#bbhBar select { width: auto; padding: 4px 6px; }
+#bbhTimeL { font-size: 12px; color: var(--acc); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#bbhPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#bbhBody p { font-size: 13px; line-height: 1.5; }
+@media (min-width: 860px) { #bbhPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #bbhGrip { display: none; } #bbhTop { right: 384px; } #bbhBar { right: 384px; bottom: 12px; } }
+@media (max-width: 859px) {
+  #bbhTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #bbhPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #bbhPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #bbhGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #bbhGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #bbhBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#bbh[hidden] { display: none; }
+#bbhBody .chips button.on { background: var(--acc); color: #1a1206; }
+#bbhBody .ctl label b { color: var(--acc); font-weight: 600; }

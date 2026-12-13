@@ -91,10 +91,16 @@ with sync_playwright() as p:
     assert pg.evaluate("window.SOLAR_OPEN") is True, 'el sistema solar no abrió'
     for s in ['#ssScale', '#ssOrb', '#ssSpeed', '#ssToday', '#sbPlay']: chk(s)
     chk('#ssScale', True); chk('#ssToday', True)
+    chk('#menuBtn', True); chk('#menuGrid [data-go=bbh]', True); pg.wait_for_timeout(600)
+    assert pg.evaluate('window.BBH_OPEN') is True, 'la fusión no abrió'
+    for s in ['#bbhPlay', '#bbhSlider', '#bbhSpeed']: chk(s)
+    if W < 860: chk('#bbhGrip', True)
+    chk('#bbhBody [data-tab=sistema]', True); chk('#bbhBody [data-p=gw190521]', True); chk('#bbhBody [data-tab=final]', True); chk('#bbhBody [data-tab=ahora]', True); chk('#bbhBody [data-a=near]', True)
+    if W < 860: chk('#bbhGrip', True)
     chk('#menuBtn', True); chk('#menuHome', True)
     assert pg.is_visible('#home'), 'Inicio no volvió a la página de inicio'
     chk('#homeLast', True); pg.wait_for_timeout(400)
-    assert pg.evaluate("document.body.dataset.sec") == 'solar', 'Seguir no volvió a la última sección'
+    assert pg.evaluate("document.body.dataset.sec") == 'bbh', 'Seguir no volvió a la última sección'
     print('  errores de página:', errs[:5])
     print('RESULTADO', 'OK' if bad == 0 and not errs else f'{bad} problemas')
     br.close()

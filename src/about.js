@@ -235,6 +235,28 @@ ${E('p=\\frac{r\\,\\sin i}{v(r)}=\\text{constante}', 'p = r·sen(i)/v(r) = const
 <p>Se integra ${m('\\ddot x=-g(|x|)', 'aceleración = −g(|x|)')} con la gravedad de cada profundidad. Con densidad pareja la gravedad adentro sería ${m('g=g_0\\,r/R', 'g = g₀·r/R')}, un resorte perfecto, y el viaje duraría ${m('\\pi\\sqrt{R^3/GM}', 'π·√(R³/GM)')} ≈ 42 min. Con la densidad real, 38 min.</p>
 ${box('Qué es exacto y qué no', '<p>La densidad, las velocidades, la gravedad y la presión son las del modelo PREM: un promedio de toda la Tierra (debajo de un continente o de un océano cambian un poco). La temperatura es aproximada. Los rayos sísmicos no incluyen reflexiones, conversiones entre ondas P y S ni la difracción en el borde del núcleo.</p>')}` });
 
+S.push({ id: 'bbh', t: 'Fusión de dos agujeros negros', h: `
+<p><b>Qué ves:</b> dos agujeros negros que giran uno alrededor del otro, se acercan, se funden y el agujero nuevo vibra hasta calmarse. La tela muestra las ondas gravitacionales saliendo a la velocidad de la luz; abajo, la onda que llegaría a la Tierra.</p>
+<h3>Por qué se acercan</h3>
+<p>Una masa que gira cambia el espacio a su alrededor de una forma que se propaga: una <b>onda gravitacional</b>. Esas ondas se llevan energía, y al perderla la órbita se achica. La potencia que se va la da la fórmula del cuadrupolo de Einstein:</p>
+${E('L=\\frac{32}{5}\\frac{c^5}{G}\\left(\\frac{\\pi G\\mathcal M f}{c^3}\\right)^{10/3}', 'L = (32/5)·(c⁵/G)·(π·G·M_c·f/c³)^(10/3)')}
+<p>donde ${m('f', 'f')} es la frecuencia de la onda (el doble de las vueltas por segundo) y ${m('\\mathcal M=(m_1m_2)^{3/5}/(m_1+m_2)^{1/5}', 'M_c = (m₁m₂)^(3/5)/(m₁+m₂)^(1/5)')} la <b>masa de chirrido</b>.</p>
+<h3>El chirrido</h3>
+<p>Con esa pérdida de energía y la ley de Kepler sale cuánto falta para el choque cuando la onda tiene frecuencia ${m('f', 'f')}:</p>
+${E('\\tau=\\frac{5}{256}\\,(\\pi f)^{-8/3}\\left(\\frac{G\\mathcal M}{c^3}\\right)^{-5/3}', 'τ = (5/256)·(πf)^(−8/3)·(G·M_c/c³)^(−5/3)')}
+<p>Al revés: a medida que ${m('\\tau', 'τ')} se achica, ${m('f', 'f')} y la amplitud suben cada vez más rápido. Eso es el "chirrido", y su forma dice directamente la masa de chirrido. La amplitud con la orientación más favorable es ${m('h=\\frac{4}{D}\\left(\\frac{G\\mathcal M}{c^2}\\right)^{5/3}\\left(\\frac{\\pi f}{c}\\right)^{2/3}', 'h = (4/D)·(G·M_c/c²)^(5/3)·(π·f/c)^(2/3)')}.</p>
+<h3>La unión</h3>
+<p>Cerca de la última órbita estable (unas 6 GM/c² de separación) la aproximación deja de valer: lo que pasa ahí solo lo resuelve la relatividad numérica, con supercomputadoras. El programa usa sus <b>resultados resumidos en fórmulas</b>: el giro final para agujeros sin giro inicial,</p>
+${E('a_f=\\nu\\,(2\\sqrt3-3{,}5171\\,\\nu+2{,}5763\\,\\nu^2),\\qquad \\nu=\\frac{m_1m_2}{(m_1+m_2)^2}', 'a_f = ν·(2√3 − 3,5171·ν + 2,5763·ν²), con ν = m₁m₂/(m₁+m₂)²')}
+<p>(0,686 para masas iguales) y la energía radiada (cerca del 4,8 % de la masa para masas iguales). La forma de la onda en la unión es una interpolación suave entre la espiral y el campaneo: <b>aproximada</b>, no sale de una simulación.</p>
+<h3>El campaneo</h3>
+<p>El agujero nuevo, deformado, vibra en sus <b>modos cuasinormales</b> y se calma. El principal tiene una frecuencia y un tiempo de apagado que dependen solo de su masa y su giro (por eso medirlos es "pesar" el agujero):</p>
+${E('h(t)=h_0\\,e^{-t/\\tau}\\cos(2\\pi f_{qnm}t),\\qquad \\tau=\\frac{Q}{\\pi f_{qnm}}', 'h(t) = h₀·e^(−t/τ)·cos(2π·f·t), con τ = Q/(π·f)')}
+<p>con ${m('f_{qnm}', 'f')} y ${m('Q', 'Q')} de los ajustes de Berti, Cardoso y Will a los cálculos de Kerr. Para GW150914 da unos 250 Hz y 4 ms, como se midió.</p>
+<h3>El universo que se expande</h3>
+<p>Las ondas viajan cientos de millones de años y el universo se estira mientras tanto: llegan ${m('1+z', '1+z')} veces más lentas y graves. El corrimiento ${m('z', 'z')} sale de la distancia con el modelo cosmológico estándar (Planck 2018), y todo lo que se ve "en el detector" está corregido por ese factor.</p>
+${box('Qué es exacto y qué no', '<p>La espiral usa la aproximación de primer orden, buena lejos de la unión. La masa y el giro finales tienen errores de alrededor del 1 % frente a la relatividad numérica para agujeros sin giro. La unión está interpolada. Los agujeros reales pueden girar e inclinar la órbita, y eso cambia un poco todo.</p>')}` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -250,6 +272,13 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://www.eftaylor.com/exploringblackholes/', 'Taylor, Wheeler y Bertschinger, <i>Exploring Black Holes</i> (2.ª ed.)')} — relatividad general con álgebra de secundario, publicada gratis por sus autores.</li>
 <li>${L('https://arxiv.org/abs/gr-qc/9712019', 'Sean Carroll, apuntes de relatividad general (arXiv)')} — el siguiente paso, con tensores.</li>
 <li>${L('https://arxiv.org/abs/0706.0622', 'Matt Visser, "The Kerr spacetime: a brief introduction"')} — todo sobre la métrica de Kerr.</li>
+</ul>
+<h3>Ondas gravitacionales</h3>
+<ul class="src2">
+<li>${L('https://arxiv.org/abs/1602.03837', 'Abbott et al. 2016, "Observation of Gravitational Waves from a Binary Black Hole Merger"')} — GW150914.</li>
+<li>${L('https://arxiv.org/abs/2009.01075', 'Abbott et al. 2020, GW190521')} — la fusión de 150 masas solares.</li>
+<li>${L('https://arxiv.org/abs/0712.3541', 'Rezzolla et al. 2008, giro final')} y ${L('https://arxiv.org/abs/1206.3803', 'Barausse, Morozova y Rezzolla 2012, energía radiada')}.</li>
+<li>${L('https://arxiv.org/abs/gr-qc/0512160', 'Berti, Cardoso y Will 2006, modos cuasinormales')} — el campaneo.</li>
 </ul>
 <h3>Interior de la Tierra</h3>
 <ul class="src2">
