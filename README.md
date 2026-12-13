@@ -1,5 +1,7 @@
 # RAO — Research and Observe
 
+**Probalo acá: https://mem1612.github.io/RAO/** (desde el celular, en Chrome: menú ⋮ → *Instalar app* para tenerlo como aplicación y usarlo sin internet).
+
 Un laboratorio de física en una sola página web: agujeros negros, ondas gravitacionales, la vida de las estrellas, el tiempo relativo, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales y explicados paso a paso. Anda en el celular y en la PC, sin instalar nada (y se puede instalar como app, PWA).
 
 ## Secciones
