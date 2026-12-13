@@ -10,12 +10,11 @@ const SECTIONS = [
   { id: 'ray', t: 'De dónde viene la luz', d: 'Tocá cualquier punto de la imagen del agujero negro y ves el camino exacto que hizo ese rayo de luz hasta tu ojo.',
     learn: ['Imágenes múltiples de una misma estrella', 'Luz que da vueltas antes de escapar', 'Por qué la sombra es más grande que el horizonte'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="11" fill="#000" stroke="#ffb08a"/><path d="M8 20 C50 22 78 26 74 44 C70 60 44 56 46 40 C48 30 80 30 112 58" stroke="#6fb7ff" stroke-width="2" fill="none"/><circle cx="8" cy="20" r="3" fill="#fff"/>') },
-  { id: 'fun', t: 'Embudo del espacio', d: 'La forma real del espacio alrededor del agujero, en una rebanada: cuánto más largo es el camino hacia adentro de lo que dice la regla.',
-    learn: ['Qué significa que el espacio esté curvado', 'Distancias reales vs. radio', 'Dónde están la órbita estable mínima y la órbita de la luz'],
-    p: svg('<rect width="120" height="80" fill="#05060a"/><g fill="none" stroke="#f2b35b" stroke-width="1.2" opacity=".85"><ellipse cx="60" cy="18" rx="54" ry="9"/><ellipse cx="60" cy="30" rx="34" ry="6"/><ellipse cx="60" cy="42" rx="20" ry="3.6"/><ellipse cx="60" cy="54" rx="11" ry="2"/><path d="M6 18 C40 22 48 40 49 66 M114 18 C80 22 72 40 71 66"/></g>') },
-  { id: 'orb', t: 'Órbitas y Penrose', d: 'Lanzá partículas alrededor del agujero y mirá órbitas que se dan vuelta, que giran en remolino o que caen. Y cómo se le roba energía al giro.',
-    learn: ['Precesión y órbitas en remolino', 'La última órbita estable', 'Proceso de Penrose: sacar energía del giro'],
-    p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="6" fill="#000" stroke="#ffb08a"/><g fill="none" stroke="#9fd0ff" stroke-width="1.1"><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(0 60 40)"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(40 60 40)" opacity=".7"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(80 60 40)" opacity=".5"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(120 60 40)" opacity=".3"/></g>') },
+  { id: 'sb', t: 'Sandbox de gravedad', d: 'Armá y rompé sistemas solares: soles, planetas, lunas y agujeros negros con física real. Órbitas, choques que fusionan o despedazan, astros expulsados y la malla del espacio hundiéndose bajo cada masa.',
+    learn: ['Por qué las órbitas son estables o se rompen', 'Qué pasa en un choque según su energía', 'Zonas de influencia, mareas y relatividad', 'Incluye las órbitas exactas, Penrose y la forma exacta del espacio'],
+    p: svg('<rect width="120" height="80" fill="#1b1f28"/><g fill="none" stroke="#6b7d96" stroke-width=".8"><path d="M0 30 Q60 70 120 30"/><path d="M0 42 Q60 76 120 42"/><path d="M0 54 Q60 80 120 54"/><path d="M20 20 Q60 78 100 20"/><path d="M40 18 Q60 78 80 18"/></g><circle cx="60" cy="52" r="7" fill="#ffd27a"/><circle cx="92" cy="34" r="3" fill="#6ea0f0"/><circle cx="28" cy="38" r="2.5" fill="#d0704a"/><path d="M92 34 L104 26" stroke="#f2b35b" stroke-width="1.5"/>') },
+  { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
+  { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
     learn: ['Espaguetización y radio de marea', 'Qué parte cae, qué escapa y qué queda en órbita', 'Por qué el destello decae como t^-5/3'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="34" cy="44" r="7" fill="#000" stroke="#ffb08a"/><path d="M42 40 C62 28 84 22 112 14" stroke="#ff9a5a" stroke-width="6" stroke-linecap="round" opacity=".55"/><path d="M42 40 C62 28 84 22 112 14" stroke="#ffd08a" stroke-width="2" fill="none"/><ellipse cx="34" cy="44" rx="16" ry="5" fill="none" stroke="#ff7a3a" opacity=".6"/>') },
@@ -50,6 +49,7 @@ function closeAll() {
   if (window.ANA_OPEN) window.ANATOMY_UI.close();
   if (window.NS_OPEN) window.NS_UI.close();
   if (window.ABOUT_OPEN) window.ABOUT_UI.close();
+  if (window.SB_OPEN) window.SB_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -61,6 +61,7 @@ function go(id, keepMenu) {
   else if (id === 'ana') window.ANATOMY_UI.open();
   else if (id === 'ns') window.NS_UI.open();
   else if (id === 'about') window.ABOUT_UI.open();
+  else if (id === 'sb') window.SB_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id;
   $('#secName').textContent = s.t;
@@ -73,7 +74,7 @@ function menu(show) {
   if (show) { $('#menuClose').hidden = !R.cur; for (const c of document.querySelectorAll('#menuGrid [data-go]')) c.classList.toggle('cur', c.dataset.go === R.cur); }
 }
 function buildMenu() {
-  $('#menuGrid').innerHTML = SECTIONS.map((s) => `<button class="card${s.soon ? ' soon' : ''}" data-go="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}>
+  $('#menuGrid').innerHTML = SECTIONS.filter((s) => !s.hide).map((s) => `<button class="card${s.soon ? ' soon' : ''}" data-go="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}>
     <div class="prev">${s.p}</div><div class="txt"><b>${s.t}${s.soon ? ' <em>próximamente</em>' : ''}</b><p>${s.d}</p><ul>${s.learn.map((l) => `<li>${l}</li>`).join('')}</ul></div></button>`).join('');
 }
 // métricas por sección; cada valor se lee del estado vivo de esa sección
@@ -84,6 +85,7 @@ function metrics() {
   if (R.cur === 'ana' && window.ANATOMY_UI) return window.ANATOMY_UI.metrics();
   if (R.cur === 'ns' && window.NS_UI) return window.NS_UI.metrics();
   if (R.cur === 'about' && window.ABOUT_UI) return window.ABOUT_UI.metrics();
+  if (R.cur === 'sb' && window.SB_UI) return window.SB_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');

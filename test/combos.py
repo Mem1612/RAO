@@ -10,7 +10,7 @@ NAZ = int(sys.argv[5]) if len(sys.argv) > 5 else 500
 fails, steps = [], 0
 
 INV = """() => {
-  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN};
+  const open = {lab: !!window.LAB_OPEN, orb: !!window.ORB_OPEN, fun: !!window.FUNNEL_OPEN, ana: !!window.ANA_OPEN, ns: !!window.NS_OPEN, about: !!window.ABOUT_OPEN, sb: !!window.SB_OPEN};
   const on = Object.keys(open).filter(k => open[k]);
   const sec = document.body.dataset.sec, t = document.querySelector('#toast');
   const toastErr = t && !t.hidden && /contámelo/.test(t.textContent) ? t.textContent : '';
@@ -42,6 +42,9 @@ with sync_playwright() as p:
             if ImageStat.Stat(img).stddev[0] < 2.0: fails.append(f'{label}: pantalla uniforme (¿no dibujó?)')
 
     def go(sec, via_menu=False):
+        if sec in ('orb', 'fun') and via_menu:
+            go('sb', True); openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=fis]').click()"); pg.wait_for_timeout(150)
+            pg.locator('#sbBody [data-a=%s]' % ('exorb' if sec == 'orb' else 'exfun')).first.click(timeout=6000); pg.wait_for_timeout(250); return
         if via_menu:
             pg.click('#menuBtn'); pg.wait_for_timeout(120); pg.click(f'#menuGrid [data-go={sec}]')
         else: pg.evaluate(f"RAO.go('{sec}')")
@@ -62,7 +65,7 @@ with sync_playwright() as p:
     def openpanel(sel):
         if W < 860: pg.evaluate(f"(()=>{{const e=document.querySelector({sel!r}); if(e) e.classList.remove('closed');}})()"); pg.wait_for_timeout(150)
 
-    SECS = ['bh', 'ray', 'fun', 'orb', 'lab', 'ana', 'ns', 'about']
+    SECS = ['bh', 'ray', 'sb', 'lab', 'ana', 'ns', 'about', 'orb', 'fun']
     if part == 'flujos':
         for a, b in itertools.permutations(SECS, 2):
             go(a, via_menu=True); check(f'ir a {a}')
@@ -216,6 +219,50 @@ with sync_playwright() as p:
         # salir y volver mientras se reproduce y suena
         click('#nsPhases [data-p="4"]'); click('#nsSnd'); click('#nsPlay'); go('bh'); check('salir de neutrones con sonido'); go('ns'); check('volver a neutrones')
         click('#nsAna'); check('de neutrones a su anatomía')
+
+    if part == 'sandbox':
+        go('sb'); openpanel('#sbPanel')
+        pids = pg.evaluate("GravPhys.PRESETS.map(p => p.id)")
+        for pid in pids:
+            pg.evaluate(f"SB_UI._load('{pid}')"); pg.wait_for_timeout(700)
+            for sp in ['100', '0.1', '1']: setr('#sbSpeed', sp); pg.wait_for_timeout(200)
+            for b in ['#sbGrid', '#sbZones', '#sbTrails', '#sbGrid', '#sbZones', '#sbTrails']: click(b, 40)
+            for tab in ['sit', 'astro', 'add', 'fis']: pg.evaluate(f"document.querySelector('#sbBody [data-tab={tab}]').click()"); pg.wait_for_timeout(60)
+            check(f'sandbox {pid}', render=True)
+        # agregar cada tipo de astro de las tres formas, tocando la malla
+        pg.evaluate("SB_UI._load('vacio')"); pg.wait_for_timeout(300)
+        types = ['estrella', 'enana_roja', 'enana_blanca', 'neutrones', 'agujero', 'gigante', 'hielo', 'rocoso', 'luna', 'asteroide']
+        for k, ty in enumerate(types):
+            for how in ['orbita', 'lanzar', 'quieto']:
+                if not pg.evaluate("SB_UI._SB.mode === 'agregar'"): click('#sbAdd')
+                openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=add]').click()"); pg.wait_for_timeout(60)
+                pg.evaluate(f"document.querySelector('#sbTypes [data-t={ty}]').click()"); pg.evaluate(f"document.querySelector('#sbHow [data-h={how}]').click()")
+                if W < 860: pg.evaluate("document.querySelector('#sbPanel').classList.add('closed')"); pg.wait_for_timeout(260)
+                n0 = pg.evaluate("SB_UI._SB.w.events.filter(e => e.text.startsWith('Agregaste')).length + SB_UI._SB.w.t*0"); x, y = int(W * (0.25 + 0.06 * (k % 5))), int(H * (0.45 + 0.04 * (k % 3)))
+                if mobile: pg.touchscreen.tap(x, y)
+                else:
+                    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 40, y - 20, steps=4); pg.mouse.up()
+                pg.wait_for_timeout(150)
+                if pg.evaluate("SB_UI._SB.w.events.filter(e => e.text.startsWith('Agregaste')).length") <= n0 and pg.evaluate("SB_UI._SB.w.events.length") < 60:
+                    fails.append(f'no se agregó {ty} con {how}')
+                check(f'agregar {ty} {how}')
+        click('#sbAdd'); pg.wait_for_timeout(1500); check('sistema armado a mano corriendo', render=True)
+        # seleccionar y usar cada acción
+        for act in ['seguir', 'empujar', 'frenar', 'seguir', 'borrar']:
+            pg.evaluate("(()=>{const S=SB_UI._SB; S.sel = S.w.B[S.w.B.length-1]; S.tab='astro';})()"); openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=astro]').click()")
+            click(f'#sbBody [data-a={act}]', 80); check(f'acción {act}')
+        openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=fis]').click()"); pg.wait_for_timeout(80)
+        for sel in ['#sbGR', '#sbCol', '#sbLock', '#sbGR', '#sbCol', '#sbLock']: click(sel, 60)
+        for v in ['real', '10', '100', '1000', 'auto']: setr('#sbBoost', v)
+        click('#sbMat [data-c=\"5\"]'); click('#sbMat [data-c=\"1.9\"]'); check('física del sandbox')
+        click('#sbBody [data-a=exorb]', 400); check('modo exacto: órbitas', render=True); go('sb'); check('volver al sandbox')
+        openpanel('#sbPanel'); pg.evaluate("document.querySelector('#sbBody [data-tab=fis]').click()"); click('#sbBody [data-a=exfun]', 400); check('modo exacto: forma del espacio', render=True); go('sb')
+        click('#sbPick'); pg.evaluate("document.querySelector('#sbListIn [data-p=theia]').click()"); pg.wait_for_timeout(5000); check('Tea desde el selector', render=True)
+        click('#sbReset'); click('#sbPlay'); click('#sbPlay'); check('reiniciar y pausar')
+        for _ in range(12):  # toques y arrastres sobre la escena
+            x, y = random.randint(int(W * .1), int(W * .55)), random.randint(int(H * .2), int(H * .6))
+            (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(60)
+        check('sandbox toques al azar')
 
     if part == 'acerca':
         go('about')

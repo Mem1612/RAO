@@ -334,6 +334,37 @@ table.kn { width: 100%; border-collapse: collapse; font-size: 12px; } table.kn t
 button { transition: background .15s, border-color .15s, color .15s; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 #anaO { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+
+/* ── Sandbox de gravedad ── */
+#sb { position: fixed; inset: 0; z-index: 7; background: #1b1f28; }
+#sb[hidden], #sbList[hidden] { display: none; }
+#sbC, #sbO { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#sbTop { position: absolute; z-index: 2; right: 10px; left: calc(8px + var(--shellW)); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#sbTop button { background: var(--panel); padding: 6px 10px; }
+#sbTop button.on { background: var(--acc); color: #1a1206; }
+#sbPick { font-weight: 600; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sbBar { position: absolute; z-index: 2; left: 10px; display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; backdrop-filter: blur(10px); }
+#sbBar select { width: auto; padding: 4px 6px; }
+#sbTimeL { font-size: 12px; color: var(--acc); min-width: 90px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sbPanel { position: absolute; z-index: 3; background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); display: flex; flex-direction: column; }
+#sbBody .sbtabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+#sbBody .sbtabs button { flex: 1; }
+#sbBody .sbtabs button.on { background: var(--acc); color: #1a1206; }
+#sbBody h3.sbh { margin: 4px 0 6px; font-size: 16px; color: var(--acc); }
+#sbBody p { font-size: 13px; line-height: 1.5; }
+#sbList { position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+#sbList .sheet { background: #10121a; border: 1px solid var(--line); border-radius: 16px 16px 0 0; width: min(720px, 100%); max-height: 80vh; overflow-y: auto; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); }
+@media (min-width: 860px) { #sbPanel { top: 12px; right: 12px; bottom: 12px; width: 360px; border-radius: 16px; } #sbGrip { display: none; } #sbTop { right: 384px; } #sbBar { bottom: 12px; } #sbList { align-items: center; } #sbList .sheet { border-radius: 16px; } }
+@media (max-width: 859px) {
+  #sbTop { top: calc(max(10px, env(safe-area-inset-top)) + 44px); }
+  #sbPanel { left: 0; right: 0; bottom: 0; max-height: 55vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: transform .25s; }
+  #sbPanel.closed { transform: translateY(calc(100% - 120px - env(safe-area-inset-bottom))); }
+  #sbGrip { align-self: center; width: 60px; height: 18px; border: 0; background: transparent; padding: 0; position: relative; flex: none; }
+  #sbGrip::after { content: ""; position: absolute; left: 10px; right: 10px; top: 7px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); }
+  #sbBar { right: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+}
+#sb:not([hidden]) { animation: secIn .28s ease-out; }
+#toolOrb, #toolFunnel { display: none !important; }
 </style>
 </head>
 <body>
@@ -433,6 +464,21 @@ button { transition: background .15s, border-color .15s, color .15s; }
   <div id="aboutTop" class="secTop"><button id="aboutTocBtn">Índice ▾</button></div>
   <nav id="aboutToc"></nav>
   <article id="aboutBody"></article>
+</div>
+
+<div id="sb" hidden>
+  <canvas id="sbC"></canvas>
+  <canvas id="sbO"></canvas>
+  <div id="sbTop" class="secTop">
+    <button id="sbPick">Situaciones ▾</button>
+    <button id="sbAdd">+ Agregar</button>
+    <button id="sbGrid" class="on">Malla</button>
+    <button id="sbZones" class="on">Zonas</button>
+    <button id="sbTrails" class="on">Estelas</button>
+  </div>
+  <div id="sbBar"><button id="sbPlay">❚❚</button><select id="sbSpeed"><option value="0.1">×0,1</option><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="5">×5</option><option value="20">×20</option><option value="100">×100</option></select><span id="sbTimeL"></span><button id="sbReset">Reiniciar</button></div>
+  <aside id="sbPanel"><button id="sbGrip" aria-label="Abrir o cerrar panel"></button><div id="sbBody" class="pane"></div></aside>
+  <div id="sbList" hidden><div class="sheet"><div class="rayHead"><b>Situaciones</b><button id="sbListClose" aria-label="Cerrar">×</button></div><div id="sbListIn"></div></div></div>
 </div>
 
 <div id="toast" hidden></div>
@@ -4253,6 +4299,580 @@ window.ANATOMY_UI = { open, close, metrics: () => { const b = body(); const sel 
   _A: A, _pick: pick, _setBody: setBody, _bodies: BODIES };
 })();
 </script>
+<script>// Motor del sandbox de gravedad. Unidades: UA, años, masas solares (G = 4π²).
+// Newton entre todos los pares + corrección post-newtoniana (1PN, partícula de prueba en Schwarzschild)
+// cerca de agujeros negros, horizonte, choques con la ley de Leinhardt y Stewart (2012) y disrupción por marea.
+(function (root) {
+'use strict';
+const G = 4 * Math.PI * Math.PI, C = 63241.077, AU = 1.495978707e11, MSUN = 1.989e30, YR = 3.15576e7, KMS = 4.74047; // 1 UA/año = 4,74 km/s
+const RSUN = 0.00465047, REARTH = 4.2635e-5; // radios en UA
+// densidades típicas (g/cm³) por tipo, para calcular el radio a partir de la masa
+const TYPES = {
+  estrella: { rho: 1.41, color: [1, .82, .45], glow: 1, n: 'Estrella' },
+  enana_roja: { rho: 15, color: [1, .45, .25], glow: 1, n: 'Enana roja' },
+  enana_blanca: { rho: 1e6, color: [.85, .9, 1], glow: 1, n: 'Enana blanca' },
+  neutrones: { rho: 5e14, color: [.65, .78, 1], glow: 1, n: 'Estrella de neutrones' },
+  agujero: { rho: 0, color: [0, 0, 0], glow: 0, n: 'Agujero negro' },
+  gigante: { rho: 1.3, color: [.86, .72, .52], glow: 0, n: 'Gigante gaseoso' },
+  hielo: { rho: 1.5, color: [.55, .8, .9], glow: 0, n: 'Gigante de hielo' },
+  rocoso: { rho: 5.5, color: [.45, .6, .85], glow: 0, n: 'Planeta rocoso' },
+  luna: { rho: 3.3, color: [.7, .7, .68], glow: 0, n: 'Luna' },
+  asteroide: { rho: 2.5, color: [.55, .5, .45], glow: 0, n: 'Asteroide' },
+  sonda: { rho: 0.3, color: [.9, .9, .95], glow: 0, n: 'Sonda' },
+  fragmento: { rho: 3, color: [.75, .55, .4], glow: 0, n: 'Fragmento' },
+};
+const isStarLike = (t) => t === 'estrella' || t === 'enana_roja' || t === 'enana_blanca' || t === 'neutrones';
+function radiusOf(b) {
+  if (b.type === 'agujero') return 2 * G * b.m / (C * C);                 // radio de Schwarzschild
+  if (b.type === 'estrella') return RSUN * Math.pow(Math.max(b.m, 0.08), 0.8); // relación masa-radio de la secuencia principal
+  if (b.type === 'neutrones') return 12e3 / AU;
+  if (b.type === 'enana_blanca') return 0.0126 * RSUN * Math.pow(Math.max(b.m, .2) / .6, -1 / 3);
+  const rho = TYPES[b.type] ? TYPES[b.type].rho : 3;                       // R = (3M / 4πρ)^(1/3)
+  return Math.cbrt(3 * b.m * MSUN / (4 * Math.PI * rho * 1000)) / AU;
+}
+let NEXT = 1;
+function body(o) { const b = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, type: 'rocoso', m: 3e-6, name: '' }, o); b.id = NEXT++; b.r = o.r || radiusOf(b); b.color = o.color || TYPES[b.type].color; return b; }
+
+// Elementos orbitales → posición y velocidad relativas (plano de referencia x-z, "arriba" es y)
+function fromElements(Mc, m, a, e, incDeg, OmDeg, varpiDeg, LDeg) {
+  const d = Math.PI / 180, mu = G * (Mc + m), inc = incDeg * d, Om = OmDeg * d, w = (varpiDeg - OmDeg) * d, M0 = (LDeg - varpiDeg) * d;
+  let E = M0; for (let k = 0; k < 30; k++) E -= (E - e * Math.sin(E) - M0) / (1 - e * Math.cos(E));
+  const nu = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2)), r = a * (1 - e * Math.cos(E));
+  const p = a * (1 - e * e), h = Math.sqrt(mu * p);
+  const xo = r * Math.cos(nu), yo = r * Math.sin(nu), vxo = -mu / h * Math.sin(nu), vyo = mu / h * (e + Math.cos(nu));
+  const cO = Math.cos(Om), sO = Math.sin(Om), cw = Math.cos(w), sw = Math.sin(w), ci = Math.cos(inc), si = Math.sin(inc);
+  const R = (x, y) => [x * (cO * cw - sO * sw * ci) - y * (cO * sw + sO * cw * ci), x * (sO * cw + cO * sw * ci) - y * (sO * sw - cO * cw * ci), x * (sw * si) + y * (cw * si)];
+  const P = R(xo, yo), V = R(vxo, vyo);
+  // eclíptica (X, Y, Z) → escena (x = X, y = Z, z = −Y) para que el plano de las órbitas quede horizontal
+  return { x: P[0], y: P[2], z: -P[1], vx: V[0], vy: V[2], vz: -V[1] };
+}
+function circular(Mc, rad, ang, incDeg) { return fromElements(Mc, 0, rad, 0, incDeg || 0, 0, 0, ang); }
+
+class World {
+  constructor() { this.B = []; this.t = 0; this.events = []; this.maxN = 260; this.gr = true; this.collide = true; this.cstar = 1.9; this.lastDt = 0; this.substeps = 0; this.groups = 0; }
+  add(o) { const b = o.id ? o : body(o); this.B.push(b); return b; }
+  remove(b) { this.B = this.B.filter((x) => x !== b); }
+  log(t, kind) { this.events.push({ t: this.t, text: t, kind }); if (this.events.length > 60) this.events.shift(); }
+  // aceleraciones: Newton entre todos + 1PN de cada agujero negro (o cuerpo muy compacto y dominante) sobre los demás
+  acc(B) {
+    const n = B.length;
+    for (const b of B) { b.ax = 0; b.ay = 0; b.az = 0; }
+    for (let i = 0; i < n; i++) { const a = B[i];
+      for (let j = i + 1; j < n; j++) { const b = B[j];
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2), f = G / (r2 * r);
+        a.ax += f * b.m * dx; a.ay += f * b.m * dy; a.az += f * b.m * dz; b.ax -= f * a.m * dx; b.ay -= f * a.m * dy; b.az -= f * a.m * dz;
+        if (this.gr) { // corrección relativista: el cuerpo liviano siente el campo de Schwarzschild del pesado
+          const [S, P, sg] = a.m >= b.m ? [a, b, 1] : [b, a, -1];
+          if (S.type === 'agujero' || S.type === 'neutrones' || S.m > 1e3) {
+            const rx = -sg * dx, ry = -sg * dy, rz = -sg * dz, vx = P.vx - S.vx, vy = P.vy - S.vy, vz = P.vz - S.vz;
+            const v2 = vx * vx + vy * vy + vz * vz, rv = rx * vx + ry * vy + rz * vz, GM = G * S.m, k = GM / (C * C * r2 * r);
+            const A = 4 * GM / r - v2, Bv = 4 * rv;   // a_1PN = GM/(c²r³)[(4GM/r − v²) r + 4 (r·v) v]
+            P.ax += k * (A * rx + Bv * vx); P.ay += k * (A * ry + Bv * vy); P.az += k * (A * rz + Bv * vz);
+          } } } }
+  }
+  // paso adaptativo: una fracción del tiempo de caída libre y del tiempo de cruce entre los pares más cercanos
+  dtMax() {
+    const B = this.B, n = B.length; let dt = 1e9;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = B[i], b = B[j];
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2);
+      const dvx = b.vx - a.vx, dvy = b.vy - a.vy, dvz = b.vz - a.vz, v = Math.sqrt(dvx * dvx + dvy * dvy + dvz * dvz) + 1e-12;
+      const tff = Math.sqrt(r2 * r / (G * (a.m + b.m))), tcr = Math.max(r - (a.r + b.r) * 0.5, r * 0.05) / v;
+      dt = Math.min(dt, 0.02 * tff, 0.25 * tcr); }
+    return dt;
+  }
+  // avanza "span" años con pasos de salto de rana (kick-drift-kick); devuelve el tiempo realmente avanzado
+  advance(span, budget = 600) {
+    let done = 0, steps = 0;
+    while (done < span && steps < budget && this.B.length) {
+      const h = Math.min(this.dtMax(), span - done); if (!(h > 0)) break;
+      this.acc(this.B);
+      for (const b of this.B) { b.vx += 0.5 * h * b.ax; b.vy += 0.5 * h * b.ay; b.vz += 0.5 * h * b.az; b.x += h * b.vx; b.y += h * b.vy; b.z += h * b.vz; }
+      this.acc(this.B);
+      for (const b of this.B) { b.vx += 0.5 * h * b.ax; b.vy += 0.5 * h * b.ay; b.vz += 0.5 * h * b.az; }
+      this.t += h; done += h; steps++;
+      this.interactions();
+    }
+    this.substeps = steps; this.lastDt = steps ? done / steps : 0;
+    return done;
+  }
+  // choques, horizonte y marea
+  interactions() {
+    const B = this.B;
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], b = B[j]; if (a.dead || b.dead) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const [Hv, L] = a.m >= b.m ? [a, b] : [b, a];
+      // horizonte: lo que cruza 2GM/c² no vuelve
+      if (Hv.type === 'agujero' && d < Hv.r + (L.type === 'agujero' ? L.r : 0)) { this.absorb(Hv, L); continue; }
+      // disrupción por marea: el lado cercano es atraído más que el lejano; r_t ≈ R·(M/m)^(1/3)
+      if (L.type !== 'agujero' && L.type !== 'neutrones' && Hv.m > 20 * L.m && Hv.m > 1e-4 && !L.fragment && !L.group) {
+        const rt = 1.5 * L.r * Math.cbrt(Hv.m / L.m);
+        if (d < rt && rt > Hv.r * 1.05 && this.B.length < this.maxN - 8) { this.tidal(Hv, L, d); continue; }
+      }
+      if (this.collide && d < a.r + b.r && Hv.type !== 'agujero') {
+        // trozos del mismo choque que todavía se están separando no vuelven a chocar entre sí
+        const rv = dx * (b.vx - a.vx) + dy * (b.vy - a.vy) + dz * (b.vz - a.vz);
+        if (a.group && a.group === b.group && rv > 0) continue;
+        if (a.fragment && b.fragment) { this.merge(a, b, ''); continue; }   // los escombros se reacumulan
+        this.collision(a, b, d);
+      }
+    }
+    if (B.some((b) => b.dead)) this.B = B.filter((b) => !b.dead);
+  }
+  absorb(H, L) {
+    const M = H.m + L.m; H.vx = (H.m * H.vx + L.m * L.vx) / M; H.vy = (H.m * H.vy + L.m * L.vy) / M; H.vz = (H.m * H.vz + L.m * L.vz) / M; H.m = M; H.r = radiusOf(H); L.dead = true;
+    this.log(`${L.name || TYPES[L.type].n} cruzó el horizonte de ${H.name || 'el agujero negro'}`, 'bh');
+  }
+  merge(a, b, why) {
+    const M = a.m + b.m, big = a.m >= b.m ? a : b, sm = big === a ? b : a;
+    big.x = (a.m * a.x + b.m * b.x) / M; big.y = (a.m * a.y + b.m * b.y) / M; big.z = (a.m * a.z + b.m * b.z) / M;
+    big.vx = (a.m * a.vx + b.m * b.vx) / M; big.vy = (a.m * a.vy + b.m * b.vy) / M; big.vz = (a.m * a.vz + b.m * b.vz) / M;
+    if (!isStarLike(big.type) && big.type !== 'agujero') { const v = big.r ** 3 + sm.r ** 3; big.m = M; big.r = Math.cbrt(v); } else { big.m = M; big.r = radiusOf(big); }
+    if (big.type === 'fragmento' && sm.type !== 'fragmento') big.type = sm.type;
+    big.fragment = big.fragment && sm.fragment; sm.dead = true;
+    if (why) this.log(why, 'merge');
+  }
+  // Leinhardt y Stewart (2012): energía específica Q_R contra el umbral catastrófico Q*_RD
+  collision(a, b, d) {
+    const M = a.m + b.m, mu = a.m * b.m / M;
+    const dvx = b.vx - a.vx, dvy = b.vy - a.vy, dvz = b.vz - a.vz, v = Math.sqrt(dvx * dvx + dvy * dvy + dvz * dvz);
+    const vesc = Math.sqrt(2 * G * M / (a.r + b.r));
+    const big = a.m >= b.m ? a : b, nm = (x) => x.name || TYPES[x.type].n;
+    if (isStarLike(a.type) || isStarLike(b.type) || v < 1.05 * vesc) { this.merge(a, b, `${nm(a)} y ${nm(b)} se fusionaron (choque a ${fmtV(v)}, escape mutuo ${fmtV(vesc)})`); return; }
+    const vSI = v * KMS * 1e3, Mkg = M * MSUN, QR = 0.5 * mu * MSUN * vSI * vSI / Mkg;
+    const RC1 = Math.cbrt(3 * Mkg / (4 * Math.PI * 1000)), Qstar = this.cstar * 0.8 * Math.PI * 1000 * 6.674e-11 * RC1 * RC1;
+    const q = QR / Qstar, flr = q < 1.8 ? 1 - 0.5 * q : 0.1 / Math.pow(1.8, -1.5) * Math.pow(q, -1.5);
+    if (flr > 0.97) { this.merge(a, b, `${nm(a)} absorbió a ${nm(b)}: el choque no alcanzó para romper nada`); return; }
+    // el resto se reparte en fragmentos que salen del centro de masa a velocidades cercanas a la de escape
+    const cm = { x: (a.m * a.x + b.m * b.x) / M, y: (a.m * a.y + b.m * b.y) / M, z: (a.m * a.z + b.m * b.z) / M, vx: (a.m * a.vx + b.m * b.vx) / M, vy: (a.m * a.vy + b.m * b.vy) / M, vz: (a.m * a.vz + b.m * b.vz) / M };
+    const Mlr = Math.max(flr, 0.02) * M, rest = M - Mlr, nf = Math.max(2, Math.min(10, this.maxN - this.B.length, Math.round(4 + 6 * Math.min(1, q / 2))));
+    const type = big.type, name = big.name, grp = ++this.groups;
+    a.dead = true; b.dead = true;
+    const lr = body({ type, name: name ? name + ' (resto)' : '', m: Mlr, x: cm.x, y: cm.y, z: cm.z, vx: cm.vx, vy: cm.vy, vz: cm.vz, color: big.color, group: grp });
+    this.B.push(lr);
+    let px = 0, py = 0, pz = 0; const frs = [];
+    const weights = Array.from({ length: nf }, (_, k) => Math.pow(k + 1, -1.6)), ws = weights.reduce((s, w) => s + w, 0);
+    for (let k = 0; k < nf; k++) {
+      const mk = rest * weights[k] / ws, th = Math.acos(2 * Math.random() - 1), ph = 2 * Math.PI * Math.random();
+      const ux = Math.sin(th) * Math.cos(ph), uy = Math.sin(th) * Math.sin(ph) * 0.35, uz = Math.cos(th);
+      const sp = vesc * (0.7 + 0.9 * Math.random()) + 0.25 * v * Math.random(), off = (lr.r + a.r * 0.3) * 1.6;
+      const f = body({ type: 'fragmento', m: mk, x: cm.x + ux * off, y: cm.y + uy * off, z: cm.z + uz * off, vx: cm.vx + ux * sp, vy: cm.vy + uy * sp, vz: cm.vz + uz * sp, fragment: true, group: grp });
+      px += mk * ux * sp; py += mk * uy * sp; pz += mk * uz * sp; frs.push(f);
+    }
+    // el resto mayor retrocede para conservar el momento total
+    lr.vx -= px / Mlr; lr.vy -= py / Mlr; lr.vz -= pz / Mlr;
+    this.B.push(...frs);
+    this.log(`Choque a ${fmtV(v)} entre ${nm(a)} y ${nm(b)}: queda un resto del ${Math.round(flr * 100)} % y ${nf} fragmentos (Q/Q* = ${q.toFixed(2)})`, 'frag');
+  }
+  // marea: el cuerpo se estira a lo largo de la línea al cuerpo pesado; cada trozo conserva la velocidad del centro
+  // más la diferencia de energía orbital por estar más cerca o más lejos (aproximación de la "energía congelada")
+  tidal(H, L, d) {
+    const ux = (L.x - H.x) / d, uy = (L.y - H.y) / d, uz = (L.z - H.z) / d, n = 9, nm = L.name || TYPES[L.type].n;
+    const rvx = L.vx - H.vx, rvy = L.vy - H.vy, rvz = L.vz - H.vz, vr = Math.hypot(rvx, rvy, rvz) + 1e-9;
+    L.dead = true; const grp = ++this.groups;
+    for (let k = 0; k < n; k++) { const s = (k / (n - 1) * 2 - 1) * L.r * 1.2, dv = -G * H.m * s / (d * d) / vr;
+      this.B.push(body({ type: isStarLike(L.type) ? 'fragmento' : L.type === 'gigante' || L.type === 'hielo' ? 'fragmento' : L.type, m: L.m / n, x: L.x + ux * s, y: L.y + uy * s, z: L.z + uz * s,
+        vx: L.vx + rvx / vr * dv, vy: L.vy + rvy / vr * dv, vz: L.vz + rvz / vr * dv, fragment: true, group: grp, color: L.color, r: L.r / Math.cbrt(n) })); }
+    this.log(`La marea de ${H.name || TYPES[H.type].n} despedazó a ${nm}: la parte cercana queda ligada y la lejana puede escapar`, 'tide');
+  }
+  // cuerpo dominante para un cuerpo dado: el que más lo atrae entre los más pesados que él
+  primary(b) { let best = null, f = 0; for (const o of this.B) { if (o === b || o.m <= b.m) continue; const d2 = (o.x - b.x) ** 2 + (o.y - b.y) ** 2 + (o.z - b.z) ** 2, g = o.m / d2; if (g > f) { f = g; best = o; } } return best; }
+  orbit(b) {
+    const P = this.primary(b); if (!P) return null;
+    const rx = b.x - P.x, ry = b.y - P.y, rz = b.z - P.z, vx = b.vx - P.vx, vy = b.vy - P.vy, vz = b.vz - P.vz, mu = G * (P.m + b.m);
+    const r = Math.hypot(rx, ry, rz), v2 = vx * vx + vy * vy + vz * vz, E = v2 / 2 - mu / r, a = -mu / (2 * E);
+    const hx = ry * vz - rz * vy, hy = rz * vx - rx * vz, hz = rx * vy - ry * vx, h2 = hx * hx + hy * hy + hz * hz, e = Math.sqrt(Math.max(0, 1 + 2 * E * h2 / (mu * mu)));
+    const hill = a > 0 ? a * (1 - e) * Math.cbrt(b.m / (3 * P.m)) : null;
+    return { P, r, v: Math.sqrt(v2), E, a, e, bound: E < 0, T: E < 0 ? Math.sqrt(a ** 3 / (P.m + b.m)) : null, vesc: Math.sqrt(2 * mu / r), hill, peri: a > 0 ? a * (1 - e) : h2 / mu / (1 + e) };
+  }
+  energy() { let K = 0, U = 0; const B = this.B; for (let i = 0; i < B.length; i++) { const a = B[i]; K += 0.5 * a.m * (a.vx ** 2 + a.vy ** 2 + a.vz ** 2); for (let j = i + 1; j < B.length; j++) { const b = B[j]; U -= G * a.m * b.m / Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); } } return K + U; }
+  momentum() { let x = 0, y = 0, z = 0; for (const b of this.B) { x += b.m * b.vx; y += b.m * b.vy; z += b.m * b.vz; } return [x, y, z]; }
+  // pasa al sistema del centro de masa (para que la escena no se vaya de cuadro)
+  recenter() { const M = this.B.reduce((s, b) => s + b.m, 0); if (!M) return; const p = this.momentum(); let cx = 0, cy = 0, cz = 0; for (const b of this.B) { cx += b.m * b.x; cy += b.m * b.y; cz += b.m * b.z; }
+    for (const b of this.B) { b.vx -= p[0] / M; b.vy -= p[1] / M; b.vz -= p[2] / M; b.x -= cx / M; b.y -= cy / M; b.z -= cz / M; } }
+}
+function fmtV(v) { const k = v * KMS; return (k >= 1000 ? Math.round(k).toLocaleString('es-AR') : k.toLocaleString('es-AR', { maximumFractionDigits: 1 })) + ' km/s'; }
+
+// ─── Presets ──────────────────────────────────────────────────────────────
+// Planetas: a (UA), e, i (°), Ω (°), ϖ (°), L (°) aproximados para el 1/1/2000 (elementos de JPL); masas en M☉.
+const PLANETS = [
+  ['Mercurio', 1.660e-7, 0.38710, 0.20563, 7.005, 48.33, 77.46, 252.25, 'rocoso', [.6, .58, .55]],
+  ['Venus', 2.448e-6, 0.72333, 0.00677, 3.395, 76.68, 131.60, 181.98, 'rocoso', [.92, .82, .6]],
+  ['Tierra', 3.003e-6, 1.00000, 0.01671, 0.000, 0, 102.94, 100.46, 'rocoso', [.3, .55, .95]],
+  ['Marte', 3.227e-7, 1.52368, 0.09340, 1.850, 49.56, 336.04, 355.45, 'rocoso', [.85, .45, .28]],
+  ['Júpiter', 9.548e-4, 5.20260, 0.04849, 1.303, 100.46, 14.33, 34.40, 'gigante', [.86, .72, .52]],
+  ['Saturno', 2.859e-4, 9.55491, 0.05551, 2.489, 113.67, 93.06, 49.94, 'gigante', [.9, .82, .6]],
+  ['Urano', 4.366e-5, 19.21845, 0.04630, 0.773, 74.01, 173.01, 313.23, 'hielo', [.6, .85, .9]],
+  ['Neptuno', 5.151e-5, 30.11039, 0.00899, 1.770, 131.78, 48.12, 304.88, 'hielo', [.35, .5, .95]],
+];
+function solar(w, n) { const S = w.add({ type: 'estrella', m: 1, name: 'Sol' });
+  for (const p of PLANETS.slice(0, n)) { const st = fromElements(1, p[1], p[2], p[3], p[4], p[5], p[6], p[7]); w.add(Object.assign({ name: p[0], m: p[1], type: p[8], color: p[9] }, st)); }
+  if (n >= 3) { const E = w.B.find((b) => b.name === 'Tierra'), st = circular(3.003e-6, 0.002570, 40, 5.1); w.add({ name: 'Luna', type: 'luna', m: 3.694e-8, x: E.x + st.x, y: E.y + st.y, z: E.z + st.z, vx: E.vx + st.vx, vy: E.vy + st.vy, vz: E.vz + st.vz }); }
+  return S; }
+const PRESETS = [
+  { id: 'interior', n: 'Sistema solar interior', g: 'Sistema solar', why: 'El Sol con Mercurio, Venus, la Tierra con la Luna y Marte, en sus posiciones aproximadas del 1 de enero de 2000. Las órbitas son estables durante millones de años: cada planeta está lejos de la zona de influencia de los demás.',
+    make: (w) => { solar(w, 4); return { span: 3, scale: 1.7, rate: 0.5 }; } },
+  { id: 'completo', n: 'Sistema solar completo', g: 'Sistema solar', why: 'Los ocho planetas. Júpiter tiene más del doble de la masa de todos los demás juntos y domina la dinámica del sistema: su zona de influencia (esfera de Hill) mide ≈0,35 UA.',
+    make: (w) => { solar(w, 8); return { span: 70, scale: 32, rate: 8 }; } },
+  { id: 'estrella_pasa', n: 'Una estrella pasa cerca', g: 'Perturbaciones', why: 'Una estrella como el Sol atraviesa el sistema a 40 UA, a 20 km/s. Las órbitas exteriores se deforman o se rompen; los planetas interiores, muy ligados al Sol, casi no lo notan. Pasajes así de cercanos son rarísimos: uno cada miles de millones de años.',
+    make: (w) => { solar(w, 8); const v = 20 / KMS; w.add({ name: 'Estrella intrusa', type: 'estrella', m: 1, x: -260, y: 4, z: 40, vx: v, vy: 0, vz: 0 }); return { span: 140, scale: 70, rate: 12, recenter: true }; } },
+  { id: 'agujero_pasa', n: 'Un agujero negro atraviesa el sistema', g: 'Perturbaciones', why: 'Un agujero negro de 10 masas solares pasa a 4 UA del Sol a 60 km/s. Puede capturar planetas, expulsarlos del sistema o arrastrar al propio Sol. No necesita "tragar" nada para destruir el sistema: basta con su gravedad.',
+    make: (w) => { solar(w, 8); const v = 60 / KMS; w.add({ name: 'Agujero negro', type: 'agujero', m: 10, x: -120, y: 0.5, z: 4, vx: v, vy: 0, vz: 0 }); return { span: 25, scale: 40, rate: 2, recenter: true }; } },
+  { id: 'theia', n: 'Impacto gigante (Tea)', g: 'Choques', why: 'Un cuerpo del tamaño de Marte choca de costado contra la Tierra primitiva a ≈10 km/s, como en la hipótesis del origen de la Luna. Con la ley de Leinhardt y Stewart se calcula cuánto queda del cuerpo mayor y cuánto sale despedido; parte de los fragmentos queda en órbita.',
+    make: (w) => { const s = w.add({ type: 'estrella', m: 1, name: 'Sol' }); const st = circular(1, 1, 0); const E = w.add(Object.assign({ name: 'Tierra primitiva', type: 'rocoso', m: 2.7e-6 }, st));
+      const v = 10 / KMS; w.add({ name: 'Tea', type: 'rocoso', m: 3.2e-7, color: [.8, .5, .35], x: E.x + E.r * 18, y: E.y, z: E.z + E.r * 0.9, vx: E.vx - v, vy: E.vy, vz: E.vz }); return { span: 0.002, scale: 0.0012, rate: 0.00012, focus: E.id }; } },
+  { id: 'fusion', n: 'Choque lento: fusión', g: 'Choques', why: 'Dos asteroides se tocan a menos que su velocidad de escape mutua: la gravedad los vuelve a juntar en un solo cuerpo. Así crecen los planetesimales.',
+    make: (w) => { w.add({ type: 'estrella', m: 1, name: 'Sol' }); const st = circular(1, 2.5, 0); const A = w.add(Object.assign({ name: 'Asteroide A', type: 'asteroide', m: 5e-10 }, st));
+      const Bm = 2e-10, rB = radiusOf({ type: 'asteroide', m: Bm }), ve = Math.sqrt(2 * G * (A.m + Bm) / (A.r + rB));
+      w.add({ name: 'Asteroide B', type: 'asteroide', m: Bm, color: [.7, .6, .5], x: A.x + A.r * 6, y: A.y, z: A.z + A.r * 0.3, vx: A.vx - 0.5 * ve, vy: A.vy, vz: A.vz }); return { span: 0.05, scale: 0.0004, rate: 0.0006, focus: A.id }; } },
+  { id: 'rotura', n: 'Choque rápido: fragmentación', g: 'Choques', why: 'Dos planetesimales de unos 1000 km chocan a 1,6 km/s, tres veces su velocidad de escape mutua: la energía por kilo del choque llega al umbral que dispersa la mitad de la masa. Queda un resto grande y una nube de fragmentos; algunos se vuelven a juntar y otros escapan.',
+    make: (w) => { w.add({ type: 'estrella', m: 1, name: 'Sol' }); const st = circular(1, 2.5, 0); const A = w.add(Object.assign({ name: 'Planetesimal A', type: 'asteroide', m: 1e-9 }, st));
+      const v = 1.6 / KMS; w.add({ name: 'Planetesimal B', type: 'asteroide', m: 6e-10, color: [.7, .6, .5], x: A.x + A.r * 10, y: A.y, z: A.z + A.r * 0.4, vx: A.vx - v, vy: A.vy, vz: A.vz }); return { span: 0.02, scale: 0.0006, rate: 0.00006, focus: A.id }; } },
+  { id: 'troyanos', n: 'Troyanos de Júpiter', g: 'Órbitas especiales', why: 'En los puntos de Lagrange L4 y L5, 60° delante y detrás de Júpiter, la gravedad del Sol, la de Júpiter y el giro se compensan: los asteroides quedan oscilando alrededor de esos puntos. Hay más de 10 000 troyanos conocidos.',
+    make: (w) => { w.add({ type: 'estrella', m: 1, name: 'Sol' }); const J = w.add(Object.assign({ name: 'Júpiter', type: 'gigante', m: 9.548e-4 }, circular(1, 5.2026, 0)));
+      for (let k = 0; k < 40; k++) { const sgn = k % 2 ? 60 : -60, st = circular(1, 5.2026 * (1 + (Math.random() - .5) * 0.04), sgn + (Math.random() - .5) * 18, (Math.random() - .5) * 8); w.add(Object.assign({ type: 'asteroide', m: 1e-13, name: '', color: [.75, .65, .5] }, st)); }
+      return { span: 150, scale: 9, rate: 6, trails: true }; } },
+  { id: 'ocho', n: 'Tres cuerpos en figura ocho', g: 'Órbitas especiales', why: 'Una solución exacta del problema de tres cuerpos (Chenciner y Montgomery, 2000): tres estrellas iguales se persiguen por la misma curva en forma de ocho. Es estable, pero un empujoncito la vuelve caótica: probá agregarle un planeta.',
+    make: (w) => { const L = 1, k = Math.sqrt(G * 1 / L), x1 = 0.97000436, y1 = -0.24308753, v3x = -0.93240737, v3y = -0.86473146;
+      w.add({ name: 'Estrella 1', type: 'estrella', m: 1, x: x1 * L, z: y1 * L, vx: -v3x / 2 * k, vz: -v3y / 2 * k });
+      w.add({ name: 'Estrella 2', type: 'estrella', m: 1, x: -x1 * L, z: -y1 * L, vx: -v3x / 2 * k, vz: -v3y / 2 * k, color: [1, .7, .45] });
+      w.add({ name: 'Estrella 3', type: 'estrella', m: 1, x: 0, z: 0, vx: v3x * k, vz: v3y * k, color: [.8, .85, 1] }); return { span: 4, scale: 1.6, rate: 0.12, trails: true }; } },
+  { id: 'tatooine', n: 'Planeta con dos soles', g: 'Órbitas especiales', why: 'Como Kepler-16: dos estrellas (0,69 y 0,20 masas solares) se orbitan cada 41 días y un planeta del tamaño de Saturno las rodea a 0,7 UA. Más cerca de unas 3 veces la separación de las estrellas, la órbita del planeta sería inestable.',
+    make: (w) => { const m1 = 0.69, m2 = 0.20, a = 0.224, v = Math.sqrt(G * (m1 + m2) / a);
+      w.add({ name: 'Estrella A', type: 'estrella', m: m1, x: -a * m2 / (m1 + m2), vz: -v * m2 / (m1 + m2) }); w.add({ name: 'Estrella B', type: 'enana_roja', m: m2, x: a * m1 / (m1 + m2), vz: v * m1 / (m1 + m2) });
+      w.add(Object.assign({ name: 'Planeta', type: 'gigante', m: 3.2e-4 }, circular(m1 + m2, 0.7048, 30))); return { span: 2, scale: 1, rate: 0.08, trails: true }; } },
+  { id: 's2', n: 'Estrellas junto a Sgr A*', g: 'Agujero negro', why: 'El agujero negro del centro de la galaxia (4,3 millones de masas solares) y la estrella S2, que pasa a 120 UA en su punto más cercano a 7700 km/s. Su órbita gira ≈12 minutos de arco por vuelta por la relatividad (precesión de Schwarzschild), como midió GRAVITY en 2020. Acá podés ver la elipse girando.',
+    make: (w) => { w.add({ name: 'Sgr A*', type: 'agujero', m: 4.3e6 }); const a = 1031, e = 0.884;
+      w.add(Object.assign({ name: 'S2', type: 'estrella', m: 14, color: [.75, .85, 1] }, fromElements(4.3e6, 14, a, e, 0, 0, 0, 180)));
+      w.add(Object.assign({ name: 'S29', type: 'estrella', m: 10, color: [1, .85, .6] }, fromElements(4.3e6, 10, 1500, 0.97, 15, 40, 140, 190)));
+      return { span: 200, scale: 1400, rate: 6, trails: true, gr: true }; } },
+  { id: 'marea', n: 'Una estrella cae a un agujero negro', g: 'Agujero negro', why: 'Una estrella como el Sol se acerca a un agujero de un millón de masas solares. Pasa por dentro del radio de marea (≈0,47 UA) antes que por el horizonte (≈0,02 UA): la gravedad tira más fuerte de su lado cercano que del lejano y la despedaza.',
+    make: (w) => { w.add({ name: 'Agujero negro', type: 'agujero', m: 1e6 }); w.add(Object.assign({ name: 'Estrella', type: 'estrella', m: 1 }, fromElements(1e6, 1, 60, 0.996, 0, 0, 0, 160))); return { span: 0.4, scale: 3, rate: 0.004, trails: true }; } },
+  { id: 'honda', n: 'Asistencia gravitatoria', g: 'Órbitas especiales', why: 'Una sonda pasa detrás de Júpiter y sale con más velocidad respecto del Sol: le roba un poquito de energía orbital a Júpiter. Así llegaron las Voyager a los planetas exteriores.',
+    make: (w) => { w.add({ type: 'estrella', m: 1, name: 'Sol' }); const J = w.add(Object.assign({ name: 'Júpiter', type: 'gigante', m: 9.548e-4 }, circular(1, 5.2026, 90)));
+      const v = Math.sqrt(G / 5.2026); w.add({ name: 'Sonda', type: 'sonda', m: 1e-24, x: J.x - 0.35, y: 0, z: J.z - 0.6, vx: J.vx + 0.15 * v, vy: 0, vz: J.vz + 0.55 * v }); return { span: 4, scale: 3, rate: 0.12, trails: true, focus: J.id }; } },
+  { id: 'vacio', n: 'Vacío: armalo vos', g: 'Crear', why: 'Una estrella sola. Agregá planetas, lunas, otra estrella o un agujero negro con "Agregar" y mirá qué pasa.',
+    make: (w) => { w.add({ type: 'estrella', m: 1, name: 'Sol' }); return { span: 5, scale: 3, rate: 0.3 }; } },
+  { id: 'vacio_bh', n: 'Vacío con agujero negro', g: 'Crear', why: 'Un agujero negro de 10 masas solares solo. Agregale planetas o estrellas y fijate dónde se vuelven inestables o se rompen.',
+    make: (w) => { w.add({ type: 'agujero', m: 10, name: 'Agujero negro' }); return { span: 5, scale: 3, rate: 0.3 }; } },
+];
+const api = { G, C, AU, MSUN, YR, KMS, RSUN, REARTH, TYPES, radiusOf, body, fromElements, circular, World, PRESETS, PLANETS, fmtV };
+if (typeof module !== 'undefined') module.exports = api; else root.GravPhys = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Sandbox de gravedad: N cuerpos con física real sobre una malla que muestra cómo cada masa hunde el espacio.
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const P = window.GravPhys, G = P.G;
+const fmt = (x, d = 0) => x.toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const sci = (x, d = 2) => { if (!isFinite(x)) return '—'; if (x === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(x))); if (e >= -2 && e < 6) return fmt(x, Math.max(0, d - Math.max(e, 0))); return fmt(x / 10 ** e, d) + ' × 10' + String(e).replace('-', '⁻').replace(/\d/g, (k) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[k]); };
+const tfmt = (y) => { const s = Math.abs(y) * P.YR; if (s < 60) return fmt(s, 1) + ' s'; if (s < 3600) return fmt(s / 60, 1) + ' min'; if (s < 86400 * 2) return fmt(s / 3600, 1) + ' h'; if (Math.abs(y) < 2) return fmt(s / 86400, 1) + ' días'; if (Math.abs(y) < 1e4) return fmt(y, 1) + ' años'; return sci(y) + ' años'; };
+const distfmt = (au) => au < 0.01 ? fmt(au * P.AU / 1000) + ' km' : fmt(au, au < 10 ? 3 : 1) + ' UA';
+const massfmt = (m) => m >= 0.01 ? sci(m) + ' M☉' : m >= 1e-7 ? fmt(m / 3.003e-6, 3) + ' M⊕' : sci(m * P.MSUN) + ' kg';
+
+const SB = { open: false, w: new P.World(), preset: 'interior', rate: 0.5, speed: 1, play: true, scale: 2, yaw: 0.5, pitch: 0.5, tx: 0, ty: 0, tz: 0,
+  sel: null, follow: null, grid: true, zones: true, trails: true, boost: 'auto', mode: 'mirar', addType: 'rocoso', addMass: -5.5, addHow: 'orbita', lag: false, fps: 60, last: 0, trailsMap: new Map(), drag: null, ghost: null };
+
+// ─── WebGL: malla, astros y estelas ─────────────────────────────────────────
+const cv = $('#sbC'), ov = $('#sbO');
+let gl, pMesh, pBody, pLine, meshBuf, meshN = 0, bodyBuf, lineBuf;
+const VSM = `#version 300 es
+in vec2 g; uniform mat4 uPV; uniform vec3 uC; uniform float uExt, uDepth, uSoft; uniform int uN; uniform vec4 uM[48];
+out float vD; out float vF;
+void main(){ vec2 p = uC.xz + g*uExt; float phi = 0.;
+  for (int i=0;i<48;i++){ if (i>=uN) break; vec2 d = p - uM[i].xy; phi += uM[i].z * uM[i].w / sqrt(dot(d,d) + uM[i].w*uM[i].w); }
+  float y = -uDepth*phi; vD = y; vF = length(g);
+  gl_Position = uPV*vec4(p.x, uC.y + y, p.y, 1.); }`;
+const FSM = `#version 300 es
+precision mediump float; in float vD; in float vF; uniform vec3 uCol; uniform float uExtD; out vec4 o;
+void main(){ float a = (1.-smoothstep(.55,1.,vF))*.55; o = vec4(mix(uCol, vec3(.95,.75,.45), clamp(-vD/uExtD,0.,1.)*.8), a); }`;
+const VSB = `#version 300 es
+in vec4 a; in vec4 c; uniform mat4 uPV; uniform float uPx; out vec4 vC; out float vR;
+void main(){ vec4 q = uPV*vec4(a.xyz,1.); gl_Position = q; float r = a.w*uPx/q.w; gl_PointSize = clamp(r*2., 3., 220.); vR = r; vC = c; }`;
+const FSB = `#version 300 es
+precision mediump float; in vec4 vC; in float vR; out vec4 o;
+void main(){ vec2 p = gl_PointCoord*2.-1.; float d = dot(p,p);
+  if (vC.a > 1.5) { // agujero negro: disco negro con anillo de luz
+    if (d>1.) discard; float ring = smoothstep(.55,.72,d)*(1.-smoothstep(.78,1.,d)); o = vec4(vec3(1.,.62,.28)*ring*1.4, 1.); if (d<.55) o = vec4(0.,0.,0.,1.); return; }
+  if (vC.a > .5) { // estrella: núcleo brillante y halo
+    float core = 1.-smoothstep(.0,.36,d), halo = exp(-d*3.)*.6; if (d>1.) discard; o = vec4(vC.rgb*(halo+core*1.2)+vec3(core*.4), max(core, halo)); return; }
+  if (d>1.) discard; vec3 n = vec3(p.x, -p.y, sqrt(1.-d)); float l = .25+.85*max(dot(n, normalize(vec3(-.4,.6,.7))),0.); o = vec4(vC.rgb*l, 1.); }`;
+const VSL = `#version 300 es
+in vec4 a; uniform mat4 uPV; out float vA; void main(){ gl_Position = uPV*vec4(a.xyz,1.); vA = a.w; }`;
+const FSL = `#version 300 es
+precision mediump float; in float vA; uniform vec3 uCol; out vec4 o; void main(){ o = vec4(uCol, vA); }`;
+function prog(vs, fs, names, attrs) { const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); (attrs || []).forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const U = {}; for (const n of names) U[n] = gl.getUniformLocation(p, n); return { p, U }; }
+function initGL() {
+  gl = cv.getContext('webgl2', { antialias: true, alpha: false }); if (!gl) return false;
+  pMesh = prog(VSM, FSM, ['uPV', 'uC', 'uExt', 'uDepth', 'uSoft', 'uN', 'uM', 'uCol', 'uExtD'], ['g']);
+  pBody = prog(VSB, FSB, ['uPV', 'uPx'], ['a', 'c']); pLine = prog(VSL, FSL, ['uPV', 'uCol'], ['a']);
+  // malla de líneas en [-1, 1]²
+  const n = 96, v = []; for (let i = 0; i <= n; i++) { const s = i / n * 2 - 1; for (let j = 0; j < n; j++) { const a = j / n * 2 - 1, b = (j + 1) / n * 2 - 1; v.push(s, a, s, b, a, s, b, s); } }
+  meshN = v.length / 2; meshBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  bodyBuf = gl.createBuffer(); lineBuf = gl.createBuffer();
+  return true;
+}
+// cámara: perspectiva mirando al objetivo desde (yaw, pitch); unidades de la escena = UA
+function camera() {
+  const W = cv.width, H = cv.height, asp = W / H, f = 1 / Math.tan(0.5 * 0.9), d = SB.scale * 2.2;
+  const cy = Math.cos(SB.pitch), ex = SB.tx + d * cy * Math.sin(SB.yaw), ey = SB.ty + d * Math.sin(SB.pitch), ez = SB.tz + d * cy * Math.cos(SB.yaw);
+  let zx = ex - SB.tx, zy = ey - SB.ty, zz = ez - SB.tz; const zl = Math.hypot(zx, zy, zz); zx /= zl; zy /= zl; zz /= zl;
+  let xx = zz, xz = -zx; const xl = Math.hypot(xx, xz) || 1; xx /= xl; xz /= xl; const yx = zy * xz - 0, yy = zz * xx - zx * xz, yz = -zy * xx; // y = z × x
+  const n = d * 0.002, fr = d * 40;
+  const V = [xx, yx, zx, 0, 0, yy, zy, 0, xz, yz, zz, 0, -(xx * ex + xz * ez), -(yx * ex + yy * ey + yz * ez), -(zx * ex + zy * ey + zz * ez), 1];
+  const Pm = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0];
+  const PV = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + j] * V[i * 4 + k]; PV[i * 4 + j] = s; }
+  return { PV, eye: [ex, ey, ez], f, asp, d };
+}
+function project(C, x, y, z) { const m = C.PV, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Wc = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (Wc <= 0) return null; return [(X / Wc * 0.5 + 0.5) * cv.clientWidth, (1 - (Y / Wc * 0.5 + 0.5)) * cv.clientHeight, Wc]; }
+// rayo de la pantalla al plano y = 0
+function toPlane(C, sx, sy) { const r = cv.getBoundingClientRect(), nx = (sx - r.left) / r.width * 2 - 1, ny = 1 - (sy - r.top) / r.height * 2;
+  const e = C.eye; let zx = e[0] - SB.tx, zy = e[1] - SB.ty, zz = e[2] - SB.tz; const zl = Math.hypot(zx, zy, zz); zx /= zl; zy /= zl; zz /= zl;
+  let xx = zz, xz = -zx; const xl = Math.hypot(xx, xz) || 1; xx /= xl; xz /= xl; const yx = zy * xz, yy = zz * xx - zx * xz, yz = -zy * xx;
+  const dx = nx * C.asp / C.f * xx + ny / C.f * yx - zx, dy = ny / C.f * yy - zy, dz = nx * C.asp / C.f * xz + ny / C.f * yz - zz;
+  // el rayo se cruza con la malla curva: se busca el cambio de signo de (altura del rayo − altura de la malla) y se afina por bisección
+  const f = (t) => e[1] + t * dy - lift(e[0] + t * dx, e[2] + t * dz), tmax = C.d * 12; let t0 = 0, f0 = f(0), t1 = -1;
+  for (let k = 1; k <= 200; k++) { const t = tmax * k / 200, ft = f(t); if (ft <= 0) { t1 = t; break; } t0 = t; f0 = ft; }
+  if (t1 < 0) return null;
+  for (let k = 0; k < 30; k++) { const tm = (t0 + t1) / 2; if (f(tm) > 0) t0 = tm; else t1 = tm; }
+  return [e[0] + t1 * dx, 0, e[2] + t1 * dz]; }
+function visR(b) { // radio que se dibuja: real, agrandado o con un mínimo en píxeles
+  const k = SB.boost === 'real' ? 1 : SB.boost === 'auto' ? 0 : +SB.boost;
+  if (b.type === 'agujero') return Math.max(b.r * 2.6 * Math.max(k, 1), SB.scale * 0.012);
+  if (k === 0) return Math.max(b.r, SB.scale * (P.TYPES[b.type] && P.TYPES[b.type].glow ? 0.02 : b.fragment ? 0.004 : 0.008) * Math.min(1, 0.6 + Math.log10(1 + b.m / 3e-6) * 0.15));
+  return b.r * k;
+}
+let WELLS = [];
+function wells() { const top = [...SB.w.B].sort((a, b) => b.m - a.m).slice(0, 48), mmax = top.length ? top[0].m : 1;
+  WELLS = top.map((b) => { const wgt = Math.pow(b.m / mmax, 0.3); return [b.x, b.z, wgt, Math.max(visR(b) * 2, SB.scale * (0.035 + 0.2 * wgt))]; }); }
+function lift(x, z) { if (!SB.grid) return 0; let phi = 0; for (const w of WELLS) { const dx = x - w[0], dz = z - w[1]; phi += w[2] * w[3] / Math.sqrt(dx * dx + dz * dz + w[3] * w[3]); } return -SB.scale * 0.5 * phi; }
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2) * (window.RAOQ ? window.RAOQ.scale() : 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  gl.viewport(0, 0, W, H); gl.clearColor(0.105, 0.12, 0.155, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  const C = camera(), B = SB.w.B; wells();
+  // malla: profundidad ∝ log(1 + Φ/Φ0) para que se vean a la vez el pozo del Sol y el de un planeta
+  if (SB.grid) {
+    // pozo de cada astro: profundidad ∝ (m/m_max)^0,3 (comprimida para que se vean juntos el del Sol y el de un planeta)
+    const M = new Float32Array(48 * 4), top = WELLS; top.forEach((w, i) => M.set(w, i * 4));
+    gl.useProgram(pMesh.p); const U = pMesh.U;
+    gl.uniformMatrix4fv(U.uPV, false, C.PV); gl.uniform3f(U.uC, SB.tx, 0, SB.tz); gl.uniform1f(U.uExt, SB.scale * 2.6);
+    gl.uniform1f(U.uDepth, SB.scale * 0.5); gl.uniform1f(U.uSoft, 1); gl.uniform1i(U.uN, top.length); gl.uniform4fv(U.uM, M);
+    gl.uniform3f(U.uCol, .42, .5, .62); gl.uniform1f(U.uExtD, SB.scale * 0.4);
+    gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, meshN);
+  }
+  // estelas
+  if (SB.trails) {
+    const seg = [];
+    for (const b of B) { const tr = SB.trailsMap.get(b.id); if (!tr || tr.length < 2) continue; for (let i = 1; i < tr.length; i++) { const a0 = (i - 1) / tr.length, a1 = i / tr.length; seg.push(tr[i - 1][0], tr[i - 1][1] + lift(tr[i - 1][0], tr[i - 1][2]), tr[i - 1][2], a0 * .7, tr[i][0], tr[i][1] + lift(tr[i][0], tr[i][2]), tr[i][2], a1 * .7); } }
+    if (seg.length) { gl.useProgram(pLine.p); gl.uniformMatrix4fv(pLine.U.uPV, false, C.PV); gl.uniform3f(pLine.U.uCol, .75, .82, .95);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seg), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, seg.length / 4); }
+  }
+  // astros como esferas dibujadas en un punto (rápido para cientos)
+  const arr = new Float32Array(B.length * 8);
+  B.forEach((b, i) => { const st = P.TYPES[b.type] && P.TYPES[b.type].glow ? 1 : 0, c = b.color || [.7, .7, .7];
+    arr.set([b.x, b.y + lift(b.x, b.z) + visR(b) * 0.6, b.z, visR(b), c[0], c[1], c[2], b.type === 'agujero' ? 2 : st], i * 8); });
+  gl.useProgram(pBody.p); gl.uniformMatrix4fv(pBody.U.uPV, false, C.PV); gl.uniform1f(pBody.U.uPx, C.f * H / 2);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+  gl.drawArrays(gl.POINTS, 0, B.length); gl.disableVertexAttribArray(1);
+  overlay(C);
+}
+// capa 2D: nombres, zonas de influencia (Hill), radio de marea del seleccionado y la flecha de lanzamiento
+function overlay(C) {
+  const w = ov.clientWidth, h = ov.clientHeight, dp = Math.min(devicePixelRatio || 1, 2);
+  if (ov.width !== Math.round(w * dp)) { ov.width = Math.round(w * dp); ov.height = Math.round(h * dp); }
+  const g = ov.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h);
+  const ring = (cx, cy, cz, r, col, dash) => { g.strokeStyle = col; g.setLineDash(dash || []); g.beginPath(); let first = true;
+    for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2, p = project(C, cx + r * Math.cos(a), cy, cz + r * Math.sin(a)); if (!p) { first = true; continue; } first ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]); first = false; } g.stroke(); g.setLineDash([]); };
+  g.lineWidth = 1;
+  if (SB.zones) for (const b of SB.w.B) { if (b.fragment || b.m < 1e-9) continue; const o = SB.w.orbit(b); if (!o || !o.bound || !o.hill) continue; const yy = b.y + lift(b.x, b.z); const p = project(C, b.x, yy, b.z); if (!p) continue;
+    const pr = project(C, b.x + o.hill, yy, b.z); if (pr && Math.abs(pr[0] - p[0]) > 3) ring(b.x, yy, b.z, o.hill, 'rgba(140,200,255,.45)', [4, 4]); }
+  if (SB.sel && !SB.sel.dead) { const b = SB.sel, o = SB.w.orbit(b);
+    if (o) { const rt = 1.5 * b.r * Math.cbrt(o.P.m / b.m); if (b.type !== 'agujero' && rt > o.P.r) ring(o.P.x, o.P.y + lift(o.P.x, o.P.z), o.P.z, rt, 'rgba(255,140,90,.7)', [2, 3]); }
+    const p = project(C, b.x, b.y + lift(b.x, b.z), b.z); if (p) { g.strokeStyle = '#f2b35b'; g.lineWidth = 1.5; g.beginPath(); g.arc(p[0], p[1], 10, 0, 7); g.stroke(); } }
+  g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
+  const named = SB.w.B.filter((b) => b.name).sort((a, b) => b.m - a.m).slice(0, 14);
+  for (const b of named) { const p = project(C, b.x, b.y + lift(b.x, b.z), b.z); if (!p || p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h) continue; g.fillStyle = 'rgba(230,232,240,.85)'; g.fillText(b.name, p[0] + 9, p[1] - 9); }
+  if (SB.ghost) { const gh = SB.ghost, p = project(C, gh.x, lift(gh.x, gh.z), gh.z); if (p) { g.fillStyle = 'rgba(242,179,91,.9)'; g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.fill();
+    if (gh.vx !== undefined) { const q = project(C, gh.x + gh.ax, lift(gh.x + gh.ax, gh.z + gh.az), gh.z + gh.az); if (q) { g.strokeStyle = gh.esc ? '#ff8a6a' : '#f2b35b'; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.fillStyle = g.strokeStyle; g.fillText(gh.label, q[0] + 8, q[1]); } } } }
+  // escala
+  const s0 = project(C, SB.tx, 0, SB.tz), s1 = project(C, SB.tx + niceLen(), 0, SB.tz);
+  if (s0 && s1) { const L = Math.abs(s1[0] - s0[0]); g.strokeStyle = 'rgba(230,232,240,.6)'; g.lineWidth = 2; const y = h - (innerWidth < 860 ? 196 : 76); g.beginPath(); g.moveTo(14, y); g.lineTo(14 + L, y); g.stroke(); g.fillStyle = 'rgba(230,232,240,.75)'; g.fillText(distfmt(niceLen()), 18 + L, y); }
+}
+function niceLen() { const t = SB.scale * 0.4, e = Math.pow(10, Math.floor(Math.log10(t))), m = t / e; return (m < 2 ? 1 : m < 5 ? 2 : 5) * e; }
+
+// ─── Simulación y estelas ───────────────────────────────────────────────────
+function load(id) {
+  const pr = P.PRESETS.find((p) => p.id === id) || P.PRESETS[0];
+  SB.w = new P.World(); const o = pr.make(SB.w) || {}; SB.preset = pr.id; SB.rate = o.rate || 0.5; SB.speed = 1; SB.scale = o.scale || 3; SB.sel = null; SB.trailsMap.clear(); SB.w.gr = true;
+  SB.follow = o.focus ? SB.w.B.find((b) => b.id === o.focus) : null; SB.recenter = !!o.recenter; if (o.recenter) SB.w.recenter();
+  const t = SB.follow || com(); SB.tx = t.x; SB.ty = 0; SB.tz = t.z; SB.play = true; SB.pitch = 0.5; $('#sbSpeed').value = '1';
+  SB.w.log(pr.n + ': ' + pr.why.split('. ')[0] + '.', 'info'); panel(); syncPlay();
+}
+function com() { let M = 0, x = 0, y = 0, z = 0; for (const b of SB.w.B) { M += b.m; x += b.m * b.x; y += b.m * b.y; z += b.m * b.z; } return M ? { x: x / M, y: y / M, z: z / M } : { x: 0, y: 0, z: 0 }; }
+function step(dtReal) {
+  const span = SB.rate * SB.speed * dtReal, N = SB.w.B.length, budget = Math.max(20, Math.min(4000, Math.round(1.5e6 / Math.max(1, N * N))));
+  const nEv = SB.w.events.length, done = SB.w.advance(span, budget);
+  SB.lag = done < span * 0.98;
+  if (SB.w.events.length !== nEv) { const e = SB.w.events[SB.w.events.length - 1]; if (e.kind !== 'info') toast(e.text); panelSoon(); }
+  if (SB.sel && SB.sel.dead) SB.sel = null; if (SB.follow && SB.follow.dead) SB.follow = null;
+  // estelas: un punto cada cierto avance angular aproximado
+  for (const b of SB.w.B) { let tr = SB.trailsMap.get(b.id); if (!tr) { tr = []; SB.trailsMap.set(b.id, tr); }
+    const last = tr[tr.length - 1]; if (!last || Math.hypot(b.x - last[0], b.y - last[1], b.z - last[2]) > SB.scale * 0.006) { tr.push([b.x, b.y, b.z]); if (tr.length > (b.fragment ? 50 : 220)) tr.shift(); } }
+  if (SB.trailsMap.size > SB.w.B.length * 2) { const ids = new Set(SB.w.B.map((b) => b.id)); for (const k of SB.trailsMap.keys()) if (!ids.has(k)) SB.trailsMap.delete(k); }
+}
+function loop(now) {
+  if (!SB.open) return;
+  const dt = Math.min(0.05, (now - (SB.last || now)) / 1000); SB.last = now; if (dt > 0) { SB.fps = SB.fps * 0.9 + 0.1 / Math.max(dt, 1e-3); if (window.RAOQ) window.RAOQ.report(SB.fps); }
+  if (SB.play) step(dt);
+  if (innerWidth < 860) { const pn = $('#sbPanel'), bb = pn.classList.contains('closed') ? 128 : Math.min(pn.offsetHeight, innerHeight * 0.55) + 8, bar = $('#sbBar'); if (bar._b !== bb) { bar._b = bb; bar.style.bottom = `calc(${bb}px + env(safe-area-inset-bottom))`; } }
+  else if ($('#sbBar').style.bottom) $('#sbBar').style.bottom = '';
+  const t = SB.follow && !SB.follow.dead ? SB.follow : SB.lockCom ? com() : null;
+  if (t) { SB.tx += (t.x - SB.tx) * 0.2; SB.ty = 0; SB.tz += (t.z - SB.tz) * 0.2; }
+  try { draw(); } catch (e) { console.error(e); }
+  if ((SB._pt = (SB._pt || 0) + dt) > 0.4) { SB._pt = 0; live(); }
+  requestAnimationFrame(loop);
+}
+
+// ─── Panel ────────────────────────────────────────────────────────────────
+const row = (k, l, v) => `<div class="row"><span>${l}</span><b>${v}</b>${k ? `<button class="q" data-q="${k}">?</button>` : ''}</div>`;
+function selHTML() {
+  const b = SB.sel; if (!b || b.dead) return '<p class="note">Tocá un astro para ver sus números, seguirlo con la cámara o borrarlo.</p>';
+  const o = SB.w.orbit(b), v = Math.hypot(b.vx, b.vy, b.vz);
+  let h = `<h3 class="sbh">${b.name || P.TYPES[b.type].n}</h3>` + row('', 'Tipo', P.TYPES[b.type].n) + row('', 'Masa', massfmt(b.m)) + row('', 'Radio', b.type === 'agujero' ? fmt(b.r * P.AU / 1000, 1) + ' km (horizonte)' : distfmt(b.r));
+  if (o) { h += row('', 'Gira alrededor de', o.P.name || P.TYPES[o.P.type].n) + row('', 'Distancia', distfmt(o.r)) + row('', 'Velocidad relativa', P.fmtV(o.v)) + row('sbEsc', 'Velocidad de escape ahí', P.fmtV(o.vesc))
+    + row('sbBound', 'Estado', o.bound ? 'ligado (en órbita)' : '<span style="color:#ff8a6a">escapa</span>');
+    if (o.bound) h += row('sbA', 'Semieje mayor', distfmt(o.a)) + row('sbE', 'Excentricidad', fmt(o.e, 3)) + row('', 'Período', tfmt(o.T)) + row('', 'Punto más cercano', distfmt(o.peri)) + (o.hill ? row('sbHill', 'Zona de influencia (Hill)', distfmt(o.hill)) : '');
+    if (b.type !== 'agujero') { const rt = 1.5 * b.r * Math.cbrt(o.P.m / b.m); h += row('sbRt', 'Radio de marea de ' + (o.P.name || 'su centro'), distfmt(rt)); } }
+  else h += row('', 'Velocidad', P.fmtV(v));
+  return h;
+}
+const actHTML = () => SB.sel && !SB.sel.dead ? `<div class="chips"><button data-a="seguir">${SB.follow === SB.sel ? 'Dejar de seguir' : 'Seguir'}</button><button data-a="empujar">Empujar +10 %</button><button data-a="frenar">Frenar −10 %</button><button data-a="borrar">Borrar</button></div>` : '';
+// solo se reescriben los números; los botones quedan quietos para que ningún toque se pierda
+function live() { const s = $('#sbSel'); if (s) { if (SB._selShown !== (SB.sel && !SB.sel.dead ? SB.sel.id : 0)) panel(); else s.innerHTML = selHTML(); } const t = $('#sbTimeL'); if (t) t.textContent = tfmt(SB.w.t) + (SB.lag ? ' · al límite' : '');
+  const e = $('#sbEv'); if (e) e.innerHTML = evHTML(); }
+function evHTML() { const ev = SB.w.events.slice(-8).reverse(); return ev.length ? ev.map((e) => `<p class="note"><b>${tfmt(e.t)}</b> · ${e.text}</p>`).join('') : '<p class="note">Todavía no pasó nada notable.</p>'; }
+function panel() {
+  const pr = P.PRESETS.find((p) => p.id === SB.preset), tab = SB.tab || 'sit';
+  let h = `<div class="tabs sbtabs">${[['sit', 'Situación'], ['astro', 'Astro'], ['add', 'Agregar'], ['fis', 'Física']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (tab === 'sit') h += `<h3 class="sbh">${pr.n}</h3><p>${pr.why}</p><h4>Lo que pasó</h4><div id="sbEv">${evHTML()}</div>`;
+  if (tab === 'astro') { h += `<div id="sbSel">${selHTML()}</div><div id="sbAct">${actHTML()}</div>`; SB._selShown = SB.sel && !SB.sel.dead ? SB.sel.id : 0; }
+  if (tab === 'add') { const TY = ['estrella', 'enana_roja', 'enana_blanca', 'neutrones', 'agujero', 'gigante', 'hielo', 'rocoso', 'luna', 'asteroide'];
+    h += `<p class="note">Elegí qué agregar y tocá un lugar de la malla. Con "Lanzar", arrastrá desde ese lugar para darle velocidad: la flecha se pone roja cuando alcanza para escapar.</p>
+    <div class="chips" id="sbTypes">${TY.map((t) => `<button data-t="${t}" class="${SB.addType === t ? 'on' : ''}">${P.TYPES[t].n}</button>`).join('')}</div>
+    <div class="ctl"><label>Masa <span id="sbMv">${massfmt(10 ** SB.addMass)}</span></label><input id="sbMass" type="range" min="-12" max="7" step="0.05" value="${SB.addMass}"></div>
+    <div class="chips" id="sbHow"><button data-h="orbita" class="${SB.addHow === 'orbita' ? 'on' : ''}">Órbita circular</button><button data-h="lanzar" class="${SB.addHow === 'lanzar' ? 'on' : ''}">Lanzar</button><button data-h="quieto" class="${SB.addHow === 'quieto' ? 'on' : ''}">Quieto</button></div>
+    <p class="note">Masas de referencia: Luna 3,7 × 10⁻⁸ M☉, Tierra 3 × 10⁻⁶ M☉, Júpiter ≈0,001 M☉, Sol 1 M☉.</p>`; }
+  if (tab === 'fis') h += `<div class="ctl sw"><label><input type="checkbox" id="sbGR" ${SB.w.gr ? 'checked' : ''}> Corrección relativista</label><button class="q" data-q="sbGR">?</button></div>
+    <div class="ctl sw"><label><input type="checkbox" id="sbCol" ${SB.w.collide ? 'checked' : ''}> Choques</label><button class="q" data-q="sbCol">?</button></div>
+    <div class="ctl"><label>Material en los choques <button class="q" data-q="sbMat">?</button></label><div class="chips" id="sbMat"><button data-c="1.9" class="${SB.w.cstar === 1.9 ? 'on' : ''}">Planetas (fluidos)</button><button data-c="5" class="${SB.w.cstar === 5 ? 'on' : ''}">Planetesimales (sólidos)</button></div></div>
+    <div class="ctl"><label>Tamaños dibujados <button class="q" data-q="sbBoost">?</button></label><select id="sbBoost">${[['auto', 'Visibles (recomendado)'], ['real', 'Reales'], ['10', '×10'], ['100', '×100'], ['1000', '×1000']].map(([v, n]) => `<option value="${v}" ${SB.boost === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="ctl sw"><label><input type="checkbox" id="sbLock" ${SB.lockCom ? 'checked' : ''}> Cámara en el centro de masa</label></div>
+    <h4>Modo exacto alrededor de un agujero que gira</h4><p class="note">Acá la gravedad es Newton con corrección relativista. Para órbitas exactas de Kerr, el proceso de Penrose y la forma exacta del espacio:</p>
+    <div class="chips"><button data-a="exorb">Órbitas exactas y Penrose</button><button data-a="exfun">Forma exacta del espacio</button></div>`;
+  h += `<h4>Fuentes</h4><ul class="src"><li>Leinhardt y Stewart 2012, ApJ (choques)</li><li>GRAVITY 2020, A&A (precesión de S2)</li><li>Chenciner y Montgomery 2000 (figura ocho)</li><li>JPL, elementos orbitales aproximados de los planetas</li></ul>`;
+  const el = $('#sbBody'), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y;
+  $('#sbPick').textContent = pr.n + ' ▾';
+  $('#sbAdd').classList.toggle('on', SB.mode === 'agregar');
+  for (const [id, k] of [['#sbGrid', 'grid'], ['#sbZones', 'zones'], ['#sbTrails', 'trails']]) $(id).classList.toggle('on', SB[k]);
+}
+let pT = 0; function panelSoon() { clearTimeout(pT); pT = setTimeout(panel, 120); }
+function syncPlay() { $('#sbPlay').textContent = SB.play ? '❚❚' : '▶'; }
+let tT = 0; function toast(t) { const e = $('#toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(tT); tT = setTimeout(() => (e.hidden = true), 3200); }
+function presetList() { let h = '', g = ''; for (const p of P.PRESETS) { if (p.g !== g) { if (g) h += '</div>'; g = p.g; h += `<h4>${g}</h4><div class="chips">`; } h += `<button data-p="${p.id}" class="${p.id === SB.preset ? 'on' : ''}">${p.n}</button>`; } $('#sbListIn').innerHTML = h + '</div>'; }
+
+// ─── Interacción ──────────────────────────────────────────────────────────
+const host = $('#sb'), pts = new Map(); let pinch = null, drag = null;
+function pickBody(sx, sy) { const C = camera(), r = cv.getBoundingClientRect(); let best = null, bd = 22;
+  for (const b of SB.w.B) { const p = project(C, b.x, b.y + lift(b.x, b.z), b.z); if (!p) continue; const d = Math.hypot(p[0] + r.left - sx, p[1] + r.top - sy); if (d < bd) { bd = d; best = b; } } return best; }
+function addAt(x, z, vel) {
+  const m = 10 ** SB.addMass, t = SB.addType, nb = { type: t, m, x, y: 0, z, vx: 0, vy: 0, vz: 0, name: '' };
+  const pr = SB.w.primary(Object.assign({}, nb, { m })) || [...SB.w.B].sort((a, b) => b.m - a.m)[0];
+  if (pr) { nb.vx = pr.vx; nb.vz = pr.vz; }
+  if (SB.addHow === 'orbita' && pr) { const dx = x - pr.x, dz = z - pr.z, r = Math.hypot(dx, dz), v = Math.sqrt(G * (pr.m + m) / r); nb.vx += -dz / r * v * -1; nb.vz += dx / r * v * -1; }
+  if (SB.addHow === 'lanzar' && vel) { nb.vx += vel[0]; nb.vz += vel[1]; }
+  const b = SB.w.add(nb); b.name = P.TYPES[t].n + ' ' + (SB.w.B.filter((o) => o.type === t).length);
+  SB.w.log(`Agregaste ${b.name} (${massfmt(m)})`, 'info'); SB.sel = b; panelSoon();
+}
+function launchVel(x, z, ex, ez) { // arrastrar 1/4 del campo visual = velocidad circular en ese punto
+  const pr = [...SB.w.B].sort((a, b) => b.m / ((a.x - x) ** 2 + (a.z - z) ** 2 + 1e-12) - a.m / ((b.x - x) ** 2 + (b.z - z) ** 2 + 1e-12))[0];
+  const r = pr ? Math.max(Math.hypot(x - pr.x, z - pr.z), 1e-9) : 1, vc = pr ? Math.sqrt(G * pr.m / r) : 1, k = vc / (SB.scale * 0.5);
+  const vx = (ex - x) * k, vz = (ez - z) * k, v = Math.hypot(vx, vz), vesc = vc * Math.SQRT2;
+  return { v: [vx, vz], label: `${P.fmtV(v)} · ${fmt(v / vc, 2)} × circular${v >= vesc ? ' · escapa' : ''}`, esc: v >= vesc };
+}
+host.addEventListener('pointerdown', (e) => { if (e.target !== ov && e.target !== cv) return; pts.set(e.pointerId, e);
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s: SB.scale }; drag = null; SB.ghost = null; return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+  if (SB.mode === 'agregar') { const p = toPlane(camera(), e.clientX, e.clientY); if (p && Math.hypot(p[0] - SB.tx, p[2] - SB.tz) < SB.scale * 8) { drag.add = p; SB.ghost = { x: p[0], z: p[2] }; } else toast('Tocá sobre la malla para poner el astro'); } });
+host.addEventListener('pointermove', (e) => { if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
+  if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; SB.scale = Math.min(5e4, Math.max(1e-5, pinch.s * pinch.d / Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)))); return; }
+  if (!drag || drag.id !== e.pointerId) return;
+  if (drag.add) { if (SB.addHow === 'lanzar') { const p = toPlane(camera(), e.clientX, e.clientY); if (p) { const L = launchVel(drag.add[0], drag.add[2], p[0], p[2]); SB.ghost = { x: drag.add[0], z: drag.add[2], vx: 1, ax: p[0] - drag.add[0], az: p[2] - drag.add[2], label: L.label, esc: L.esc }; } } return; }
+  SB.yaw -= (e.clientX - drag.x) * 0.006; SB.pitch = Math.max(0.05, Math.min(1.55, SB.pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; });
+const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+  if (drag && drag.id === e.pointerId) {
+    const moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+    if (drag.add) { const p = toPlane(camera(), e.clientX, e.clientY); let vel = null; if (SB.addHow === 'lanzar' && p && moved > 6) vel = launchVel(drag.add[0], drag.add[2], p[0], p[2]).v; addAt(drag.add[0], drag.add[2], vel); SB.ghost = null; }
+    else if (moved < 8) { const b = pickBody(e.clientX, e.clientY); SB.sel = b; if (b) { SB.tab = 'astro'; if (innerWidth < 860) $('#sbPanel').classList.remove('closed'); } panel(); }
+    drag = null; } };
+host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+host.addEventListener('wheel', (e) => { if (e.target !== ov && e.target !== cv) return; e.preventDefault(); SB.scale = Math.min(5e4, Math.max(1e-5, SB.scale * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+$('#sbPlay').addEventListener('click', () => { SB.play = !SB.play; syncPlay(); });
+$('#sbSpeed').addEventListener('change', (e) => { SB.speed = +e.target.value; });
+$('#sbReset').addEventListener('click', () => load(SB.preset));
+$('#sbPick').addEventListener('click', () => { presetList(); $('#sbList').hidden = false; });
+$('#sbListClose').addEventListener('click', () => ($('#sbList').hidden = true));
+$('#sbListIn').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; $('#sbList').hidden = true; load(b.dataset.p); });
+$('#sbAdd').addEventListener('click', () => { SB.mode = SB.mode === 'agregar' ? 'mirar' : 'agregar'; if (SB.mode === 'agregar') SB.tab = 'add'; panel(); if (SB.mode === 'agregar' && innerWidth < 860) $('#sbPanel').classList.add('closed'); toast(SB.mode === 'agregar' ? 'Tocá la malla para poner el astro' : 'Modo mirar'); });
+$('#sbGrid').addEventListener('click', () => { SB.grid = !SB.grid; panel(); });
+$('#sbZones').addEventListener('click', () => { SB.zones = !SB.zones; panel(); });
+$('#sbTrails').addEventListener('click', () => { SB.trails = !SB.trails; if (!SB.trails) SB.trailsMap.clear(); panel(); });
+$('#sbGrip').addEventListener('click', () => $('#sbPanel').classList.toggle('closed'));
+$('#sbBody').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab) { SB.tab = t.dataset.tab; panel(); return; }
+  if (t.dataset.t) { SB.addType = t.dataset.t; const def = { estrella: 0, enana_roja: -0.6, enana_blanca: -0.22, neutrones: 0.15, agujero: 1, gigante: -3, hielo: -4.3, rocoso: -5.5, luna: -7.4, asteroide: -10 }[t.dataset.t]; SB.addMass = def; panel(); return; }
+  if (t.dataset.h) { SB.addHow = t.dataset.h; panel(); return; }
+  if (t.dataset.c) { SB.w.cstar = +t.dataset.c; panel(); return; }
+  const b = SB.sel; const a = t.dataset.a;
+  if (a === 'exorb') { window.RAO.go('orb'); return; } if (a === 'exfun') { window.RAO.go('fun'); return; }
+  if (!b) return;
+  if (a === 'seguir') SB.follow = SB.follow === b ? null : b;
+  if (a === 'borrar') { SB.w.remove(b); SB.w.log(`Borraste ${b.name || P.TYPES[b.type].n}`, 'info'); SB.sel = null; }
+  if (a === 'empujar' || a === 'frenar') { const o = SB.w.orbit(b), k = a === 'empujar' ? 1.1 : 0.9, P0 = o ? o.P : { vx: 0, vy: 0, vz: 0 }; b.vx = P0.vx + (b.vx - P0.vx) * k; b.vy = P0.vy + (b.vy - P0.vy) * k; b.vz = P0.vz + (b.vz - P0.vz) * k; }
+  panel();
+});
+$('#sbBody').addEventListener('input', (e) => { if (e.target.id === 'sbMass') { SB.addMass = +e.target.value; $('#sbMv').textContent = massfmt(10 ** SB.addMass); } });
+$('#sbBody').addEventListener('change', (e) => { const id = e.target.id;
+  if (id === 'sbGR') SB.w.gr = e.target.checked; if (id === 'sbCol') SB.w.collide = e.target.checked; if (id === 'sbBoost') SB.boost = e.target.value; if (id === 'sbLock') SB.lockCom = e.target.checked; });
+
+function open() { if (!gl && !initGL()) { $('#sbBody').innerHTML = '<p class="warn">Este navegador no tiene WebGL2.</p>'; return; }
+  SB.open = true; window.SB_OPEN = true; $('#sb').hidden = false; if (innerWidth < 860) $('#sbPanel').classList.add('closed');
+  if (!SB.w.B.length) load(SB.preset); else panel(); syncPlay(); SB.last = 0; requestAnimationFrame(loop); }
+function close() { SB.open = false; window.SB_OPEN = false; $('#sb').hidden = true; if (window.__sim) window.__sim.markDirty(); }
+
+Object.assign(window.EXPL || {}, {
+  sbGR: ['Corrección relativista', 'Cerca de un agujero negro o de una estrella muy compacta se suma el primer término de la relatividad (post-newtoniano): a = GM/(c²r³)·[(4GM/r − v²)·r + 4(r·v)·v]. Hace que las órbitas cercanas giren (como la de Mercurio o la de S2). Lejos casi no cambia nada. Para órbitas muy cerca del horizonte hace falta la relatividad completa: está en el modo exacto.'],
+  sbCol: ['Choques', 'Si dos astros se tocan, se compara la energía del choque por kilo (Q) con la que hace falta para dispersar la mitad de la masa (Q*, Leinhardt y Stewart 2012). Si el choque es más lento que la velocidad de escape mutua, se fusionan; si no, queda un resto de masa 1 − Q/(2Q*) y el resto sale en fragmentos. Las estrellas siempre se fusionan.'],
+  sbMat: ['Material', 'Q* depende de qué tan fácil se deforma el material: c* ≈ 1,9 para planetas que se comportan como fluidos y ≈ 5 para planetesimales sólidos (Leinhardt y Stewart 2012).'],
+  sbBoost: ['Tamaños', 'Los astros son diminutos frente a sus órbitas: a escala real la Tierra sería invisible a la distancia del Sol. "Visibles" los dibuja con un tamaño mínimo; los choques igual se calculan con los radios reales.'],
+  sbEsc: ['Velocidad de escape', '√(2GM/r): con esa velocidad o más, el astro se aleja para siempre de su centro.'],
+  sbBound: ['Ligado o escapa', 'Se suma la energía de movimiento y la gravitatoria respecto del cuerpo dominante: si es negativa, el astro está atrapado en una órbita cerrada.'],
+  sbA: ['Semieje mayor', 'La mitad del largo de la elipse. Por la tercera ley de Kepler fija el período: T² = a³/M (en años, UA y masas solares).'],
+  sbE: ['Excentricidad', '0 es un círculo; cerca de 1, una elipse muy alargada; 1 o más, una trayectoria abierta.'],
+  sbHill: ['Zona de influencia (esfera de Hill)', 'r_H ≈ a(1 − e)·(m/3M)^(1/3): dentro de esa distancia domina la gravedad del astro sobre la de su centro. Una luna tiene que estar bastante adentro (menos de la mitad) para ser estable. Son los círculos punteados celestes.'],
+  sbRt: ['Radio de marea', 'r_t ≈ R·(M/m)^(1/3) (con un factor de forma): más cerca que eso, la diferencia de atracción entre su lado cercano y el lejano lo despedaza. Es el círculo punteado naranja alrededor del centro.'],
+});
+window.SB_UI = { open, close, metrics: () => { const pr = P.PRESETS.find((p) => p.id === SB.preset); return [['Situación', pr ? pr.n : '—'], ['Tiempo', tfmt(SB.w.t)], ['Astros', SB.w.B.length], ['Paso de cálculo', tfmt(SB.w.lastDt)], ['Cuadros/s', Math.round(SB.fps)]]; }, _SB: SB, _load: load };
+})();
+</script>
 <script>// Física de estrellas de neutrones (CGS). Sirve en el navegador y en node para los tests.
 (function (root) {
 'use strict';
@@ -4904,6 +5524,27 @@ ${E('f(\\tau)=\\frac1\\pi\\Big(\\frac{5}{256\\,\\tau}\\Big)^{3/8}\\Big(\\frac{G\
 <h3>Lo que es modelo</h3>
 <p>Las fases de colapso y supernova son ilustraciones con tiempos y escalas reales; la curva de enfriamiento es una aproximación de los modelos estándar; los saltos de giro usan el tamaño típico de Vela.</p>` });
 
+S.push({ id: 'sb', t: 'Sandbox de gravedad', h: `
+<p><b>Qué ves:</b> astros que se mueven por su gravedad mutua sobre una malla que se hunde bajo cada masa. Podés cargar situaciones (sistema solar, estrellas que pasan, choques, troyanos, la figura ocho, S2 junto a Sgr A*) o armar la tuya agregando soles, planetas, lunas y agujeros negros.</p>
+<h3>La gravedad entre todos</h3>
+<p>Cada astro atrae a todos los demás con la ley de Newton; la aceleración de i es la suma sobre los demás:</p>
+${E('\\vec a_i=\\sum_{j\\ne i}\\frac{G\\,m_j\\,(\\vec r_j-\\vec r_i)}{|\\vec r_j-\\vec r_i|^3}', 'a_i = Σ G·m_j·(r_j − r_i) / |r_j − r_i|³')}
+<p>Se usan unidades astronómicas, años y masas solares, en las que ${m('G=4\\pi^2', 'G = 4π²')}: así la Tierra da una vuelta en 1 año a 1 UA del Sol.</p>
+<h3>El método: salto de rana con paso adaptativo</h3>
+<p>Medio empujón de velocidad, un paso de posición, otro medio empujón ("kick-drift-kick"). Conserva muy bien la energía en órbitas largas: los tests de RAO miden un error de 2 × 10⁻¹⁰ en un año del sistema solar. El paso se achica cuando dos astros se acercan: es una fracción del tiempo de caída libre ${m('\\sqrt{r^3/G(m_1+m_2)}', '√(r³/G(m1 + m2))')} y del tiempo que tardan en cruzarse.</p>
+<h3>La corrección de Einstein</h3>
+<p>Cerca de un agujero negro o de una estrella muy compacta se suma el primer término post-newtoniano para un cuerpo liviano en el campo de uno pesado:</p>
+${E('\\vec a_{1PN}=\\frac{GM}{c^2r^3}\\Big[\\Big(\\frac{4GM}{r}-v^2\\Big)\\vec r+4(\\vec r\\cdot\\vec v)\\,\\vec v\\Big]', 'a_1PN = GM/(c²r³)·[(4GM/r − v²)·r + 4(r·v)·v]')}
+<p>Hace girar la elipse ${m('\\Delta\\phi=6\\pi GM/(c^2a(1-e^2))', 'Δφ = 6πGM / (c²·a·(1 − e²))')} por vuelta. Para S2 da ≈12′, lo que midió GRAVITY en 2020; el test de RAO obtiene 11,8′. Lo que cruza ${m('2GM/c^2', '2GM/c²')} se suma al agujero.</p>
+<h3>La malla</h3>
+<p>Muestra el pozo de cada masa: la profundidad sigue la forma ${m('1/\\sqrt{d^2+s^2}', '1/√(d² + s²)')} del potencial, pero comprimida como ${m('(m/m_{max})^{0{,}3}', '(m/m_max)^0,3')} para que se vean a la vez el pozo del Sol y el de un planeta (a escala real, el de la Tierra sería unas 300 000 veces menos profundo). Es una ilustración, no la geometría exacta: esa está en "Forma exacta del espacio".</p>
+<h3>Zonas de influencia y mareas</h3>
+<p><b>Esfera de Hill:</b> ${m('r_H\\approx a(1-e)\\sqrt[3]{m/3M}', 'r_H ≈ a(1 − e)·∛(m/3M)')}, la región donde manda la gravedad del astro (círculos celestes). <b>Radio de marea:</b> ${m('r_t\\approx R\\sqrt[3]{M/m}', 'r_t ≈ R·∛(M/m)')} (con un factor de forma 1,5): más cerca, el astro se despedaza en una cadena de trozos (círculo naranja).</p>
+<h3>Choques</h3>
+<p>Se compara la energía por kilo del choque ${m('Q_R=\\tfrac12\\mu v^2/M_{tot}', 'Q_R = ½·μ·v² / M_tot')} con el umbral que dispersa la mitad de la masa, ${m('Q^*_{RD}=c^*\\tfrac45\\pi\\rho_1 G R_{C1}^2', 'Q*_RD = c*·(4/5)·π·ρ1·G·R_C1²')} (Leinhardt y Stewart 2012; ρ1 = 1 g/cm³ y ${m('R_{C1}', 'R_C1')} es el radio de toda la masa a esa densidad). El resto mayor mide ${m('M_{lr}/M_{tot}=1-Q_R/2Q^*_{RD}', 'M_lr/M_tot = 1 − Q_R/(2Q*_RD)')} y lo demás sale en fragmentos a la velocidad de escape, conservando el momento. Si el choque es más lento que el escape mutuo, se fusionan.</p>
+${box('Qué es exacto y qué no', '<p>Exacto dentro de Newton: las órbitas y la conservación de energía y momento. Aproximado: la relatividad (solo su primer término), los choques (ley de escala, sin ángulo de impacto ni giro de los cuerpos) y la marea (los trozos parten de la aproximación de "energía congelada").</p>')}
+<p>Las órbitas exactas alrededor de un agujero que gira, el proceso de Penrose y la forma exacta del espacio siguen disponibles en la pestaña Física del sandbox.</p>` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -4929,6 +5570,8 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://doi.org/10.1038/physci229177a0', 'Penrose y Floyd 1971, Nature')} — sacar energía del giro.</li>
 <li>${L('https://doi.org/10.3847/2041-8213/ab0ec7', 'Event Horizon Telescope 2019, ApJL')} — la imagen de M87*.</li>
 <li>${L('https://doi.org/10.1038/333523a0', 'Rees 1988, Nature')} — destrucción de estrellas por marea.</li>
+<li>${L('https://arxiv.org/abs/2004.07187', 'GRAVITY 2020, A&A')} — precesión de la órbita de S2.</li>
+<li>${L('https://arxiv.org/abs/1106.6084', 'Leinhardt y Stewart 2012, ApJ')} — resultados de choques entre cuerpos dominados por la gravedad.</li>
 </ul>
 <h3>Anatomía</h3>
 <ul class="src2">
@@ -5007,12 +5650,11 @@ const SECTIONS = [
   { id: 'ray', t: 'De dónde viene la luz', d: 'Tocá cualquier punto de la imagen del agujero negro y ves el camino exacto que hizo ese rayo de luz hasta tu ojo.',
     learn: ['Imágenes múltiples de una misma estrella', 'Luz que da vueltas antes de escapar', 'Por qué la sombra es más grande que el horizonte'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="11" fill="#000" stroke="#ffb08a"/><path d="M8 20 C50 22 78 26 74 44 C70 60 44 56 46 40 C48 30 80 30 112 58" stroke="#6fb7ff" stroke-width="2" fill="none"/><circle cx="8" cy="20" r="3" fill="#fff"/>') },
-  { id: 'fun', t: 'Embudo del espacio', d: 'La forma real del espacio alrededor del agujero, en una rebanada: cuánto más largo es el camino hacia adentro de lo que dice la regla.',
-    learn: ['Qué significa que el espacio esté curvado', 'Distancias reales vs. radio', 'Dónde están la órbita estable mínima y la órbita de la luz'],
-    p: svg('<rect width="120" height="80" fill="#05060a"/><g fill="none" stroke="#f2b35b" stroke-width="1.2" opacity=".85"><ellipse cx="60" cy="18" rx="54" ry="9"/><ellipse cx="60" cy="30" rx="34" ry="6"/><ellipse cx="60" cy="42" rx="20" ry="3.6"/><ellipse cx="60" cy="54" rx="11" ry="2"/><path d="M6 18 C40 22 48 40 49 66 M114 18 C80 22 72 40 71 66"/></g>') },
-  { id: 'orb', t: 'Órbitas y Penrose', d: 'Lanzá partículas alrededor del agujero y mirá órbitas que se dan vuelta, que giran en remolino o que caen. Y cómo se le roba energía al giro.',
-    learn: ['Precesión y órbitas en remolino', 'La última órbita estable', 'Proceso de Penrose: sacar energía del giro'],
-    p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="60" cy="40" r="6" fill="#000" stroke="#ffb08a"/><g fill="none" stroke="#9fd0ff" stroke-width="1.1"><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(0 60 40)"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(40 60 40)" opacity=".7"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(80 60 40)" opacity=".5"/><ellipse cx="60" cy="40" rx="40" ry="18" transform="rotate(120 60 40)" opacity=".3"/></g>') },
+  { id: 'sb', t: 'Sandbox de gravedad', d: 'Armá y rompé sistemas solares: soles, planetas, lunas y agujeros negros con física real. Órbitas, choques que fusionan o despedazan, astros expulsados y la malla del espacio hundiéndose bajo cada masa.',
+    learn: ['Por qué las órbitas son estables o se rompen', 'Qué pasa en un choque según su energía', 'Zonas de influencia, mareas y relatividad', 'Incluye las órbitas exactas, Penrose y la forma exacta del espacio'],
+    p: svg('<rect width="120" height="80" fill="#1b1f28"/><g fill="none" stroke="#6b7d96" stroke-width=".8"><path d="M0 30 Q60 70 120 30"/><path d="M0 42 Q60 76 120 42"/><path d="M0 54 Q60 80 120 54"/><path d="M20 20 Q60 78 100 20"/><path d="M40 18 Q60 78 80 18"/></g><circle cx="60" cy="52" r="7" fill="#ffd27a"/><circle cx="92" cy="34" r="3" fill="#6ea0f0"/><circle cx="28" cy="38" r="2.5" fill="#d0704a"/><path d="M92 34 L104 26" stroke="#f2b35b" stroke-width="1.5"/>') },
+  { id: 'orb', t: 'Órbitas exactas y Penrose', hide: true, d: '', learn: [], p: '' },
+  { id: 'fun', t: 'Forma exacta del espacio', hide: true, d: '', learn: [], p: '' },
   { id: 'lab', t: 'Laboratorio de marea', d: 'Un planeta o una estrella pasa cerca del agujero: se estira, se rompe y su gas forma un disco que brilla. Calculado partícula por partícula.',
     learn: ['Espaguetización y radio de marea', 'Qué parte cae, qué escapa y qué queda en órbita', 'Por qué el destello decae como t^-5/3'],
     p: svg('<rect width="120" height="80" fill="#05060a"/><circle cx="34" cy="44" r="7" fill="#000" stroke="#ffb08a"/><path d="M42 40 C62 28 84 22 112 14" stroke="#ff9a5a" stroke-width="6" stroke-linecap="round" opacity=".55"/><path d="M42 40 C62 28 84 22 112 14" stroke="#ffd08a" stroke-width="2" fill="none"/><ellipse cx="34" cy="44" rx="16" ry="5" fill="none" stroke="#ff7a3a" opacity=".6"/>') },
@@ -5047,6 +5689,7 @@ function closeAll() {
   if (window.ANA_OPEN) window.ANATOMY_UI.close();
   if (window.NS_OPEN) window.NS_UI.close();
   if (window.ABOUT_OPEN) window.ABOUT_UI.close();
+  if (window.SB_OPEN) window.SB_UI.close();
   const ray = $('#toolRay'); if (ray && ray.classList.contains('on')) ray.click();
 }
 function go(id, keepMenu) {
@@ -5058,6 +5701,7 @@ function go(id, keepMenu) {
   else if (id === 'ana') window.ANATOMY_UI.open();
   else if (id === 'ns') window.NS_UI.open();
   else if (id === 'about') window.ABOUT_UI.open();
+  else if (id === 'sb') window.SB_UI.open();
   else if (id === 'ray') { const r = $('#toolRay'); if (!r.classList.contains('on')) r.click(); }
   R.cur = id; document.body.dataset.sec = id;
   $('#secName').textContent = s.t;
@@ -5070,7 +5714,7 @@ function menu(show) {
   if (show) { $('#menuClose').hidden = !R.cur; for (const c of document.querySelectorAll('#menuGrid [data-go]')) c.classList.toggle('cur', c.dataset.go === R.cur); }
 }
 function buildMenu() {
-  $('#menuGrid').innerHTML = SECTIONS.map((s) => `<button class="card${s.soon ? ' soon' : ''}" data-go="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}>
+  $('#menuGrid').innerHTML = SECTIONS.filter((s) => !s.hide).map((s) => `<button class="card${s.soon ? ' soon' : ''}" data-go="${s.id}"${s.soon ? ' aria-disabled="true"' : ''}>
     <div class="prev">${s.p}</div><div class="txt"><b>${s.t}${s.soon ? ' <em>próximamente</em>' : ''}</b><p>${s.d}</p><ul>${s.learn.map((l) => `<li>${l}</li>`).join('')}</ul></div></button>`).join('');
 }
 // métricas por sección; cada valor se lee del estado vivo de esa sección
@@ -5081,6 +5725,7 @@ function metrics() {
   if (R.cur === 'ana' && window.ANATOMY_UI) return window.ANATOMY_UI.metrics();
   if (R.cur === 'ns' && window.NS_UI) return window.NS_UI.metrics();
   if (R.cur === 'about' && window.ABOUT_UI) return window.ABOUT_UI.metrics();
+  if (R.cur === 'sb' && window.SB_UI) return window.SB_UI.metrics();
   if ((R.cur === 'bh' || R.cur === 'ray') && S) {
     const r = rOfCam(S.a), rp = 1 + Math.sqrt(1 - S.a * S.a);
     const m = S.mass >= 1e6 ? (S.mass / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' millones' : S.mass.toLocaleString('es-AR');

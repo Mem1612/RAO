@@ -173,6 +173,27 @@ ${E('f(\\tau)=\\frac1\\pi\\Big(\\frac{5}{256\\,\\tau}\\Big)^{3/8}\\Big(\\frac{G\
 <h3>Lo que es modelo</h3>
 <p>Las fases de colapso y supernova son ilustraciones con tiempos y escalas reales; la curva de enfriamiento es una aproximación de los modelos estándar; los saltos de giro usan el tamaño típico de Vela.</p>` });
 
+S.push({ id: 'sb', t: 'Sandbox de gravedad', h: `
+<p><b>Qué ves:</b> astros que se mueven por su gravedad mutua sobre una malla que se hunde bajo cada masa. Podés cargar situaciones (sistema solar, estrellas que pasan, choques, troyanos, la figura ocho, S2 junto a Sgr A*) o armar la tuya agregando soles, planetas, lunas y agujeros negros.</p>
+<h3>La gravedad entre todos</h3>
+<p>Cada astro atrae a todos los demás con la ley de Newton; la aceleración de i es la suma sobre los demás:</p>
+${E('\\vec a_i=\\sum_{j\\ne i}\\frac{G\\,m_j\\,(\\vec r_j-\\vec r_i)}{|\\vec r_j-\\vec r_i|^3}', 'a_i = Σ G·m_j·(r_j − r_i) / |r_j − r_i|³')}
+<p>Se usan unidades astronómicas, años y masas solares, en las que ${m('G=4\\pi^2', 'G = 4π²')}: así la Tierra da una vuelta en 1 año a 1 UA del Sol.</p>
+<h3>El método: salto de rana con paso adaptativo</h3>
+<p>Medio empujón de velocidad, un paso de posición, otro medio empujón ("kick-drift-kick"). Conserva muy bien la energía en órbitas largas: los tests de RAO miden un error de 2 × 10⁻¹⁰ en un año del sistema solar. El paso se achica cuando dos astros se acercan: es una fracción del tiempo de caída libre ${m('\\sqrt{r^3/G(m_1+m_2)}', '√(r³/G(m1 + m2))')} y del tiempo que tardan en cruzarse.</p>
+<h3>La corrección de Einstein</h3>
+<p>Cerca de un agujero negro o de una estrella muy compacta se suma el primer término post-newtoniano para un cuerpo liviano en el campo de uno pesado:</p>
+${E('\\vec a_{1PN}=\\frac{GM}{c^2r^3}\\Big[\\Big(\\frac{4GM}{r}-v^2\\Big)\\vec r+4(\\vec r\\cdot\\vec v)\\,\\vec v\\Big]', 'a_1PN = GM/(c²r³)·[(4GM/r − v²)·r + 4(r·v)·v]')}
+<p>Hace girar la elipse ${m('\\Delta\\phi=6\\pi GM/(c^2a(1-e^2))', 'Δφ = 6πGM / (c²·a·(1 − e²))')} por vuelta. Para S2 da ≈12′, lo que midió GRAVITY en 2020; el test de RAO obtiene 11,8′. Lo que cruza ${m('2GM/c^2', '2GM/c²')} se suma al agujero.</p>
+<h3>La malla</h3>
+<p>Muestra el pozo de cada masa: la profundidad sigue la forma ${m('1/\\sqrt{d^2+s^2}', '1/√(d² + s²)')} del potencial, pero comprimida como ${m('(m/m_{max})^{0{,}3}', '(m/m_max)^0,3')} para que se vean a la vez el pozo del Sol y el de un planeta (a escala real, el de la Tierra sería unas 300 000 veces menos profundo). Es una ilustración, no la geometría exacta: esa está en "Forma exacta del espacio".</p>
+<h3>Zonas de influencia y mareas</h3>
+<p><b>Esfera de Hill:</b> ${m('r_H\\approx a(1-e)\\sqrt[3]{m/3M}', 'r_H ≈ a(1 − e)·∛(m/3M)')}, la región donde manda la gravedad del astro (círculos celestes). <b>Radio de marea:</b> ${m('r_t\\approx R\\sqrt[3]{M/m}', 'r_t ≈ R·∛(M/m)')} (con un factor de forma 1,5): más cerca, el astro se despedaza en una cadena de trozos (círculo naranja).</p>
+<h3>Choques</h3>
+<p>Se compara la energía por kilo del choque ${m('Q_R=\\tfrac12\\mu v^2/M_{tot}', 'Q_R = ½·μ·v² / M_tot')} con el umbral que dispersa la mitad de la masa, ${m('Q^*_{RD}=c^*\\tfrac45\\pi\\rho_1 G R_{C1}^2', 'Q*_RD = c*·(4/5)·π·ρ1·G·R_C1²')} (Leinhardt y Stewart 2012; ρ1 = 1 g/cm³ y ${m('R_{C1}', 'R_C1')} es el radio de toda la masa a esa densidad). El resto mayor mide ${m('M_{lr}/M_{tot}=1-Q_R/2Q^*_{RD}', 'M_lr/M_tot = 1 − Q_R/(2Q*_RD)')} y lo demás sale en fragmentos a la velocidad de escape, conservando el momento. Si el choque es más lento que el escape mutuo, se fusionan.</p>
+${box('Qué es exacto y qué no', '<p>Exacto dentro de Newton: las órbitas y la conservación de energía y momento. Aproximado: la relatividad (solo su primer término), los choques (ley de escala, sin ángulo de impacto ni giro de los cuerpos) y la marea (los trozos parten de la aproximación de "energía congelada").</p>')}
+<p>Las órbitas exactas alrededor de un agujero que gira, el proceso de Penrose y la forma exacta del espacio siguen disponibles en la pestaña Física del sandbox.</p>` });
+
 S.push({ id: 'shell', t: 'Interfaz, cabina y menú', h: `
 <p>El botón ☰ abre el menú de secciones desde cualquier lugar. Al lado, la <b>cabina</b> muestra siempre un dato en vivo; al tocarla se despliegan los demás de esa sección y los cuadros por segundo. Cada "?" abre la explicación de ese número.</p>` });
 
@@ -198,6 +219,8 @@ S.push({ id: 'fuentes', t: 'Fuentes y lecturas', h: `
 <li>${L('https://doi.org/10.1038/physci229177a0', 'Penrose y Floyd 1971, Nature')} — sacar energía del giro.</li>
 <li>${L('https://doi.org/10.3847/2041-8213/ab0ec7', 'Event Horizon Telescope 2019, ApJL')} — la imagen de M87*.</li>
 <li>${L('https://doi.org/10.1038/333523a0', 'Rees 1988, Nature')} — destrucción de estrellas por marea.</li>
+<li>${L('https://arxiv.org/abs/2004.07187', 'GRAVITY 2020, A&A')} — precesión de la órbita de S2.</li>
+<li>${L('https://arxiv.org/abs/1106.6084', 'Leinhardt y Stewart 2012, ApJ')} — resultados de choques entre cuerpos dominados por la gravedad.</li>
 </ul>
 <h3>Anatomía</h3>
 <ul class="src2">

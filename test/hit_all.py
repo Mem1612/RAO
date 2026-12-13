@@ -21,7 +21,7 @@ with sync_playwright() as p:
         if tap and ok:
             (pg.touchscreen.tap(x, y) if mobile else pg.mouse.click(x, y)); pg.wait_for_timeout(350)
     # menú
-    for s in ['#menuClose', '#menuGrid [data-go=bh]', '#menuGrid [data-go=ana]', '#menuGrid [data-go=lab]', '#menuGrid [data-go=orb]', '#menuGrid [data-go=fun]', '#menuGrid [data-go=ray]']: chk(s)
+    for s in ['#menuClose', '#menuGrid [data-go=bh]', '#menuGrid [data-go=ana]', '#menuGrid [data-go=lab]', '#menuGrid [data-go=sb]', '#menuGrid [data-go=ray]']: chk(s)
     chk('#menuGrid [data-go=ana]', True)
     assert pg.evaluate("window.ANA_OPEN===true"), 'anatomía no abrió con un toque real'
     for s in ['#menuBtn', '#cockChip', '#anaPick', '#anaPrev', '#anaNext', '#anaScale [data-s=vis]', '#anaSpinBtn', '#anaTop .q']: chk(s)
@@ -49,10 +49,10 @@ with sync_playwright() as p:
     # menú desde anatomía y volver al agujero
     chk('#menuBtn', True); chk('#menuGrid [data-go=bh]', True)
     assert not pg.evaluate("window.ANA_OPEN"), 'anatomía no se cerró'
-    for s in ['#modes [data-mode=fall]', '#toolRay', '#toolFunnel', '#toolOrb', '#labOpen', '#menuBtn', '#cockChip']: chk(s)
+    for s in ['#modes [data-mode=fall]', '#toolRay', '#labOpen', '#menuBtn', '#cockChip']: chk(s)
     chk('#modes [data-mode=fall]', True); chk('#fallGo'); chk('#farToggle')
     chk('#modes [data-mode=orbit]', True)
-    for sec, sels in [('lab', ['#labCalc', '#labPlay', '#menuBtn']), ('orb', ['#orbLaunch', '#orbPlay', '#menuBtn']), ('fun', ['#menuBtn'])]:
+    for sec, sels in [('lab', ['#labCalc', '#labPlay', '#menuBtn']), ('orb', ['#orbLaunch', '#orbPlay', '#menuBtn']), ('fun', ['#menuBtn']), ('sb', ['#sbPick', '#sbAdd', '#sbGrid', '#sbZones', '#sbTrails', '#sbPlay', '#sbSpeed', '#sbReset', '#menuBtn'])]:
         pg.evaluate(f"RAO.go('{sec}')"); pg.wait_for_timeout(500)
         if mobile and sec != 'fun': pg.evaluate("for (const g of ['#labPanel','#orbPanel']) { const e=document.querySelector(g); if (e) e.classList.remove('closed'); }"); pg.wait_for_timeout(300)
         for s in sels: chk(s)
