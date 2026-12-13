@@ -1,24 +1,28 @@
 # RAO — Research and Observe
 
-Simulador web de agujeros negros y astros, liviano (una sola página, sin dependencias) y pensado para celular y PC.
+Un laboratorio de física en una sola página web: agujeros negros, ondas gravitacionales, la vida de las estrellas, el tiempo relativo, la gravedad entre astros, el sistema solar de hoy y el interior de la Tierra, calculados con las leyes reales y explicados paso a paso. Anda en el celular y en la PC, sin instalar nada (y se puede instalar como app, PWA).
 
-## Qué hay
-- **Agujero negro de Kerr** con trazado de rayos exacto en la placa de video (WebGL2): masa, giro, disco de acreción (Novikov-Thorne, Doppler y corrimiento al rojo), estrellas con lente gravitacional, cámaras orbitar / volar / caer (cruza el horizonte).
-- **Laboratorio de marea**: espaguetificación de planetas y estrellas (partículas en geodésicas de Kerr + autogravedad), gas que vuelve, choca, forma disco y produce un destello (modelo ilustrativo), curva de luz.
-- **De dónde viene la luz**, **disco que gira**, **embudo del espacio**.
-- **Órbitas y proceso de Penrose**.
+## Secciones
+- **Agujero negro**: Kerr con trazado de rayos exacto en la placa de video (WebGL2), disco de acreción, lente gravitacional, vista tipo EHT, observador lejano; cámaras para orbitar, volar y caer.
+- **De dónde viene la luz**, **Laboratorio de marea** (espaguetificación con gas), órbitas exactas y proceso de Penrose.
+- **Sandbox de gravedad**: N cuerpos con corrección relativista, choques (Leinhardt y Stewart), mareas y 16 situaciones.
+- **Sistema solar real**: posiciones de JPL de 1800 a 2050.
+- **Viaje al centro de la Tierra**: modelo PREM, ondas sísmicas y zona de sombra, túnel a través del planeta.
+- **Fusión de dos agujeros negros**: espiral, unión y campaneo; casos reales (GW150914, GW190521…), sonido del chirrido.
+- **Vida de las estrellas**: diagrama HR por masa, cúmulos y finales.
+- **Gemelos y relojes**: paradoja de los gemelos, GPS, relojes junto a un agujero.
+- **Agujero con carga eléctrica**: Kerr-Newman, horizontes, ergosfera y sombra.
+- **Sonda con láser**: lo que se ve cuando algo cae a un agujero negro.
+- **Anatomía** (46 astros por dentro), **Estrellas de neutrones** (de la supergigante a cada final), **Comparador** lado a lado.
+- **Recorridos guiados** y **Acerca de**, con todas las ecuaciones y fuentes.
 
-## Estructura
-- `src/physics.js` — física de Kerr (Kerr-Schild cartesiano, G=c=M=1), testeable en Node.
-- `src/shader.glsl` — la misma física en la GPU.
-- `src/sim.js` — simulación de marea (corre en un Web Worker).
-- `src/app.js`, `src/lab.js`, `src/extras.js`, `src/orbits.js` — interfaz.
-- `build.py` — arma `dist/index.html` (archivo único).
-- `test/` — tests de física (`node test/physics.test.js`, `sim.test.js`, `orbits.test.js`, `matrix.js`).
-- `docs/` — diseño y plan.
+## Cómo está hecho
+- `src/` — física (`*-phys.js`, `physics.js`, `ephem.js`; se pueden probar en Node) e interfaz de cada sección.
+- `build.py` — junta todo en `dist/index.html` (una sola página, sin dependencias salvo KaTeX para las fórmulas).
+- `build_pwa.py` — arma la versión instalable en `pwa/` (manifest, íconos, service worker, KaTeX local).
+- `test/` — pruebas de física en Node (`node test/*.test.js`) y de interfaz con Playwright (`test/combos.py`, `test/hit_all.py`).
 
-## Construir
-```
-python3 build.py      # genera dist/index.html
-node test/physics.test.js && node test/sim.test.js && node test/orbits.test.js
-```
+## Publicar la PWA
+`python3 build.py && python3 build_pwa.py` y subir el contenido de `pwa/` a cualquier hosting con HTTPS (GitHub Pages, Netlify, Cloudflare Pages). Desde el navegador del celular: menú → "Instalar app" o "Agregar a la pantalla principal".
+
+Hecho por Lucas Villega con Claude.
